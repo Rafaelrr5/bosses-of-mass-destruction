@@ -35,14 +35,14 @@ class BrimstoneNectarItem(settings: Settings, private val structureRepairs: List
     override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
         val itemStack = user.getItemInHand(hand)
         if (!world.isClientSide && world is ServerLevel) {
-            val usePos = user.blockPos
+            val usePos = user.blockPosition()
             val structuresToRepair = findStructuresToRepair(world, usePos)
 
             if(structuresToRepair.isNotEmpty()) {
                 scheduleStructureRepair(world, structuresToRepair, usePos)
                 playSound(world, user)
                 user.cooldowns[this] = 80
-                world.sendVec3dPacket(user.pos, VecId.BrimstoneParticleEffect)
+                world.sendVec3dPacket(user.position(), VecId.BrimstoneParticleEffect)
 
                 if (!user.abilities.instabuild) {
                     itemStack.shrink(1)
@@ -79,7 +79,7 @@ class BrimstoneNectarItem(settings: Settings, private val structureRepairs: List
         world: ServerLevel,
         blockPos: BlockPos,
         it: StructureRepair
-    ) = world.structureAccessor.getStructureAt(blockPos, world.structureAccessor.registryManager.get(Registries.STRUCTURE).get(it.associatedStructure()))
+    ) = world.structureManager().getStructureAt(blockPos, world.structureManager().registryManager.get(Registries.STRUCTURE).get(it.associatedStructure()))
 
     private fun playSound(world: Level, user: Player) {
         world.playSound(

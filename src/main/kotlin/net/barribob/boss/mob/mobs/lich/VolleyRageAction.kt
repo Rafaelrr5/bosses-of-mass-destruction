@@ -26,7 +26,7 @@ class VolleyRageAction(
     private val missileStatusPotency = mobConfig.missile.statusEffectPotency
     private val missileThrower = { offset: Vec3 ->
         ProjectileThrower {
-            val projectile = MagicMissileProjectile(entity, entity.world, {
+            val projectile = MagicMissileProjectile(entity, entity.level(), {
                 it.addEffect(
                     MobEffectInstance(MobEffects.SLOWNESS,
                         missileStatusDuration,
@@ -46,14 +46,14 @@ class VolleyRageAction(
 
     private fun performVolley(target: ServerPlayer) : Int {
         val rageMissileVolleys = getRageMissileVolleys(entity).size
-        target.level().playSound(entity.pos, Mod.sounds.missilePrepare, SoundSource.HOSTILE, 4.0f, range = 64.0)
+        target.level().playSound(entity.position(), Mod.sounds.missilePrepare, SoundSource.HOSTILE, 4.0f, range = 64.0)
         for (i in 0 until rageMissileVolleys) {
             eventScheduler.addEvent(TimedEvent({
                 val targetPos = target.boundingBox.center
                 for (offset in getRageMissileVolleys(entity)[i]) {
                     missileThrower(offset).throwProjectile(targetPos.add(offset))
                 }
-                target.level().playSound(entity.pos, Mod.sounds.missileShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
+                target.level().playSound(entity.position(), Mod.sounds.missileShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
             },
                 ragedMissileVolleyInitialDelay + (i * ragedMissileVolleyBetweenVolleyDelay),
                 shouldCancel = shouldCancel))

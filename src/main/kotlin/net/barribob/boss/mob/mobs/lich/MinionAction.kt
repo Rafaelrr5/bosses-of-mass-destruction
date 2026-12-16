@@ -43,7 +43,7 @@ class MinionAction(
         compoundTag.putString("id", summonId)
         val mobSpawner = SimpleMobSpawner(target.level())
         val entityProvider = CompoundTagEntityProvider(compoundTag, target.level(), Mod.LOGGER)
-        val spawnPredicate = MobEntitySpawnPredicate(target.world)
+        val spawnPredicate = MobEntitySpawnPredicate(target.level())
         val summonCircleBeforeSpawn: (pos: Vec3, entity: Entity) -> Unit = { pos, summon ->
             target.level().spawnParticle(Particles.LICH_MAGIC_CIRCLE, pos, Vec3.ZERO)
             target.level().playSound(pos, Mod.sounds.minionRune, SoundSource.HOSTILE, 1.0f, range = 64.0)
@@ -55,7 +55,7 @@ class MinionAction(
         }
 
         MobPlacementLogic(
-            RangedSpawnPosition(target.pos, 4.0, 8.0, ModRandom()),
+            RangedSpawnPosition(target.position(), 4.0, 8.0, ModRandom()),
             entityProvider,
             spawnPredicate,
             summonCircleBeforeSpawn

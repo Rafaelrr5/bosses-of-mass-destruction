@@ -26,7 +26,7 @@ class LichMovement(val entity: LichEntity) {
             getWithinDistancePredicate(tooCloseToTargetDistance) { entity.safeGetTargetPos() }
         val tooFarFromTarget: (Vec3) -> Boolean =
             { !getWithinDistancePredicate(tooFarFromTargetDistance) { entity.safeGetTargetPos()}(it) }
-        val movingToTarget: (Vec3) -> Boolean = { MathUtils.movingTowards(entity.safeGetTargetPos(), entity.pos, it) }
+        val movingToTarget: (Vec3) -> Boolean = { MathUtils.movingTowards(entity.safeGetTargetPos(), entity.position(), it) }
 
         val canMoveTowardsPositionValidator = ValidDirectionAnd(
             listOf(
@@ -51,14 +51,14 @@ class LichMovement(val entity: LichEntity) {
 
         val target = entity.target
         if (target != null) {
-            entity.lookControl.setLookAt(target.pos)
-            entity.lookAtTarget(target.pos, entity.headRotSpeed.toFloat(), entity.maxHeadXRot.toFloat())
+            entity.lookControl.setLookAt(target.position())
+            entity.lookAtTarget(target.position(), entity.headRotSpeed.toFloat(), entity.maxHeadXRot.toFloat())
         }
     }
 
     fun buildWanderGoal(): VelocityGoal {
         val tooFarFromTarget: (Vec3) -> Boolean = getWithinDistancePredicate(idleWanderDistance) { entity.idlePosition }
-        val movingTowardsIdleCenter: (Vec3) -> Boolean = { MathUtils.movingTowards(entity.idlePosition, entity.pos, it) }
+        val movingTowardsIdleCenter: (Vec3) -> Boolean = { MathUtils.movingTowards(entity.idlePosition, entity.position(), it) }
         val canMoveTowardsPositionValidator = ValidDirectionAnd(
             listOf(
                 CanMoveThrough(entity, reactionDistance),
@@ -81,14 +81,14 @@ class LichMovement(val entity: LichEntity) {
         VelocitySteering(iEntity, entity.getAttributeValue(Attributes.GENERIC_FLYING_SPEED), 120.0)
 
     private fun getWithinDistancePredicate(distance: Double, targetPos: () -> Vec3): (Vec3) -> Boolean = {
-        val target = entity.pos.add(it.multiply(reactionDistance))
+        val target = entity.position().add(it.multiply(reactionDistance))
         MathUtils.withinDistance(target, targetPos(), distance)
     }
 
     private fun moveTowards(velocity: Vec3) {
         entity.push(velocity)
 
-        val lookTarget = entity.pos.add(newVec3d(y = entity.eyeHeight.toDouble())).add(velocity)
+        val lookTarget = entity.position().add(newVec3d(y = entity.eyeHeight.toDouble())).add(velocity)
         entity.lookControl.setLookAt(lookTarget)
         entity.lookAtTarget(lookTarget, entity.headRotSpeed.toFloat(), entity.maxHeadXRot.toFloat())
     }

@@ -53,7 +53,7 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
         val world = context.level
         val blockPos = context.clickedPos
         val blockState = world.getBlockState(blockPos)
-        if (blockState.isOf(ModBlocks.chiseledStoneAltar) && !blockState.get(ChiseledStoneAltarBlock.lit)) {
+        if (blockState.is(ModBlocks.chiseledStoneAltar) && !blockState.getValue(ChiseledStoneAltarBlock.lit)) {
             return if (world.isClientSide) {
                 clientSoulStartPlace(blockPos)
                 InteractionResult.SUCCESS
@@ -83,8 +83,8 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
         context: UseOnContext
     ) {
         val blockState2 = blockState.setValue(ChiseledStoneAltarBlock.lit, true)
-        world.setBlockState(blockPos, blockState2, 2)
-        context.stack.shrink(1)
+        world.setBlock(blockPos, blockState2, 2)
+        context.itemStack.shrink(1)
         val quarterAltarPosition = listOf(BlockPos(12, 0, 0), BlockPos(6, 0, 6))
         val allPotentialAltarPositions = Rotation.values().flatMap { rot -> quarterAltarPosition.map { it.rotate(rot) } }
         val numberOfAltarsFilled = allPotentialAltarPositions.count {
@@ -130,7 +130,7 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
         } else {
             user.startUsingItem(hand)
             if (world is ServerLevel) {
-                val blockPos = world.findNearestMapStructure(Mod.structures.soulStarStructureKey, user.blockPos,  100, false)
+                val blockPos = world.findNearestMapStructure(Mod.structures.soulStarStructureKey, user.blockPosition(),  100, false)
                 if (blockPos != null) {
                     val entity = SoulStarEntity(world, user.x, user.eyeY, user.z)
                     entity.setItem(itemStack)

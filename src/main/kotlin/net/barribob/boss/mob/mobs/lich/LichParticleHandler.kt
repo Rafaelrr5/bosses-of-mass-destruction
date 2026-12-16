@@ -53,7 +53,7 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
 
     override fun tick(world: ClientLevel) {
         if (entity.random.nextDouble() > 0.9) idleParticles.build(
-            entity.pos.subtract(VecUtils.yAxis).add(RandomUtils.randVec().multiply(2.0)), entity.deltaMovement
+            entity.position().subtract(VecUtils.yAxis).add(RandomUtils.randVec().multiply(2.0)), entity.deltaMovement
         )
     }
 
@@ -190,7 +190,7 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
     }
 
     private fun animatedParticleMagicCircle(radius: Double, points: Int, time: Int, rotationDegrees: Float): Vec3? {
-        val spellPos = entity.pos
+        val spellPos = entity.position()
         val circlePoints = MathUtils.circlePoints(radius, points, entity.lookAngle)
         val timeScale = time / points.toFloat()
         circlePoints.mapIndexed { index, off ->

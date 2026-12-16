@@ -135,7 +135,7 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
                     samplePos,
                     structurePiece,
                     boundingBox,
-                    Blocks.AIR.defaultState,
+                    Blocks.AIR.defaultBlockState(),
                     caveDecorators
                 )
             } else if (noisedDistance >= outerLayerThickness) {
@@ -145,7 +145,7 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
                     samplePos,
                     structurePiece,
                     boundingBox,
-                    if(samplePos.y > 0) Blocks.STONE.defaultState else Blocks.DEEPSLATE.defaultState,
+                    if(samplePos.y > 0) Blocks.STONE.defaultBlockState() else Blocks.DEEPSLATE.defaultBlockState(),
                     caveDecorators
                 )
             }

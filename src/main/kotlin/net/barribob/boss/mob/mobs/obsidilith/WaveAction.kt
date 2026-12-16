@@ -20,7 +20,7 @@ class WaveAction(val entity: Mob) :
     IActionWithCooldown {
     private val riftRadius = 4.0
     private val circlePoints = MathUtils.buildBlockCircle(riftRadius)
-    private val world = entity.world
+    private val world = entity.level()
     private val eventScheduler = ModComponents.getWorldEventScheduler(world)
 
     override fun perform(): Int {
@@ -41,11 +41,11 @@ class WaveAction(val entity: Mob) :
             ::damageEntity
         )
 
-        world.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 0.8f, 64.0)
+        world.playSound(entity.position(), Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 0.8f, 64.0)
         eventScheduler.addEvent(TimedEvent({
-            val direction = MathUtils.unNormedDirection(entity.pos, target.pos).normalize().multiply(riftRadius)
+            val direction = MathUtils.unNormedDirection(entity.position(), target.position()).normalize().multiply(riftRadius)
             val numRifts = 5
-            val startRiftPos = entity.pos.add(direction)
+            val startRiftPos = entity.position().add(direction)
             val endRiftPos = startRiftPos.add(direction.multiply(numRifts.toDouble() * 1.5))
             MathUtils.lineCallback(startRiftPos, endRiftPos, numRifts) { linePos, i ->
                 eventScheduler.addEvent(TimedEvent({
@@ -66,7 +66,7 @@ class WaveAction(val entity: Mob) :
         val damage = this.entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
         entity.sendVelocity(Vec3(entity.deltaMovement.x, 0.8, entity.deltaMovement.z))
         entity.igniteForSeconds(5.0f)
-        entity.hurtClient(entity.world.damageSources.shieldPiercing(entity.world, this.entity), damage)
+        entity.hurtClient(entity.level().damageSources.shieldPiercing(entity.level(), this.entity), damage)
     }
 
     companion object {

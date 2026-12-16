@@ -26,7 +26,7 @@ class ServerGauntletDeathHandler(
     override fun tick(world: ServerLevel) {
         ++entity.deathTime
         if (entity.deathTime == deathAnimationTime) {
-            world.explode(null, entity.pos.x, entity.pos.y, entity.pos.z, 4.0f, Level.ExplosionInteraction.MOB)
+            world.explode(null, entity.position().x, entity.position().y, entity.position().z, 4.0f, Level.ExplosionInteraction.MOB)
             if (mobConfig.spawnAncientDebrisOnDeath) createLoot(world)
             dropExp()
             entity.remove(Entity.RemovalReason.KILLED)
@@ -37,29 +37,29 @@ class ServerGauntletDeathHandler(
         for (i in 0..4) {
             val randomDir = RandomUtils.randVec().normalize()
             val length = 8 - i
-            val start = entity.pos
-            val end = entity.pos.add(randomDir.multiply(length.toDouble()))
+            val start = entity.position()
+            val end = entity.position().add(randomDir.multiply(length.toDouble()))
             val points = length * 2
             MathUtils.lineCallback(start, end, points) { vec3d: Vec3, point: Int ->
                 val blockPos = BlockPos.containing(vec3d)
-                if (point == points - 1) world.setBlockState(blockPos, Blocks.ANCIENT_DEBRIS.defaultState)
-                else world.setBlockState(blockPos, Blocks.NETHERRACK.defaultState)
+                if (point == points - 1) world.setBlockAndUpdate(blockPos, Blocks.ANCIENT_DEBRIS.defaultBlockState())
+                else world.setBlockAndUpdate(blockPos, Blocks.NETHERRACK.defaultBlockState())
             }
         }
-        val chestPos = entity.blockPos.up()
-        world.setBlockState(chestPos, Blocks.CHEST.defaultState, 2)
+        val chestPos = entity.blockPosition().up()
+        world.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 2)
         RandomizableContainer.setLootTable(world, entity.random, chestPos, Mod.loot.gauntlet)
     }
 
     private fun dropExp() {
         val expTicks = 20
         val expPerTick = (mobConfig.experienceDrop / expTicks.toFloat()).toInt()
-        val pos = entity.pos
+        val pos = entity.position()
         eventScheduler.addEvent(TimedEvent({
             VanillaCopies.awardExperience(
                 expPerTick,
                 pos.add(RandomUtils.randVec().planeProject(VecUtils.yAxis).multiply(2.0)),
-                entity.world
+                entity.level()
             )
         }, 0, expTicks))
     }

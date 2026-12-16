@@ -74,7 +74,7 @@ class ObsidilithEntity(
             targetSelector.addGoal(2, FindTargetGoal(this, Player::class.java, { boundingBox.inflate(it) }))
 
             preTickEvents.addEvent(TimedEvent({
-                world.playSound(pos, Mod.sounds.waveIndicator, SoundSource.HOSTILE, 1.5f, 0.7f)
+                world.playSound(position(), Mod.sounds.waveIndicator, SoundSource.HOSTILE, 1.5f, 0.7f)
             }, 1))
         }
     }
@@ -102,8 +102,8 @@ class ObsidilithEntity(
         super.serverTick(serverWorld)
 
         activePillars.removeIf {
-            world.getBlockState(it).block != ModBlocks.obsidilithRune || !it.isWithinDistance(
-                blockPos,
+            level().getBlockState(it).block != ModBlocks.obsidilithRune || !it.isWithinDistance(
+                blockPosition(),
                 64.0
             )
         }
@@ -128,7 +128,7 @@ class ObsidilithEntity(
     override fun onDeath(source: DamageSource?) {
         if (mobConfig.spawnPillarOnDeath) {
             ObsidilithUtils.onDeath(this, mobConfig.experienceDrop)
-            if (world.isClientSide) effectHandler.handleStatus(ObsidilithUtils.deathStatus)
+            if (level().isClientSide) effectHandler.handleStatus(ObsidilithUtils.deathStatus)
         }
 
         super.die(source)
@@ -168,7 +168,7 @@ class ObsidilithEntity(
 
     override fun getArmorValue(): Int = if (target != null) super.getArmorValue() else 24
 
-    override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, world)
+    override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, level())
 
     override fun causeFallDamage(fallDistance: Float, damageMultiplier: Float, damageSource: DamageSource?) = false
 

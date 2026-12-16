@@ -44,10 +44,10 @@ object ObsidilithUtils {
     }
 
     fun onDeath(actor: LivingEntity, experienceDrop: Int) {
-        val world = actor.world
+        val world = actor.level()
         if (!world.isClientSide) {
-            val blockPos = actor.blockPos
-            val vecPos = actor.pos
+            val blockPos = actor.blockPosition()
+            val vecPos = actor.position()
             val eventScheduler = ModComponents.getWorldEventScheduler(world)
             world.explode(actor, actor.x, actor.y, actor.z, 2.0f, Level.ExplosionInteraction.MOB)
 
@@ -57,7 +57,7 @@ object ObsidilithUtils {
                     for (pos in circlePos) {
                         world.setBlockState(
                             BlockPos(pos.x.toInt(), y, pos.z.toInt()).offset(blockPos),
-                            Blocks.OBSIDIAN.defaultState
+                            Blocks.OBSIDIAN.defaultBlockState()
                         )
                     }
                 }, y * ticksBetweenPillarLayer))
@@ -65,7 +65,7 @@ object ObsidilithUtils {
 
             eventScheduler.addEvent(TimedEvent({
                 val chestPos = blockPos.up(deathPillarHeight + 1)
-                world.setBlockState(chestPos, Blocks.SHULKER_BOX.defaultState, 2)
+                world.setBlockState(chestPos, Blocks.SHULKER_BOX.defaultBlockState(), 2)
                 RandomizableContainer.setLootTable(world, actor.random, chestPos, Mod.loot.obsidilith)
             }, deathPillarHeight * ticksBetweenPillarLayer))
 

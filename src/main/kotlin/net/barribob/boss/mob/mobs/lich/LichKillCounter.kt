@@ -21,7 +21,7 @@ class LichKillCounter(private val config: LichConfig.SummonMechanic) : ServerEnt
         if (entity is ServerPlayer && killedEntity.type in countedEntities) {
             val entitiesKilled = getUndeadKilled(entity)
             if (entitiesKilled > 0 && entitiesKilled % config.numEntitiesKilledToDropSoulStar == 0) {
-                sWorld.spawnParticle(Particles.SOUL_FLAME, killedEntity.pos.add(VecUtils.yAxis), VecUtils.unit, 15)
+                sWorld.spawnParticle(Particles.SOUL_FLAME, killedEntity.position().add(VecUtils.yAxis), VecUtils.unit, 15)
                 killedEntity.spawnAtLocation(Mod.items.soulStar)
             }
         }

@@ -98,7 +98,7 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
             pos,
             posFrom
         )
-        val air = Blocks.AIR.defaultState
+        val air = Blocks.AIR.defaultBlockState()
         val otherState = newState.is(this)
         val facingState = if (otherState) state.setValue(
             HorizontalDirectionalBlock.FACING,
@@ -147,19 +147,19 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
     ) {
         val blockState2 = world.getBlockState(pos)
         if (blockState2.block === state.block && blockState2.getValue(tripleBlockPart) == part) {
-            world.setBlockState(pos, Blocks.AIR.defaultState, 35)
+            world.setBlock(pos, Blocks.AIR.defaultBlockState(), 35)
             world.levelEvent(player, 2001, pos, getId(blockState2))
         }
     }
 
     override fun getPlacementState(ctx: BlockPlaceContext): BlockState? {
         val blockPos = ctx.clickedPos
-        return if (blockPos.y < ctx.level.topY - 2 &&
-            ctx.level.getBlockState(blockPos.up()).canReplace(ctx) &&
-            ctx.level.getBlockState(blockPos.up(2)).canReplace(ctx)
+        return if (blockPos.y < ctx.level.maxY - 2 &&
+            ctx.level.getBlockState(blockPos.above()).canBeReplaced(ctx) &&
+            ctx.level.getBlockState(blockPos.above(2)).canBeReplaced(ctx)
         ) {
             ctx.level
-            defaultState.with(DoorBlock.FACING, ctx.horizontalDirection).with(tripleBlockPart, TripleBlockPart.BOTTOM)
+            defaultBlockState().with(DoorBlock.FACING, ctx.horizontalDirection).with(tripleBlockPart, TripleBlockPart.BOTTOM)
         } else {
             null
         }
@@ -172,8 +172,8 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
         placer: LivingEntity?,
         itemStack: ItemStack?
     ) {
-        world.setBlockState(pos.above(), state.setValue(tripleBlockPart, TripleBlockPart.MIDDLE) as BlockState, 3)
-        world.setBlockState(pos.above(2), state.setValue(tripleBlockPart, TripleBlockPart.TOP) as BlockState, 3)
+        world.setBlock(pos.above(), state.setValue(tripleBlockPart, TripleBlockPart.MIDDLE) as BlockState, 3)
+        world.setBlock(pos.above(2), state.setValue(tripleBlockPart, TripleBlockPart.TOP) as BlockState, 3)
     }
 
     override fun canPlaceAt(state: BlockState, world: LevelReader, pos: BlockPos): Boolean {

@@ -22,7 +22,7 @@ class BlindnessAction(
 ) : IActionWithCooldown {
     override fun perform(): Int {
         serverWorld.playSound(
-            entity.pos,
+            entity.position(),
             Mod.sounds.gauntletCast,
             SoundSource.HOSTILE,
             3.0f,
@@ -34,10 +34,10 @@ class BlindnessAction(
         eventScheduler.addEvent(TimedEvent(entity.hitboxHelper::setOpenHandHitbox, 43))
 
         eventScheduler.addEvent(TimedEvent({
-            val players: List<Player> = entity.world.getPlayers(
+            val players: List<Player> = entity.level().getPlayers(
                 TargetingConditions.forCombat().range(64.0),
                 entity,
-                AABB(entity.pos, entity.pos).inflate(64.0, 32.0, 64.0)
+                AABB(entity.position(), entity.position()).inflate(64.0, 32.0, 64.0)
             )
 
             if (players.any()) {

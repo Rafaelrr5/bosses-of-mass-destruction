@@ -53,7 +53,7 @@ class SporeBlossomCaveDecorator(private val bottomOfWorld: Int, private val rand
             sporeBlossomPositions.groupBy { Pair(it.x shr 3, it.z shr 3) }.map { it.value.first() }
         for (sporePos in spacedSporeBlossomPositions) {
             if (boundingBox.contains(sporePos)) {
-                placedFeature.generate(world, chunkGenerator, random, sporePos)
+                placedFeature.placeWithBiomeCheck(world, chunkGenerator, random, sporePos)
             }
         }
     }

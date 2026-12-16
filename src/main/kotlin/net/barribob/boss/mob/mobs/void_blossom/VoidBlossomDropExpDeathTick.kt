@@ -25,7 +25,7 @@ class VoidBlossomDropExpDeathTick(
         val expTicks = 20
         val expPerTick = (exp / expTicks.toFloat()).toInt()
         val fallDirection = entity.forward.planeProject(VecUtils.yAxis).yRot(180f)
-        val originPos = entity.pos.add(VecUtils.yAxis.multiply(2.0))
+        val originPos = entity.position().add(VecUtils.yAxis.multiply(2.0))
 
         eventScheduler.addEvent(TimedEvent({
             val pos = originPos
@@ -35,7 +35,7 @@ class VoidBlossomDropExpDeathTick(
             VanillaCopies.awardExperience(
                 expPerTick,
                 pos,
-                entity.world
+                entity.level()
             )
         }, (LightBlockRemover.deathMaxAge - expTicks - 1).toInt(), expTicks))
     }

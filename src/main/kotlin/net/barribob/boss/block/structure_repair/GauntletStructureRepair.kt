@@ -27,17 +27,17 @@ class GauntletStructureRepair : StructureRepair {
         for (x in -1..1) {
             for (z in -1..1) {
                 for (y in 0..4) {
-                    world.setBlockState(pos.offset(x, y, z), ModBlocks.sealedBlackstone.defaultState)
+                    world.setBlockAndUpdate(pos.offset(x, y, z), ModBlocks.sealedBlackstone.defaultBlockState())
                 }
             }
         }
         val up = pos.above()
-        val seal = ModBlocks.gauntletBlackstone.defaultState
-        world.setBlockState(up, seal)
-        world.setBlockState(up.east(), seal)
-        world.setBlockState(up.north(), seal)
-        world.setBlockState(up.west(), seal)
-        world.setBlockState(up.south(), seal)
+        val seal = ModBlocks.gauntletBlackstone.defaultBlockState()
+        world.setBlockAndUpdate(up, seal)
+        world.setBlockAndUpdate(up.east(), seal)
+        world.setBlockAndUpdate(up.north(), seal)
+        world.setBlockAndUpdate(up.west(), seal)
+        world.setBlockAndUpdate(up.south(), seal)
     }
 
     private fun runeCenter(structureStart: StructureStart): BlockPos {

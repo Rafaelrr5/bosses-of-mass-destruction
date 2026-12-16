@@ -16,15 +16,15 @@ class LightBlockRemover(private val entity: LivingEntity) : IEntityTick<ServerLe
     override fun tick(world: ServerLevel) {
         ++entity.deathTime
         val interceptedTime = MathUtils.ratioLerp(entity.deathTime.toFloat(), 0.5f, deathMaxAge, 0f) * 0.7f
-        world.setBlockState(entity.blockPos, Blocks.LIGHT.defaultState.with(LightBlock.LEVEL_15, round((1 - interceptedTime) * 15).toInt()))
+        world.setBlockAndUpdate(entity.blockPosition(), Blocks.LIGHT.defaultBlockState().with(LightBlock.LEVEL_15, round((1 - interceptedTime) * 15).toInt()))
 
         if(entity.deathTime == 49) {
-            world.playSound(entity.pos, Mod.sounds.voidBlossomFall, SoundSource.HOSTILE, 1.5f, range = 32.0)
+            world.playSound(entity.position(), Mod.sounds.voidBlossomFall, SoundSource.HOSTILE, 1.5f, range = 32.0)
         }
 
         if (entity.deathTime == deathMaxAge.toInt()) {
-            if (world.getBlockState(entity.blockPos).block == Blocks.LIGHT) {
-                world.setBlockState(entity.blockPos, Blocks.AIR.defaultState)
+            if (world.getBlockState(entity.blockPosition()).block == Blocks.LIGHT) {
+                world.setBlockAndUpdate(entity.blockPosition(), Blocks.AIR.defaultBlockState())
             }
             world.broadcastEntityEvent(entity, 60.toByte())
             entity.remove(Entity.RemovalReason.KILLED)

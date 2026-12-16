@@ -8,7 +8,7 @@ import software.bernie.geckolib.animation.AnimationState
 
 class LichCodeAnimations : ICodeAnimations<LichEntity> {
     override fun animate(animatable: LichEntity, data: AnimationState<*>, geoModel: GeoModel<LichEntity>) {
-        val bodyYaw = Mth.lerpAngleDegrees(data.partialTick, animatable.yBodyRotO, animatable.bodyYaw)
+        val bodyYaw = Mth.lerpAngleDegrees(data.partialTick, animatable.yBodyRotO, animatable.yBodyRot)
         val headYaw = Mth.lerpAngleDegrees(data.partialTick, animatable.yHeadRotO, animatable.yHeadRot)
 
         val headPitch = Mth.lerp(data.partialTick, animatable.xRotO, animatable.xRot)

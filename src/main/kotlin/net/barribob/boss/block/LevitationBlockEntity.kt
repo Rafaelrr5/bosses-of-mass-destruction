@@ -78,15 +78,15 @@ class LevitationBlockEntity(
             val chunksToCheck = mutableListOf<ChunkPos>()
             for (x in -2..2) {
                 for (z in -2..2) {
-                    chunksToCheck.add(ChunkPos(player.blockPos.add(ChunkPos(x, z).getBlockAt(0, 0, 0))))
+                    chunksToCheck.add(ChunkPos(player.blockPosition().add(ChunkPos(x, z).getBlockAt(0, 0, 0))))
                 }
             }
             val hasLevitationBlock = chunksToCheck.any { it ->
-                val blockCache = ModComponents.getChunkBlockCache(player.world)
+                val blockCache = ModComponents.getChunkBlockCache(player.level())
 
                 if (blockCache.isPresent) {
                     val blocks = blockCache.get().getBlocksFromChunk(it, ModBlocks.levitationBlock)
-                    blocks.any { getAffectingBox(player.world, it.asVec3d()).contains(player.pos) }
+                    blocks.any { getAffectingBox(player.level(), it.asVec3d()).contains(player.position()) }
                 } else {
                     false
                 }

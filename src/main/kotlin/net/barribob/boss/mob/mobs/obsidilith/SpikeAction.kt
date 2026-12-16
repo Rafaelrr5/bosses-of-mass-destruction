@@ -17,7 +17,7 @@ import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundSource
 
 class SpikeAction(val entity: Mob) : IActionWithCooldown {
-    private val eventScheduler = ModComponents.getWorldEventScheduler(entity.world)
+    private val eventScheduler = ModComponents.getWorldEventScheduler(entity.level())
     private val circlePoints = MathUtils.buildBlockCircle(2.0)
 
     override fun perform(): Int {
@@ -39,14 +39,14 @@ class SpikeAction(val entity: Mob) : IActionWithCooldown {
             ::damageEntity
         )
 
-        target.level().playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 1.2f, 64.0)
+        target.level().playSound(entity.position(), Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 1.2f, 64.0)
 
         for (i in 0 until 3) {
             val timeBetweenRifts = 30
             val initialDelay = 30
             eventScheduler.addEvent(TimedEvent({
                 val placement =
-                    ObsidilithUtils.approximatePlayerNextPosition(ModComponents.getPlayerPositions(target), target.pos)
+                    ObsidilithUtils.approximatePlayerNextPosition(ModComponents.getPlayerPositions(target), target.position())
                 target.level().playSound(placement, Mod.sounds.spikeIndicator, SoundSource.HOSTILE, 1.0f, range = 32.0)
 
                 eventScheduler.addEvent(TimedEvent({
@@ -68,7 +68,7 @@ class SpikeAction(val entity: Mob) : IActionWithCooldown {
 
     private fun damageEntity(entity: LivingEntity) {
         val damage = this.entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-        entity.hurtClient(entity.world.damageSources.shieldPiercing(entity.world, this.entity), damage)
+        entity.hurtClient(entity.level().damageSources.shieldPiercing(entity.level(), this.entity), damage)
         entity.addEffect(MobEffectInstance(MobEffects.SLOWNESS, 120, 2))
     }
 }

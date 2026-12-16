@@ -21,7 +21,7 @@ class BossBlockDecorator(private val bottomOfWorld: Int) : ICaveDecorator {
         pos: BlockPos,
         structurePiece: IStructurePiece
     ) {
-        structurePiece.addBlock(world, ModBlocks.voidBlossomSummonBlock.defaultState, bossBlockOffset(pos, bottomOfWorld), boundingBox)
+        structurePiece.addBlock(world, ModBlocks.voidBlossomSummonBlock.defaultBlockState(), bossBlockOffset(pos, bottomOfWorld), boundingBox)
     }
 
     companion object {

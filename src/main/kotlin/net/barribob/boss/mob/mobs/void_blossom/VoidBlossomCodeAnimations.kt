@@ -7,7 +7,7 @@ import software.bernie.geckolib.animation.AnimationState
 
 class VoidBlossomCodeAnimations : ICodeAnimations<VoidBlossomEntity> {
     override fun animate(animatable: VoidBlossomEntity, data: AnimationState<*>, geoModel: GeoModel<VoidBlossomEntity>) {
-        val bodyYaw = Mth.lerpAngleDegrees(data.partialTick, animatable.yBodyRotO, animatable.bodyYaw)
+        val bodyYaw = Mth.lerpAngleDegrees(data.partialTick, animatable.yBodyRotO, animatable.yBodyRot)
 
         val model = geoModel.getBakedModel(geoModel.getModelResource(animatable))
         model.getBone("Leaves").ifPresent { it.rotY = Math.toRadians(bodyYaw.toDouble()).toFloat() }

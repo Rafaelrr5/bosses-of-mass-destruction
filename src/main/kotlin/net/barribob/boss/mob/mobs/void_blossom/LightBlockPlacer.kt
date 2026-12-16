@@ -7,8 +7,8 @@ import net.minecraft.server.level.ServerLevel
 
 class LightBlockPlacer(private val entity: Entity) : IEntityTick<ServerLevel> {
     override fun tick(world: ServerLevel) {
-        if (world.getBlockState(entity.blockPos) != Blocks.LIGHT) {
-            world.setBlockState(entity.blockPos, Blocks.LIGHT.defaultState)
+        if (world.getBlockState(entity.blockPosition()) != Blocks.LIGHT) {
+            world.setBlockAndUpdate(entity.blockPosition(), Blocks.LIGHT.defaultBlockState())
         }
     }
 }

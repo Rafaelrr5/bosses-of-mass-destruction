@@ -34,7 +34,7 @@ class ChargedEnderPearlItem(settings: Settings?) : Item(settings) {
         if (!world.isClientSide) {
             val projectile = ChargedEnderPearlEntity(world, user)
             projectile.setItem(itemStack)
-            projectile.setVelocity(user, user.xRot, user.yRot, 0.0f, 1.5f, 1.0f)
+            projectile.shootFromRotation(user, user.xRot, user.yRot, 0.0f, 1.5f, 1.0f)
             world.addFreshEntity(projectile)
         }
         user.awardStat(Stats.USED.get(this))

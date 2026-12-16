@@ -43,8 +43,8 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
 
     final override fun tick() {
         preTickEvents.updateEvents()
-        if (idlePosition == Vec3.ZERO) idlePosition = pos
-        val sidedWorld = world
+        if (idlePosition == Vec3.ZERO) idlePosition = position()
+        val sidedWorld = level()
         if (sidedWorld.isClientSide && sidedWorld is ClientLevel) {
             clientTick()
             clientTick?.tick(sidedWorld)
@@ -57,7 +57,7 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
     }
 
     override fun tickDeath() {
-        val sidedWorld = world
+        val sidedWorld = level()
         if (sidedWorld.isClientSide && sidedWorld is ClientLevel && deathClientTick != null) {
             deathClientTick?.tick(sidedWorld)
         } else if (sidedWorld is ServerLevel && deathServerTick != null) {
@@ -72,7 +72,7 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
 
     override fun aiStep() {
         super.aiStep()
-        sensing.clear()
+        sensing.tick()
     }
 
     override fun customServerAiStep() {
@@ -127,7 +127,7 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
     final override fun damage(source: DamageSource, amount: Float): Boolean {
         val stats = EntityStats(this)
         val handler = damageHandler
-        if (!world.isClientSide) {
+        if (!level().isClientSide) {
             handler?.beforeDamage(stats, source, amount)
         }
         val result = if (handler != null) {
@@ -135,14 +135,14 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
         } else {
             super.hurtClient(source, amount)
         }
-        if (!world.isClientSide) {
+        if (!level().isClientSide) {
             handler?.afterDamage(stats, source, amount, result)
         }
         return result
     }
 
     final override fun setTarget(target: LivingEntity?) {
-        if (target == null) idlePosition = pos
+        if (target == null) idlePosition = position()
         super.setTarget(target)
     }
 
@@ -158,6 +158,6 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
 
     fun safeGetTargetPos(): Vec3 {
         val target = target
-        return if (target == null) Vec3.ZERO else target.pos
+        return if (target == null) Vec3.ZERO else target.position()
     }
 }

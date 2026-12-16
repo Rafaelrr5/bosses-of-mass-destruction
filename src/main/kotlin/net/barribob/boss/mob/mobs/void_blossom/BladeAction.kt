@@ -43,13 +43,13 @@ class BladeAction(private val entity: VoidBlossomEntity, private val eventSchedu
             val lineStart = eyePos.add(angled.multiply(7.0))
             val lineEnd = eyePos.add(angled.multiply(-7.0))
             val projectileThrower = ProjectileThrower {
-                val projectile = PetalBladeProjectile(entity, entity.world, {}, listOf(entity.type), rotation.toFloat())
+                val projectile = PetalBladeProjectile(entity, entity.level(), {}, listOf(entity.type), rotation.toFloat())
                 projectile.setPos(entity.eyePosition.add(VecUtils.yAxis))
                 projectile.setNoGravity(true)
                 ProjectileData(projectile, 0.9f, 0f, 0.0)
             }
 
-            target.level().playSound(entity.pos, Mod.sounds.petalBlade, SoundSource.HOSTILE, 3.0f, target.random.randomPitch(), 64.0)
+            target.level().playSound(entity.position(), Mod.sounds.petalBlade, SoundSource.HOSTILE, 3.0f, target.random.randomPitch(), 64.0)
 
             MathUtils.lineCallback(lineStart, lineEnd, 11) { vec3d, _ ->
                 projectileThrower.throwProjectile(vec3d)

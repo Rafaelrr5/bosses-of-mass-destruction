@@ -58,7 +58,7 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
                     if (WallTeleport(world, user).tryTeleport(user.lookAngle, user.eyePosition) ||
                         WallTeleport(world, user).tryTeleport(user.lookAngle, user.eyePosition.add(0.0, -1.0, 0.0))
                     ) {
-                        stack.damage(1, user, EquipmentSlot.MAINHAND)
+                        stack.hurtAndBreak(1, user, EquipmentSlot.MAINHAND)
                         user.awardStat(Stats.USED.get(this))
                         world.playSoundFromEntity(
                             null as Player?,
@@ -75,7 +75,7 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
     }
 
     override fun hurtEnemy(stack: ItemStack, target: LivingEntity?, attacker: LivingEntity): Boolean {
-        stack.damage(1, attacker, EquipmentSlot.MAINHAND)
+        stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND)
         return true
     }
 
@@ -87,7 +87,7 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
         miner: LivingEntity
     ): Boolean {
         if (state.getDestroySpeed(world, pos).toDouble() != 0.0) {
-            stack.damage(2, miner, EquipmentSlot.MAINHAND)
+            stack.hurtAndBreak(2, miner, EquipmentSlot.MAINHAND)
         }
         return true
     }

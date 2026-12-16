@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3
 class BurstAction(val entity: LivingEntity) :
     IActionWithCooldown {
     private val circlePoints = MathUtils.buildBlockCircle(7.0)
-    private val world = entity.world
+    private val world = entity.level()
     private val eventScheduler = ModComponents.getWorldEventScheduler(world)
 
     override fun perform(): Int {
@@ -35,14 +35,14 @@ class BurstAction(val entity: LivingEntity) :
             burstDelay,
             eventScheduler,
             ::damageEntity)
-        world.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 0.7f, 64.0)
+        world.playSound(entity.position(), Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 0.7f, 64.0)
 
         eventScheduler.addEvent(TimedEvent({
-            world.playSound(entity.pos, Mod.sounds.obsidilithBurst, SoundSource.HOSTILE, 1.2f, range = 64.0)
+            world.playSound(entity.position(), Mod.sounds.obsidilithBurst, SoundSource.HOSTILE, 1.2f, range = 64.0)
         }, burstDelay, shouldCancel = { !entity.isAlive }))
 
         for (point in circlePoints) {
-            riftBurst.tryPlaceRift(entity.pos.add(point))
+            riftBurst.tryPlaceRift(entity.position().add(point))
         }
     }
 

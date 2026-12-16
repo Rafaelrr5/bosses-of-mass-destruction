@@ -126,7 +126,7 @@ class VoidBlossomEntity(entityType: EntityType<out PathfinderMob>, world: Level,
     override fun getHurtSound(source: DamageSource?): SoundEvent = Mod.sounds.voidBlossomHurt
     override fun getDeathSound(): SoundEvent = Mod.sounds.voidBlossomHurt
     override fun getSoundVolume(): Float = 1.5f
-    override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, world)
+    override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, level())
     override fun getArmorValue(): Int = if (target != null) super.getArmorValue() else 20
 
     override fun onSetPos(x: Double, y: Double, z: Double) {

@@ -9,12 +9,12 @@ import kotlin.math.pow
 
 class VoidBlossomSpikeTick(private val entity: VoidBlossomEntity) : IEntityTick<ServerLevel>{
     override fun tick(world: ServerLevel) {
-        val spikeHitbox = AABB(entity.pos, entity.pos).inflate(3.0, 3.0, 3.0).offset(0.0, 1.5, 0.0)
+        val spikeHitbox = AABB(entity.position(), entity.position()).inflate(3.0, 3.0, 3.0).move(0.0, 1.5, 0.0)
         val targets = world.getEntitiesOfClass(LivingEntity::class.java, spikeHitbox) { it != entity }
         for(target in targets) {
             val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-            if(target.pos.squaredDistanceTo(entity.pos) < 3.0.pow(2)) {
-                target.hurtClient(entity.world.damageSources.thorns(entity), damage)
+            if(target.position().squaredDistanceTo(entity.position()) < 3.0.pow(2)) {
+                target.hurtClient(entity.level().damageSources.thorns(entity), damage)
             }
         }
     }

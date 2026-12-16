@@ -35,7 +35,7 @@ class ObsidilithStructureRepair : StructureRepair {
                     world.removeBlock(BlockPos(pos.x.toInt(), y, pos.z.toInt()).offset(topCenter), false)
                 }
                 if(y == 0) {
-                    world.setBlockState(topCenter, ModBlocks.obsidilithSummonBlock.defaultState)
+                    world.setBlockAndUpdate(topCenter, ModBlocks.obsidilithSummonBlock.defaultBlockState())
                 }
             }, y * ObsidilithUtils.ticksBetweenPillarLayer))
         }

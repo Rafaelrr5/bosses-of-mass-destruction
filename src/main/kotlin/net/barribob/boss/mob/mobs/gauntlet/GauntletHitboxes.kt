@@ -45,12 +45,12 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
     private var currentHitbox = hitboxes
 
     fun setOpenHandHitbox() {
-        if (!entity.world.isClientSide && currentHitbox != hitboxes) entity.changeHitbox(true)
+        if (!entity.level().isClientSide && currentHitbox != hitboxes) entity.changeHitbox(true)
         currentHitbox = hitboxes
     }
 
     fun setClosedFistHitbox() {
-        if (!entity.world.isClientSide && currentHitbox != clampedHitboxes) entity.changeHitbox(false)
+        if (!entity.level().isClientSide && currentHitbox != clampedHitboxes) entity.changeHitbox(false)
         currentHitbox = clampedHitboxes
     }
 
@@ -84,11 +84,11 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
         fistYaw.setZ(entity.z)
 
         val overrideBox = hitboxes.overrideBox
-        if (overrideBox != null) overrideBox.box = collisionHitbox.move(entity.pos).offset(-1.0, 0.0, -1.0)
+        if (overrideBox != null) overrideBox.box = collisionHitbox.move(entity.position()).offset(-1.0, 0.0, -1.0)
 
         val overrideClampedHitbox = clampedHitboxes.overrideBox
         if (overrideClampedHitbox != null) overrideClampedHitbox.box =
-            clampedCollisionHitbox.move(entity.pos).offset(-1.0, 0.0, -1.0)
+            clampedCollisionHitbox.move(entity.position()).offset(-1.0, 0.0, -1.0)
     }
 
     fun setNextDamagedPart(part: String?) {
@@ -106,7 +106,7 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
         if (part == eyeBox || damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true
 
         if (damageSource.is(DamageTypeTags.IS_EXPLOSION)) {
-            val pos = damageSource.position
+            val pos = damageSource.damageSourcePosition
             if (pos != null) {
                 val explosionDirection = MathUtils.unNormedDirection(pos, entity.eyePos())
                 if (!MathUtils.facingSameDirection(explosionDirection, entity.lookAngle)) {

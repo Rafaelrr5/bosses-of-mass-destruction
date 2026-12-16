@@ -154,19 +154,19 @@ class SimpleParticle(
         vertexConsumer!!.addVertex(
             vector3fs[0].x, vector3fs[0].y,
             vector3fs[0].z
-        ).texture(m, o).color(red, green, blue, alpha).light(p)
+        ).setUv(m, o).setColor(red, green, blue, alpha).light(p)
         vertexConsumer.addVertex(
             vector3fs[1].x, vector3fs[1].y,
             vector3fs[1].z
-        ).texture(m, n).color(red, green, blue, alpha).light(p)
+        ).setUv(m, n).setColor(red, green, blue, alpha).light(p)
         vertexConsumer.addVertex(
             vector3fs[2].x, vector3fs[2].y,
             vector3fs[2].z
-        ).texture(l, n).color(red, green, blue, alpha).light(p)
+        ).setUv(l, n).setColor(red, green, blue, alpha).light(p)
         vertexConsumer.addVertex(
             vector3fs[3].x, vector3fs[3].y,
             vector3fs[3].z
-        ).texture(l, o).color(red, green, blue, alpha).light(p)
+        ).setUv(l, o).setColor(red, green, blue, alpha).light(p)
     }
 
     init {

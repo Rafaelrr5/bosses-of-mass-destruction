@@ -21,11 +21,11 @@ class LichStructureRepair : StructureRepair {
     override fun repairStructure(world: ServerLevel, structureStart: StructureStart) {
         val pos = altarCenter(world, structureStart)
 
-        val altar = ModBlocks.chiseledStoneAltar.defaultState
+        val altar = ModBlocks.chiseledStoneAltar.defaultBlockState()
         val positions = listOf(pos.west(6), pos.east(6), pos.north(6), pos.south(6))
 
         for(altarPos in positions) {
-            world.setBlockState(altarPos, altar)
+            world.setBlockAndUpdate(altarPos, altar)
             world.spawnParticle(Particles.SOUL_FLAME, altarPos.asVec3d().add(0.5, 1.0, 0.5), VecUtils.unit, 10)
         }
     }

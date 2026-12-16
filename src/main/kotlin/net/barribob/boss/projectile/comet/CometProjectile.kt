@@ -38,7 +38,7 @@ class CometProjectile : BaseThrownItemEntity, GeoEntity {
         impacted = true
         val owner = owner
         if (owner != null && owner is LivingEntity) {
-            impactAction?.let { it(pos) }
+            impactAction?.let { it(position()) }
             discard()
         }
     }

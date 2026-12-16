@@ -53,7 +53,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
     }
 
     private fun waveEffect() {
-        val entityPos = entity.pos
+        val entityPos = entity.position()
         for (i in 0..50) {
             val randomYOffset = VecUtils.yAxis.multiply(entity.random.nextDouble())
             val randomYVel = VecUtils.yAxis.multiply(entity.random.nextDouble())
@@ -73,7 +73,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
     }
 
     private fun spikeEffect() {
-        val entityPos = entity.pos
+        val entityPos = entity.position()
         for (i in 0..50) {
             val randomYOffset = VecUtils.yAxis.multiply(entity.random.nextDouble())
             val randomYVel = VecUtils.yAxis.multiply(entity.random.nextDouble())
@@ -109,14 +109,14 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
         }
 
         eventScheduler.addEvent(TimedEvent({
-            val particlePos = entity.pos.add(RandomUtils.randVec().multiply(3.0))
+            val particlePos = entity.position().add(RandomUtils.randVec().multiply(3.0))
             val velocity = entity.deltaMovement.multiply(0.7)
             teleportFactory.build(particlePos, velocity)
         }, 0, 80, { !entity.isAlive }))
     }
 
     private fun deathEffect() {
-        val entityPos = entity.blockPos.asVec3d().add(0.5, 0.5, 0.5)
+        val entityPos = entity.blockPosition().asVec3d().add(0.5, 0.5, 0.5)
         spawnPillarParticles(entityPos, eventScheduler)
     }
 

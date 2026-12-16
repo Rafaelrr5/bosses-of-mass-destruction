@@ -52,14 +52,54 @@ def hierarchy(cls):
     return seen
 
 
-def candidates(classes, name, call):
+def nparams(desc):
+    inner, n, i = desc[desc.index('(') + 1:desc.index(')')], 0, 0
+    while i < len(inner):
+        while inner[i] == '[':
+            i += 1
+        i = inner.index(';', i) + 1 if inner[i] == 'L' else i + 1
+        n += 1
+    return n
+
+
+def count_args(rest):
+    """rest starts at '(' -> number of top-level arguments (trailing lambda counts as one)."""
+    depth, n, seen = 0, 0, False
+    for i, ch in enumerate(rest):
+        if ch in '([{':
+            depth += 1
+            if depth == 1 and ch == '(':
+                continue
+        elif ch in ')]}':
+            depth -= 1
+            if depth == 0:
+                rest_after = rest[i + 1:].lstrip()
+                return n + (1 if seen else 0) + (1 if rest_after.startswith('{') else 0)
+        elif ch == ',' and depth == 1:
+            n += 1
+            continue
+        if depth >= 1 and not ch.isspace():
+            seen = True
+    return None
+
+
+EXISTS = collections.defaultdict(set)
+for _c, _v in MC.items():
+    for _m in _v['m']:
+        EXISTS[_c].add(_m.partition('(')[0])
+    EXISTS[_c].update(_v['f'])
+
+
+def candidates(classes, name, call, nargs=None):
     """-> set of replacement texts for member `name` on these MC classes"""
     out = set()
-    for c in hierarchy(classes):
+    hier = hierarchy(classes)
+    live = set().union(*(EXISTS[c] for c in hier)) if hier else set()
+    for c in hier:
         for y in MOJ2YARN.get(c, []):
             for key, moj in M['methods'].get(y, {}).items():
                 yn, _, desc = key.partition('(')
-                if call and yn == name:
+                if call and yn == name and (nargs is None or nparams(key) == nargs):
                     out.add(moj)
                 if not call and desc.startswith(')') and not desc.startswith(')V'):
                     if yn in ('get' + name[:1].upper() + name[1:], name if name.startswith('is') else None):
@@ -72,7 +112,13 @@ def candidates(classes, name, call):
             if not call and name in M['fields'].get(y, {}):
                 out.add(M['fields'][y][name])
     out.discard(name)
-    return out
+    # keep only names that exist on the 26.3 hierarchy; a getter beats a same-named field
+    kept = {o for o in out if o.rstrip('()') in live} or out
+    if len(kept) == 2:
+        a, b = sorted(kept, key=len)
+        if b == a + '()':
+            kept = {b}
+    return kept
 
 
 def main(log, root):
@@ -117,7 +163,8 @@ def main(log, root):
         if not call and re.match(r'=(?!=)', after):
             stats['assignment-skip'] += 1
             continue
-        cands = candidates(classes, name, call)
+        nargs = count_args(text[i + len(name):].lstrip()) if after.startswith('(') else (1 if call else None)
+        cands = candidates(classes, name, call, nargs)
         if len(cands) != 1:
             stats['ambiguous' if cands else 'no-candidate'] += 1
             continue

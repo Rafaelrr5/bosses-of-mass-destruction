@@ -30,7 +30,7 @@ class VoidBlossomStructureRepair : StructureRepair {
         NetworkUtils.sendVoidBlossomRevivePacket(world, offset.asVec3d())
 
         ModComponents.getWorldEventScheduler(world).addEvent(TimedEvent({
-            world.setBlockState(offset, ModBlocks.voidBlossomSummonBlock.defaultState)
+            world.setBlockAndUpdate(offset, ModBlocks.voidBlossomSummonBlock.defaultBlockState())
         }, 60))
     }
 

@@ -11,7 +11,7 @@ class DamagedAttackerNotSeen(private val actor: LichEntity, private val callback
 
     override fun afterDamage(stats: IEntityStats, damageSource: DamageSource, amount: Float, result: Boolean) {
         if (actor.target == null) {
-            val attacker = damageSource.attacker
+            val attacker = damageSource.causingEntity
             if (attacker is LivingEntity) {
                 onValueChange(attacker)
             }

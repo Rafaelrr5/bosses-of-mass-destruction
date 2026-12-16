@@ -28,7 +28,7 @@ class GauntletClientEnergyShieldHandler(
     fun getRenderAlpha() = energizedRenderAlpha
 
     override fun onTrackedDataSet(data: EntityDataAccessor<*>) {
-        if (isEnergized == data && entity.entityData.get(isEnergized) && entity.world.isClientSide) {
+        if (isEnergized == data && entity.entityData.get(isEnergized) && entity.level().isClientSide) {
             eventScheduler.addEvent(TimedEvent({ energizedRenderAlpha += 0.1f }, 0, 10))
             eventScheduler.addEvent(
                 Event(

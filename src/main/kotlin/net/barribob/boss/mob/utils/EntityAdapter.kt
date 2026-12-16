@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3
 
 class EntityAdapter(val entity: LivingEntity): IEntity {
     override fun getVel(): Vec3 = entity.deltaMovement
-    override fun getPos(): Vec3 = entity.pos
+    override fun getPos(): Vec3 = entity.position()
     override fun getEyePos() = entity.eyePos()
     override fun getRotationVector(): Vec3 = entity.rotationVector
     override fun getAge(): Int = entity.tickCount

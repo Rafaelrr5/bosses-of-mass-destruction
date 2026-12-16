@@ -34,7 +34,7 @@ class BlossomAction(
     ).map { it.normalize().multiply(15.0) }
 
     override fun perform(): Int {
-        val serverWorld = entity.world
+        val serverWorld = entity.level()
         if (serverWorld !is ServerLevel) return 80
 
         eventScheduler.addEvent(
@@ -53,17 +53,17 @@ class BlossomAction(
     }
 
     private fun placeBlossoms(world: ServerLevel) {
-        val positions = blossomPositions.map { BlockPos.containing(it.add(entity.pos)) }.shuffled()
+        val positions = blossomPositions.map { BlockPos.containing(it.add(entity.position())) }.shuffled()
         val hpRatio = entity.health / entity.maxHealth
         val protectedPositions = if(hpRatio < VoidBlossomEntity.hpMilestones[1]) 6 else if (hpRatio < VoidBlossomEntity.hpMilestones[2]) 3 else 0
 
-        world.playSound(entity.pos, Mod.sounds.spikeWaveIndicator, SoundSource.HOSTILE, 2.0f, 0.7f, 64.0)
+        world.playSound(entity.position(), Mod.sounds.spikeWaveIndicator, SoundSource.HOSTILE, 2.0f, 0.7f, 64.0)
 
         for(i in 0 until 8) {
             eventScheduler.addEvent(TimedEvent({
                 val blossomPos = positions[i]
-                world.setBlockState(blossomPos, Blocks.MOSS_BLOCK.defaultState)
-                world.setBlockState(blossomPos.above(), ModBlocks.voidBlossom.defaultState)
+                world.setBlockAndUpdate(blossomPos, Blocks.MOSS_BLOCK.defaultBlockState())
+                world.setBlockAndUpdate(blossomPos.above(), ModBlocks.voidBlossom.defaultBlockState())
                 entity.sendPlacePacket(blossomPos.asVec3d().add(VecUtils.unit.multiply(0.5)))
                 world.playSound(blossomPos.asVec3d(), Mod.sounds.petalBlade, SoundSource.HOSTILE, 1.0f, entity.random.randomPitch(), 64.0)
 
@@ -72,7 +72,7 @@ class BlossomAction(
                         for (z in -1..1) {
                             for (y in 0..2) {
                                 if ((x != 0 || z != 0)) {
-                                    world.setBlockState(blossomPos.offset(x, y, z), ModBlocks.vineWall.defaultState)
+                                    world.setBlockAndUpdate(blossomPos.offset(x, y, z), ModBlocks.vineWall.defaultBlockState())
                                 }
                             }
                         }

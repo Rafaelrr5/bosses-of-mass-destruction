@@ -34,7 +34,7 @@ class LaserAction(
 
         val laserRenderPositions = HistoricalData<Vec3>(Vec3.ZERO, laserLagTicks)
 
-        serverWorld.playSound(entity.pos, Mod.sounds.gauntletLaserCharge, SoundSource.HOSTILE, 3.0f, 1.0f, 64.0)
+        serverWorld.playSound(entity.position(), Mod.sounds.gauntletLaserCharge, SoundSource.HOSTILE, 3.0f, 1.0f, 64.0)
 
         val sendStartToClient = TimedEvent({
             entity.entityData.set(laserTarget, target.id)
@@ -50,7 +50,7 @@ class LaserAction(
         val stop = TimedEvent({
             laserRenderPositions.clear()
             entity.entityData.set(laserTarget, 0)
-            entity.world.broadcastEntityEvent(entity, GauntletAttacks.laserAttackStop)
+            entity.level().broadcastEntityEvent(entity, GauntletAttacks.laserAttackStop)
         }, 0)
 
         eventScheduler.addEvent(EventSeries(sendStartToClient, applyLaser, stop))
@@ -61,7 +61,7 @@ class LaserAction(
     private fun applyLaser(laserRenderPositions: HistoricalData<Vec3>) {
         val targetLaserPos = laserRenderPositions.getAll().first()
         val extendedLaserPos = extendLaser(entity, targetLaserPos)
-        val result = entity.world.raycast(
+        val result = entity.level().raycast(
             ClipContext(
                 entity.eyePos(),
                 extendedLaserPos,
@@ -82,7 +82,7 @@ class LaserAction(
     }
 
     private fun applyLaserToEntities(laserTargetPos: Vec3) {
-        val entitiesHit = entity.world.findEntitiesInLine(entity.eyePos(), laserTargetPos, entity)
+        val entitiesHit = entity.level().findEntitiesInLine(entity.eyePos(), laserTargetPos, entity)
             .filterIsInstance<LivingEntity>()
         for (hitEntity in entitiesHit) {
             entity.getAttribute(Attributes.GENERIC_ATTACK_DAMAGE)?.addTransientModifier(AttributeModifier(laserDamageModifier, -0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE))

@@ -51,7 +51,7 @@ open class ObsidilithSummonBlock(settings: properties()) : Block(settings) {
     }
 
     override fun getPlacementState(ctx: BlockPlaceContext): BlockState {
-        return defaultState.with(eye, false) as BlockState
+        return defaultBlockState().with(eye, false) as BlockState
     }
 
     override fun hasAnalogOutputSignal(state: BlockState?): Boolean {
@@ -76,16 +76,16 @@ open class ObsidilithSummonBlock(settings: properties()) : Block(settings) {
             val world = context.level
             val blockPos = context.clickedPos
             val blockState = world.getBlockState(blockPos)
-            if (blockState.isOf(obsidilithSummonBlock) && !blockState.get(EndPortalFrameBlock.EYE)) {
+            if (blockState.is(obsidilithSummonBlock) && !blockState.getValue(EndPortalFrameBlock.EYE)) {
                 val eventScheduler = ModComponents.getWorldEventScheduler(world)
                 if (world.isClientSide) {
                     cir.sum = InteractionResult.SUCCESS
                     addSummonEntityEffects(eventScheduler, blockPos)
                 } else {
-                    val blockState2 = blockState.with(EndPortalFrameBlock.EYE, true)
+                    val blockState2 = blockState.setValue(EndPortalFrameBlock.EYE, true)
                     pushEntitiesUp(blockState, blockState2, world, blockPos)
-                    world.setBlockState(blockPos, blockState2, 2)
-                    context.stack.shrink(1)
+                    world.setBlock(blockPos, blockState2, 2)
+                    context.itemStack.shrink(1)
                     world.levelEvent(1503, blockPos, 0)
 
                     addSummonEntityEvent(eventScheduler, world, blockPos)
@@ -120,7 +120,7 @@ open class ObsidilithSummonBlock(settings: properties()) : Block(settings) {
         ) {
             val pos = blockPos.asVec3d().add(Vec3(0.5, 0.0, 0.5))
             eventScheduler.addEvent(TimedEvent({
-                world.setBlockState(blockPos, Blocks.AIR.defaultState)
+                world.setBlockAndUpdate(blockPos, Blocks.AIR.defaultBlockState())
                 val obsidilithEntity = Entities.OBSIDILITH.create(world)
                 if (obsidilithEntity != null) {
                     obsidilithEntity.syncPacketPositionCodec(pos.x, pos.y, pos.z)

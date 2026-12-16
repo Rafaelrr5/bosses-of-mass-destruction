@@ -29,7 +29,7 @@ class VoidBlossomMoveLogic(private val actions: Map<Byte, IActionWithCooldown>, 
         }
 
         val action = actions[moveByte] ?: error("$moveByte action not registered as an attack")
-        entity.world.broadcastEntityEvent(entity, moveByte)
+        entity.level().broadcastEntityEvent(entity, moveByte)
         return action.perform()
     }
 }

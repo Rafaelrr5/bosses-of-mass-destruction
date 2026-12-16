@@ -19,7 +19,7 @@ class GauntletAttacks(val entity: GauntletEntity, eventScheduler: EventScheduler
     fun buildAttackGoal(): ActionGoal {
         val attackAction = CooldownAction(moveLogic, 80)
         val onCancel = {
-            entity.world.broadcastEntityEvent(entity, stopAttackAnimation)
+            entity.level().broadcastEntityEvent(entity, stopAttackAnimation)
             attackAction.stop()
         }
         return ActionGoal(

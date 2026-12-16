@@ -19,13 +19,13 @@ import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
 
 class PillarAction(val entity: LivingEntity) : IActionWithCooldown {
-    private val eventScheduler = ModComponents.getWorldEventScheduler(entity.world)
+    private val eventScheduler = ModComponents.getWorldEventScheduler(entity.level())
 
     override fun perform(): Int {
-        val serverWorld = entity.world
+        val serverWorld = entity.level()
         if(serverWorld !is ServerLevel) return 80
         val pillarPositions = getPillarPositions()
-        serverWorld.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 1.4f, 64.0)
+        serverWorld.playSound(entity.position(), Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 1.4f, 64.0)
 
         pillarPositions.forEach {
             MathUtils.lineCallback(entity.eyePos(), it.asVec3d().add(0.5, 0.5, 0.5), pillarXzDistance.toInt()) { pos, _ ->
@@ -45,9 +45,9 @@ class PillarAction(val entity: LivingEntity) : IActionWithCooldown {
         val pillars = mutableListOf<BlockPos>()
 
         for (i in 0 until numPillars) {
-            val position = RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().multiply(pillarXzDistance).add(entity.pos)
-            val up = entity.world.findGroundBelow(BlockPos.containing(position).above(14))
-            val ground = entity.world.findGroundBelow(up)
+            val position = RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().multiply(pillarXzDistance).add(entity.position())
+            val up = entity.level().findGroundBelow(BlockPos.containing(position).above(14))
+            val ground = entity.level().findGroundBelow(up)
 
             if (up.y - ground.y > maxYDistance) continue
 
@@ -60,10 +60,10 @@ class PillarAction(val entity: LivingEntity) : IActionWithCooldown {
     private fun buildPillar(pos: BlockPos, serverWorld: ServerLevel) {
         val pillarHeight = 2
         for (i in 0 until pillarHeight) {
-            entity.world.setBlockState(pos.above(i), Blocks.OBSIDIAN.defaultState)
+            entity.level().setBlockState(pos.above(i), Blocks.OBSIDIAN.defaultBlockState())
         }
         val pillarTop = pos.above(pillarHeight)
-        entity.world.setBlockState(pillarTop, ModBlocks.obsidilithRune.defaultState)
+        entity.level().setBlockState(pillarTop, ModBlocks.obsidilithRune.defaultBlockState())
         serverWorld.playSound(pos.asVec3d(), SoundEvents.BLOCK_BASALT_PLACE, SoundSource.HOSTILE, 1.0f)
     }
 

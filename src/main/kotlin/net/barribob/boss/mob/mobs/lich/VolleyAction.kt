@@ -28,7 +28,7 @@ class VolleyAction(
 
     private val missileThrower = { offset: Vec3 ->
         ProjectileThrower {
-            val projectile = MagicMissileProjectile(entity, entity.world, {
+            val projectile = MagicMissileProjectile(entity, entity.level(), {
                 it.addEffect(
                     MobEffectInstance(MobEffects.SLOWNESS,
                         missileStatusDuration,
@@ -56,7 +56,7 @@ class VolleyAction(
                         missileThrower(offset).throwProjectile(targetPos.add(offset.planeProject(VecUtils.yAxis)))
                     }
                     target.level().playSound(
-                        entity.pos,
+                        entity.position(),
                         Mod.sounds.missileShoot,
                         SoundSource.HOSTILE,
                         3.0f,
@@ -69,7 +69,7 @@ class VolleyAction(
         eventScheduler.addEvent(
             TimedEvent({
                 target.level().playSound(
-                    entity.pos,
+                    entity.position(),
                     Mod.sounds.missilePrepare,
                     SoundSource.HOSTILE,
                     4.0f,

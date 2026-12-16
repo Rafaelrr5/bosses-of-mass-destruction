@@ -85,7 +85,7 @@ class ClientParticleBuilder(private val effect: ParticleOptions) {
         val client = Minecraft.getInstance()
         val camera: Camera = client.gameRenderer.mainCamera
         if (client != null && camera.isInitialized && client.particleEngine != null) {
-            val particle = client.particleEngine.addParticle(effect, pos.x, pos.y, pos.z, vel.x, vel.y, vel.z)
+            val particle = client.particleEngine.createParticle(effect, pos.x, pos.y, pos.z, vel.x, vel.y, vel.z)
                 ?: return
 
             scale?.let { particle.scale(it(0f)) }

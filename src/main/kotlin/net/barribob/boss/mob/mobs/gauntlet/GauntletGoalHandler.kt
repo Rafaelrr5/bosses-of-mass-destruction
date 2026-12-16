@@ -27,7 +27,7 @@ class GauntletGoalHandler(
     private val movementHelper = GauntletMovement(entity)
 
     private fun addGoals() {
-        val serverWorld = entity.world
+        val serverWorld = entity.level()
         if (serverWorld is ServerLevel) {
             val attackHelper = GauntletAttacks(entity, eventScheduler, mobConfig, serverWorld)
             val attackGoal = CompositeGoal(movementHelper.buildAttackMovement(), attackHelper.buildAttackGoal())

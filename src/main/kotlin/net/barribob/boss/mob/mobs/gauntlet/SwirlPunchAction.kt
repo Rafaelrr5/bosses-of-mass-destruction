@@ -35,7 +35,7 @@ class SwirlPunchAction(
 
         entity.push(0.0, 0.7, 0.0)
         serverWorld.playSound(
-            entity.pos,
+            entity.position(),
             Mod.sounds.gauntletSpinPunch,
             SoundSource.HOSTILE,
             2.0f,
@@ -54,7 +54,7 @@ class SwirlPunchAction(
                 },
                 accelerateStartTime,
                 15,
-                { entity.pos.squaredDistanceTo(targetPos) < 9 || cancelAction() })
+                { entity.position().squaredDistanceTo(targetPos) < 9 || cancelAction() })
         )
         eventScheduler.addEvent(TimedEvent(::whilePunchActive, accelerateStartTime, unclenchTime - accelerateStartTime, cancelAction))
         eventScheduler.addEvent(TimedEvent({
@@ -74,9 +74,9 @@ class SwirlPunchAction(
 
     private fun testBlockPhysicalImpact() {
         if ((entity.horizontalCollision || entity.verticalCollision) && previousSpeed > 0.55f) {
-            val pos: Vec3 = entity.pos
+            val pos: Vec3 = entity.position()
             if (entity.entityData.get(isEnergized)) {
-                entity.world.explode(
+                entity.level().explode(
                     entity,
                     pos.x,
                     pos.y,
@@ -87,7 +87,7 @@ class SwirlPunchAction(
                 )
                 entity.entityData.set(isEnergized, false)
             } else {
-                entity.world.explode(
+                entity.level().explode(
                     entity,
                     pos.x,
                     pos.y,
@@ -100,7 +100,7 @@ class SwirlPunchAction(
     }
 
     private fun testEntityImpact() {
-        val collidedEntities = entity.world.getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
+        val collidedEntities = entity.level().getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
         for (target in collidedEntities) {
             entity.doHurtTarget(target)
             target.addVelocity(entity.deltaMovement.multiply(0.5))

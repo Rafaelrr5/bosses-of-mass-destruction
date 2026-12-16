@@ -38,7 +38,7 @@ class PetalBladeProjectile : BaseThrownItemEntity {
         val owner = owner
         if (owner != null && owner is LivingEntity) {
             entity.hurtClient(
-                entity.world.damageSources.thrown(this, owner),
+                entity.level().damageSources.thrown(this, owner),
                 owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
             )
             if (entity is LivingEntity) {

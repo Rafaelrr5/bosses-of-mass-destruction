@@ -35,8 +35,8 @@ class PetalBladeParticleRenderer<T : Entity> : IRenderer<T> {
         light: Int,
     ) {
         val prevPos = Vec3(entity.xo, entity.yo, entity.zo)
-        val pos = MathUtils.lerpVec(partialTicks, prevPos, entity.pos)
-        val dir = entity.pos.subtract(prevPos).normalize()
+        val pos = MathUtils.lerpVec(partialTicks, prevPos, entity.position())
+        val dir = entity.position().subtract(prevPos).normalize()
 
         val randomRot = RandomUtils.range(0, 360)
         val angularMomentum = RandomUtils.randSign() * 4f

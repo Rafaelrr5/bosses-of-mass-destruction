@@ -102,9 +102,9 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
     }
 
     override fun tick() {
-        if(world.isClientSide && tickCount == 1) {
+        if(level().isClientSide && tickCount == 1) {
             val rotationOffset = random.nextDouble() * 360
-            ModComponents.getWorldEventScheduler(world)
+            ModComponents.getWorldEventScheduler(level())
                 .addEvent(Event({ true }, { spawnTrailParticles(rotationOffset) }, { isRemoved }))
         }
 
@@ -124,7 +124,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
             yRotO,
             (Mth.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
         )
-        if (!world.isClientSide) {
+        if (!level().isClientSide) {
             val xd = targetX - d
             val zd = targetZ - f
             val distance = sqrt(xd * xd + zd * zd).toFloat()
@@ -137,7 +137,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
 
                 playSound(Mod.sounds.soulStar, 1.0f, 1.0f)
                 discard()
-                world.spawnEntity(ItemEntity(world, this.x, this.y, this.z, this.item))
+                level().spawnEntity(ItemEntity(level(), this.x, this.y, this.z, this.item))
             }
             val n = if (this.y < targetY) 1 else -1
             vec3d = Vec3(
@@ -166,14 +166,14 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
         val look = deltaMovement
         val cross = look.cross(VecUtils.yAxis).normalize()
         val rotatedOffset = cross.rotateVector(look, rotationOffset + tickCount * 30.0).multiply(0.25)
-        val particlePos = pos.add(rotatedOffset)
+        val particlePos = position().add(rotatedOffset)
         particleBuilder.build(particlePos, deltaMovement.multiply(0.1))
     }
 
     private fun spawnParticles(d: Double, vec3d: Vec3, e: Double, f: Double) {
         if (this.isInWater) {
             for (p in 0..3) {
-                world.addParticle(
+                level().addParticle(
                     ParticleTypes.BUBBLE,
                     d - vec3d.x * 0.25,
                     e - vec3d.y * 0.25,
@@ -187,7 +187,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
     }
 
     override fun addAdditionalSaveData(nbt: CompoundTag) {
-        nbt.put("Item", item.encode(registryAccess()))
+        nbt.put("Item", item.save(registryAccess()))
     }
 
     override fun readAdditionalSaveData(nbt: CompoundTag) {

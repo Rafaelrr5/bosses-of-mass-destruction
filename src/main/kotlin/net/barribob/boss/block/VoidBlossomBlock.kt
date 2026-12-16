@@ -46,7 +46,7 @@ class VoidBlossomBlock(settings: properties()?) : Block(settings) {
             ModComponents.getWorldEventScheduler(world).addEvent(TimedEvent({
                 LichUtils.cappedHeal(EntityAdapter(it), EntityStats(it), VoidBlossomEntity.hpMilestones, 10f, it::heal)
             }, healAnimationDelay))
-            it.sendHealPacket(pos.asVec3d().add(VecUtils.unit.multiply(0.5)), it.pos.add(VecUtils.yAxis.multiply(5.0)))
+            it.sendHealPacket(pos.asVec3d().add(VecUtils.unit.multiply(0.5)), it.position().add(VecUtils.yAxis.multiply(5.0)))
         }
     }
 
@@ -78,8 +78,8 @@ class VoidBlossomBlock(settings: properties()?) : Block(settings) {
         neighborPos: BlockPos?
     ): BlockState? {
         return if (direction == Direction.DOWN && !canPlaceAt(state, world, pos)) {
-            onBroken(world, pos, state)
-            Blocks.AIR.defaultState
+            destroy(world, pos, state)
+            Blocks.AIR.defaultBlockState()
         } else {
             super.updateShape(state, direction, neighborState, world, pos, neighborPos)
         }

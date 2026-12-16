@@ -54,7 +54,7 @@ import net.minecraft.world.phys.Vec3
 object VanillaCopies {
 
     fun create(world: Level, key: ResourceKey<DamageType>, attacker: Entity?): DamageSource {
-        return DamageSource(world.registryManager.get(Registries.DAMAGE_TYPE).getEntry(key).get(), attacker)
+        return DamageSource(world.registryAccess().get(Registries.DAMAGE_TYPE).getEntry(key).get(), attacker)
     }
 
     /**
@@ -74,7 +74,7 @@ object VanillaCopies {
             }
             else -> {
                 val friction = if (entity.onGround()) {
-                    entity.world.getBlockState(BlockPos.containing(entity.x, entity.y - 1.0, entity.z)).block
+                    entity.level().getBlockState(BlockPos.containing(entity.x, entity.y - 1.0, entity.z)).block
                         .friction * baseFrictionCoefficient
                 } else {
                     baseFrictionCoefficient
@@ -130,9 +130,9 @@ object VanillaCopies {
         rotation: Quaternionf = Quaternionf()
     ) {
         matrixStack.pushPose()
-        matrixStack.multiply(dispatcher.rotation)
-        matrixStack.multiply(Axis.POSITIVE_Y.rotationDegrees(180.0f))
-        matrixStack.multiply(rotation)
+        matrixStack.mulPose(dispatcher.cameraOrientation())
+        matrixStack.mulPose(Axis.POSITIVE_Y.rotationDegrees(180.0f))
+        matrixStack.mulPose(rotation)
         val entry = matrixStack.last()
         val matrix4f = entry.model
         val matrix3f = entry.normal
@@ -157,8 +157,8 @@ object VanillaCopies {
         textureU: Int,
         textureV: Int,
     ) {
-        vertexConsumer.addVertex(modelMatrix, x - 0.5f, y.toFloat() - 0.25f, 0.0f).color(255, 255, 255, 255)
-            .texture(
+        vertexConsumer.addVertex(modelMatrix, x - 0.5f, y.toFloat() - 0.25f, 0.0f).setColor(255, 255, 255, 255)
+            .setUv(
                 textureU.toFloat(),
                 textureV.toFloat()
             ).overlay(OverlayTexture.DEFAULT_UV).light(light)
@@ -184,7 +184,7 @@ object VanillaCopies {
      * [EntityRenderer.getBlockLight]
      */
     fun getBlockLight(entity: Entity, blockPos: BlockPos?): Int {
-        return if (entity.isOnFire) 15 else entity.world.getLightLevel(LightLayer.BLOCK, blockPos)
+        return if (entity.isOnFire) 15 else entity.level().getLightLevel(LightLayer.BLOCK, blockPos)
     }
 
     /**
@@ -216,9 +216,9 @@ object VanillaCopies {
         rotation: Float
     ): Array<Vector3f> {
         val vec3d = camera.position
-        val f = (Mth.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.getX()).toFloat()
-        val g = (Mth.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.getY()).toFloat()
-        val h = (Mth.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.getZ()).toFloat()
+        val f = (Mth.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.x()).toFloat()
+        val g = (Mth.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.y()).toFloat()
+        val h = (Mth.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.z()).toFloat()
 
         val vector3fs = arrayOf(
             Vector3f(-1.0f, 0.0f, -1.0f),
@@ -252,9 +252,9 @@ object VanillaCopies {
         rotation: Float
     ): Array<Vector3f> {
         val vec3d = camera.position
-        val f = (Mth.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.getX()).toFloat()
-        val g = (Mth.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.getY()).toFloat()
-        val h = (Mth.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.getZ()).toFloat()
+        val f = (Mth.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.x()).toFloat()
+        val g = (Mth.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.y()).toFloat()
+        val h = (Mth.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.z()).toFloat()
         val quaternion2: Quaternionf = camera.rotation
 
         val vector3fs = arrayOf(
@@ -291,12 +291,12 @@ object VanillaCopies {
             for (p in j..m) {
                 for (q in k..n) {
                     val blockPos = BlockPos(o, p, q)
-                    val blockState: BlockState = this.world.getBlockState(blockPos)
+                    val blockState: BlockState = this.level().getBlockState(blockPos)
                     if (!blockState.isAir && blockState.block != Blocks.FIRE) {
-                        if (this.world.gameRules.getBoolean(GameRules.DO_MOB_GRIEFING)
+                        if (this.level().gameRules.getBoolean(GameRules.DO_MOB_GRIEFING)
                             && !blockState.is(BlockTags.WITHER_IMMUNE)
                         ) {
-                            bl2 = this.world.destroyBlock(blockPos, false) || bl2
+                            bl2 = this.level().destroyBlock(blockPos, false) || bl2
                         } else {
                             bl = true
                         }
@@ -311,7 +311,7 @@ object VanillaCopies {
      * [GuardianRenderer.render]
      */
     fun renderBeam(actor: LivingEntity, target: Vec3, prevTarget: Vec3, tickDelta: Float, color: Vec3, matrixStack: PoseStack, vertexConsumerProvider: MultiBufferSource, layer: RenderType) {
-            val j: Float = actor.world.time.toFloat() + tickDelta
+            val j: Float = actor.level().time.toFloat() + tickDelta
             val k = j % 1.0f
             val l: Float = actor.eyeHeight
             matrixStack.pushPose()
@@ -323,8 +323,8 @@ object VanillaCopies {
             vec3d3 = vec3d3.normalize()
             val n = acos(vec3d3.y).toFloat()
             val o = atan2(vec3d3.z, vec3d3.x).toFloat()
-            matrixStack.multiply(Axis.POSITIVE_Y.rotationDegrees((1.5707964f - o) * 57.295776f))
-            matrixStack.multiply(Axis.POSITIVE_X.rotationDegrees(n * 57.295776f))
+            matrixStack.mulPose(Axis.POSITIVE_Y.rotationDegrees((1.5707964f - o) * 57.295776f))
+            matrixStack.mulPose(Axis.POSITIVE_X.rotationDegrees(n * 57.295776f))
             val q = j * 0.05f * -1.5f
             val red = (color.x * 255).toInt()
             val green = (color.y * 255).toInt()
@@ -399,8 +399,8 @@ object VanillaCopies {
         m: Float
     ) {
         vertexConsumer.addVertex(matrix4f, f, g, h)
-            .color(i, j, k, 255)
-            .texture(l, m)
+            .setColor(i, j, k, 255)
+            .setUv(l, m)
             .overlay(OverlayTexture.DEFAULT_UV)
             .light(15728800)
             .normal(matrix3f, 0.0f, 0.0f, -1.0f) // Changed from normal(0, 1, 0) because that brightened it for some reason that I cannot fathom with my pathetic opengl knowledge
@@ -426,7 +426,7 @@ object VanillaCopies {
             val blockPos = pos.below()
             val blockState = world.getBlockState(blockPos)
             if (blockState.block === state.block && blockState.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER) {
-                world.setBlockState(blockPos, Blocks.AIR.defaultState, 35)
+                world.setBlock(blockPos, Blocks.AIR.defaultBlockState(), 35)
                 world.levelEvent(player, 2001, blockPos, Block.getId(blockState))
             }
         }

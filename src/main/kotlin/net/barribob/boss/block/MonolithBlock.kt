@@ -91,7 +91,7 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
         posFrom: BlockPos?
     ): BlockState? {
         val doubleBlockHalf = state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF)
-        val airState = Blocks.AIR.defaultState
+        val airState = Blocks.AIR.defaultBlockState()
         return if (direction.axis === Direction.Axis.Y && doubleBlockHalf == DoubleBlockHalf.LOWER == (direction == Direction.UP)) {
             if (newState.is(this) && newState.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) != doubleBlockHalf) {
                 state.setValue(HorizontalDirectionalBlock.FACING, newState.getValue(HorizontalDirectionalBlock.FACING))
@@ -119,8 +119,8 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
 
     override fun getPlacementState(ctx: BlockPlaceContext): BlockState? {
         val blockPos = ctx.clickedPos
-        return if (blockPos.y < 255 && ctx.level.getBlockState(blockPos.up()).canReplace(ctx)) {
-            defaultState.with(HorizontalDirectionalBlock.FACING, ctx.horizontalDirection)
+        return if (blockPos.y < 255 && ctx.level.getBlockState(blockPos.above()).canBeReplaced(ctx)) {
+            defaultBlockState().with(HorizontalDirectionalBlock.FACING, ctx.horizontalDirection)
                 .with(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER)
         } else {
             null
@@ -134,7 +134,7 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
         placer: LivingEntity?,
         itemStack: ItemStack?
     ) {
-        world.setBlockState(pos.above(), state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER) as BlockState, 3)
+        world.setBlock(pos.above(), state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER) as BlockState, 3)
     }
 
     override fun canPlaceAt(state: BlockState, world: LevelReader, pos: BlockPos): Boolean {

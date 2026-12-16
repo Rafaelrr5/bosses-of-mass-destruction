@@ -7,10 +7,10 @@ import kotlin.math.sqrt
 class ProjectileThrower(val projectileProvider: () -> ProjectileData) {
     fun throwProjectile(target: Vec3) {
         val projectileData = projectileProvider()
-        val direction = target.subtract(projectileData.projectile.pos)
+        val direction = target.subtract(projectileData.projectile.position())
         val h = sqrt(direction.x * direction.x + direction.z * direction.z) * projectileData.gravityCompensation
-        projectileData.projectile.setVelocity(direction.x, direction.y + h, direction.z, projectileData.speed, projectileData.divergence)
-        projectileData.projectile.world.spawnEntity(projectileData.projectile)
+        projectileData.projectile.shoot(direction.x, direction.y + h, direction.z, projectileData.speed, projectileData.divergence)
+        projectileData.projectile.level().spawnEntity(projectileData.projectile)
     }
 }
 

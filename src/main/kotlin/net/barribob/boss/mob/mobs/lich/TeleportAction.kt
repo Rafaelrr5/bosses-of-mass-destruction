@@ -33,7 +33,7 @@ class TeleportAction(
     }
 
     fun performTeleport(target: ServerPlayer) {
-        val spawnPredicate = MobEntitySpawnPredicate(target.world)
+        val spawnPredicate = MobEntitySpawnPredicate(target.level())
         val entitySpawnPredicate = ISpawnPredicate { pos, e ->
             spawnPredicate.canSpawn(pos, e) && entity.inLineOfSight(target)
         }
@@ -45,10 +45,10 @@ class TeleportAction(
         spawnPredicate: ISpawnPredicate,
         backupPredicate: ISpawnPredicate,
     ) {
-        val mobPlacementLogic = buildTeleportLogic(target, target.pos, spawnPredicate)
+        val mobPlacementLogic = buildTeleportLogic(target, target.position(), spawnPredicate)
         val success = mobPlacementLogic.tryPlacement(100)
         if(!success) {
-            val safePos = entity.world.getTopPosition(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(target.pos)).asVec3d()
+            val safePos = entity.level().getTopPosition(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(target.position())).asVec3d()
             buildTeleportLogic(target, safePos, backupPredicate).tryPlacement(100)
         }
     }
@@ -63,12 +63,12 @@ class TeleportAction(
         spawnPredicate,
         { pos, e ->
             eventScheduler.addEvent(TimedEvent({
-                target.level().playSound(entity.pos, Mod.sounds.teleportPrepare, SoundSource.HOSTILE, 3.0f, range = 64.0)
+                target.level().playSound(entity.position(), Mod.sounds.teleportPrepare, SoundSource.HOSTILE, 3.0f, range = 64.0)
                 entity.collides = false
                 eventScheduler.addEvent(TimedEvent({
                     e.teleportTo(pos.x, pos.y, pos.z)
-                    e.world.broadcastEntityEvent(e, LichActions.endTeleport)
-                    target.level().playSound(entity.pos, Mod.sounds.lichTeleport, SoundSource.HOSTILE, 2.0f, range = 64.0)
+                    e.level().broadcastEntityEvent(e, LichActions.endTeleport)
+                    target.level().playSound(entity.position(), Mod.sounds.lichTeleport, SoundSource.HOSTILE, 2.0f, range = 64.0)
                     entity.collides = true
                 }, teleportDelay - teleportStartSoundDelay))
             }, teleportStartSoundDelay, shouldCancel = shouldCancel))

@@ -90,7 +90,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
         impactedPitch = xRot
         impacted = true
         val owner = owner
-        if (!world.isClientSide) {
+        if (!level().isClientSide) {
             if (owner is LivingEntity) {
                 doExplosion(owner)
             } else {
@@ -103,20 +103,20 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
     override fun getYaw() = 0f
 
     private fun doExplosion(owner: LivingEntity) {
-        world.broadcastEntityEvent(this, particle)
+        level().broadcastEntityEvent(this, particle)
         playSound(Mod.sounds.sporeBallLand, 1.0f, random.randomPitch() - 0.2f)
-        val eventScheduler = ModComponents.getWorldEventScheduler(world)
+        val eventScheduler = ModComponents.getWorldEventScheduler(level())
         val onImpact: (LivingEntity) -> Unit = {
             val damage = owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
             this.owner?.let { it1 ->
-                it.hurtClient(world.damageSources.shieldPiercing(world, it1), damage)
+                it.hurtClient(level().damageSources.shieldPiercing(level(), it1), damage)
                 it.addEffect(MobEffectInstance(MobEffects.POISON, 140), this.owner)
             }
         }
 
         val riftBurst = RiftBurst(
             owner,
-            world as ServerLevel,
+            level() as ServerLevel,
             Particles.SPORE_INDICATOR,
             Particles.SPORE,
             explosionDelay,
@@ -131,25 +131,25 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
             discard()
         }, explosionDelay))
 
-        val center = blockPos.asVec3d().add(VecUtils.unit.multiply(0.5))
+        val center = blockPosition().asVec3d().add(VecUtils.unit.multiply(0.5))
         for (point in circlePoints) {
             riftBurst.tryPlaceRift(center.add(point))
         }
     }
 
-    private fun isOpenBlock(up: BlockPos?) = world.getBlockState(up).canReplace(
+    private fun isOpenBlock(up: BlockPos?) = level().getBlockState(up).canReplace(
         DirectionalPlaceContext(
-            world,
+            level(),
             up,
             Direction.DOWN,
             ItemStack.EMPTY,
             Direction.UP
         )
-    ) || world.getBlockState(up).block == Blocks.MOSS_CARPET
+    ) || level().getBlockState(up).block == Blocks.MOSS_CARPET
 
     private fun posFinder(pos: Vec3): BlockPos? {
         val above = BlockPos.containing(pos.add(VecUtils.yAxis.multiply(2.0)))
-        val groundPos = world.findGroundBelow(above)
+        val groundPos = level().findGroundBelow(above)
         val up = groundPos.above()
         return if (up.y + 8 >= above.y && isOpenBlock(up)) up else null
     }
@@ -157,21 +157,21 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
     override fun handleStatus(status: Byte) {
         if (status == particle) {
             for (point in MathUtils.circlePoints(0.8, 16, VecUtils.yAxis)) {
-                projectileParticles.build(point.add(pos), point.multiply(0.1))
+                projectileParticles.build(point.add(position()), point.multiply(0.1))
             }
         }
         super.handleEntityEvent(status)
     }
 
     override fun entityHit(entityHitResult: EntityHitResult) {
-        if (world.isClientSide) return
+        if (level().isClientSide) return
         val owner = owner
         val entity = entityHitResult.entity
 
         if (owner is LivingEntity) {
             if (entity != owner) {
                 val damage = owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-                entity.hurtClient(world.damageSources.thrown(this, owner), damage)
+                entity.hurtClient(level().damageSources.thrown(this, owner), damage)
             }
         }
     }

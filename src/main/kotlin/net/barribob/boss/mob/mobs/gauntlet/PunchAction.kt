@@ -31,17 +31,17 @@ class PunchAction(
 
     override fun perform(): Int {
         val target = entity.target ?: return 40
-        val targetPos = entity.eyePos().add(MathUtils.unNormedDirection(entity.eyePos(), target.pos).multiply(1.2))
+        val targetPos = entity.eyePos().add(MathUtils.unNormedDirection(entity.eyePos(), target.position()).multiply(1.2))
         val accelerateStartTime = 16
         val unclenchTime = 56
 
-        val breakBoundCenter = BlockPos.containing(entity.pos.add(entity.lookAngle))
+        val breakBoundCenter = BlockPos.containing(entity.position().add(entity.lookAngle))
         val breakBounds = AABB.encapsulatingFullBlocks(breakBoundCenter.subtract(BlockPos(1, 1, 1)), breakBoundCenter.offset(1, 2, 1))
         entity.destroyBlocks(breakBounds)
         entity.push(0.0, 0.7, 0.0)
         eventScheduler.addEvent(TimedEvent({
             serverWorld.playSound(
-                entity.pos,
+                entity.position(),
                 Mod.sounds.gauntletClink,
                 SoundSource.HOSTILE,
                 2.0f,
@@ -58,7 +58,7 @@ class PunchAction(
                 },
                 accelerateStartTime,
                 15,
-                { entity.pos.squaredDistanceTo(targetPos) < 9 || cancelAction() })
+                { entity.position().squaredDistanceTo(targetPos) < 9 || cancelAction() })
         )
         eventScheduler.addEvent(TimedEvent(::whilePunchActive, accelerateStartTime, unclenchTime - accelerateStartTime, cancelAction))
 
@@ -66,7 +66,7 @@ class PunchAction(
         eventScheduler.addEvent(TimedEvent(entity.hitboxHelper::setClosedFistHitbox, closeFistAnimationTime, shouldCancel = cancelAction))
 
         eventScheduler.addEvent(TimedEvent({
-            entity.world.broadcastEntityEvent(
+            entity.level().broadcastEntityEvent(
                 entity,
                 GauntletAttacks.stopPunchAnimation
             )
@@ -85,8 +85,8 @@ class PunchAction(
 
     private fun testBlockPhysicalImpact() {
         if ((entity.horizontalCollision || entity.verticalCollision) && previousSpeed > 0.55f) {
-            val pos: Vec3 = entity.pos
-            entity.world.explode(
+            val pos: Vec3 = entity.position()
+            entity.level().explode(
                 entity,
                 pos.x,
                 pos.y,
@@ -99,7 +99,7 @@ class PunchAction(
 
     private fun testEntityImpact() {
         val collidedEntities =
-            entity.world.getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
+            entity.level().getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
         for (target in collidedEntities) {
             entity.doHurtTarget(target)
             target.addVelocity(entity.deltaMovement.multiply(0.5))

@@ -58,8 +58,8 @@ class VoidBlossomSpikeRenderer : IRenderer<VoidBlossomEntity> {
         val bottomPos = spike.offset
         val n = acos(bottomPos.y).toFloat()
         val o = atan2(bottomPos.z, bottomPos.x).toFloat()
-        matrixStack.multiply(Axis.POSITIVE_Y.rotationDegrees((1.5707964f - o) * 57.295776f))
-        matrixStack.multiply(Axis.POSITIVE_X.rotationDegrees(n * 57.295776f))
+        matrixStack.mulPose(Axis.POSITIVE_Y.rotationDegrees((1.5707964f - o) * 57.295776f))
+        matrixStack.mulPose(Axis.POSITIVE_X.rotationDegrees(n * 57.295776f))
         val q = 0.0F
         val red = (color.x * 255).toInt()
         val green = (color.y * 255).toInt()

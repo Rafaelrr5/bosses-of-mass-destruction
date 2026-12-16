@@ -11,7 +11,7 @@ class LichActions(val entity: LichEntity, private val attackAction: IActionWithC
     fun buildAttackGoal(): ActionGoal {
         val attackAction = CooldownAction(attackAction, 80)
         val onCancel = {
-            entity.world.broadcastEntityEvent(entity, GauntletAttacks.stopAttackAnimation)
+            entity.level().broadcastEntityEvent(entity, GauntletAttacks.stopAttackAnimation)
             attackAction.stop()
         }
         return ActionGoal(

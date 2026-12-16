@@ -6,12 +6,12 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.damagesource.DamageSource
 
 class DamageMemory(hitsToRemember: Int, private val entity: LivingEntity) : IDamageHandler {
-    private val defaultDamageHistory = DamageHistory(0f, entity.world.damageSources.fellOutOfWorld(), 0)
+    private val defaultDamageHistory = DamageHistory(0f, entity.level().damageSources.fellOutOfWorld(), 0)
     private val historicalData = HistoricalData(defaultDamageHistory, hitsToRemember)
 
     override fun afterDamage(stats: IEntityStats, damageSource: DamageSource, amount: Float, result: Boolean) {
         val minimumDamageToNotice = 4
-        if(result && damageSource.attacker != null && amount > minimumDamageToNotice) {
+        if(result && damageSource.causingEntity != null && amount > minimumDamageToNotice) {
             historicalData.set(DamageHistory(amount, damageSource, entity.tickCount))
         }
     }

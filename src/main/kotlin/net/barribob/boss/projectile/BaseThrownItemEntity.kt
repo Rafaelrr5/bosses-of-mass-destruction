@@ -12,7 +12,7 @@ import java.util.function.Predicate
 
 abstract class BaseThrownItemEntity : ThrowableItemProjectile {
     protected val entityCollisionPredicate: Predicate<EntityHitResult>
-    protected open val collisionPredicate: Predicate<HitResult> = Predicate<HitResult> { !world.isClientSide }
+    protected open val collisionPredicate: Predicate<HitResult> = Predicate<HitResult> { !level().isClientSide }
 
     constructor(
         entityType: EntityType<out ThrowableItemProjectile>, world: Level?
@@ -35,7 +35,7 @@ abstract class BaseThrownItemEntity : ThrowableItemProjectile {
 
     final override fun tick() {
         super.tick()
-        if (world.isClientSide) {
+        if (level().isClientSide) {
             clientTick()
         }
     }

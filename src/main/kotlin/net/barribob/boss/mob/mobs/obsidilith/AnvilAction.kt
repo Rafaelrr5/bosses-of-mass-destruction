@@ -21,29 +21,29 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.level.Level
 
 class AnvilAction(private val actor: Mob, val explosionPower: Float) : IActionWithCooldown {
-    private val eventScheduler = ModComponents.getWorldEventScheduler(actor.world)
+    private val eventScheduler = ModComponents.getWorldEventScheduler(actor.level())
     private val circlePoints = MathUtils.buildBlockCircle(2.0)
 
     override fun perform(): Int {
         val target = actor.target
-        val serverWorld = actor.world
+        val serverWorld = actor.level()
         if (target !is LivingEntity || serverWorld !is ServerLevel) return 80
         performAttack(target, serverWorld)
         return 80
     }
 
     private fun performAttack(target: LivingEntity, serverWorld: ServerLevel) {
-        serverWorld.playSound(actor.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 1.0f, 64.0)
+        serverWorld.playSound(actor.position(), Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 1.0f, 64.0)
 
         eventScheduler.addEvent(TimedEvent({
-            val targetPos = target.pos
+            val targetPos = target.position()
             val teleportPos = targetPos.add(VecUtils.yAxis.multiply(24.0))
-            val originalPos = actor.pos
+            val originalPos = actor.position()
             actor.snapTo(teleportPos.x, teleportPos.y, teleportPos.z, actor.yRot, actor.xRot)
             serverWorld.playSound(teleportPos, Mod.sounds.obsidilithTeleport, SoundSource.HOSTILE, 3.0f, range = 64.0)
 
             for(pos in circlePoints) {
-                val particlePos = actor.world.findGroundBelow(BlockPos.containing(pos.add(targetPos)).above(3)).above()
+                val particlePos = actor.level().findGroundBelow(BlockPos.containing(pos.add(targetPos)).above(3)).above()
                 if(particlePos.y != 0) {
                     serverWorld.spawnParticle(Particles.OBSIDILITH_ANVIL_INDICATOR, particlePos.asVec3d().add(Vec3(0.5, 0.1, 0.5)), Vec3.ZERO)
                 }
@@ -52,7 +52,7 @@ class AnvilAction(private val actor: Mob, val explosionPower: Float) : IActionWi
             val shouldLand = { actor.onGround() || actor.y < 0 }
             val shouldCancelLand = { !actor.isAlive || shouldLand() }
             eventScheduler.addEvent(Event(shouldLand, {
-                actor.world.explode(
+                actor.level().explode(
                     actor,
                     actor.x,
                     actor.y,
@@ -62,7 +62,7 @@ class AnvilAction(private val actor: Mob, val explosionPower: Float) : IActionWi
                 )
                 eventScheduler.addEvent(TimedEvent({
                     actor.snapTo(originalPos.x, originalPos.y, originalPos.z, actor.yRot, actor.xRot)
-                    serverWorld.playSound(actor.pos, Mod.sounds.obsidilithTeleport, SoundSource.HOSTILE, 1.0f, range = 64.0)
+                    serverWorld.playSound(actor.position(), Mod.sounds.obsidilithTeleport, SoundSource.HOSTILE, 1.0f, range = 64.0)
                 }, 20, shouldCancel = { !actor.isAlive}))
             }, shouldCancel = shouldCancelLand))
 

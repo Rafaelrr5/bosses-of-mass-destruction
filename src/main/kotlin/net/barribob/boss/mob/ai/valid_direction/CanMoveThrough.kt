@@ -9,11 +9,11 @@ import net.minecraft.world.level.ClipContext
 class CanMoveThrough(private val entity: Entity, private val reactionDistance: Double) : IValidDirection {
     override fun isValidDirection(normedDirection: Vec3): Boolean {
         val reactionDirection = normedDirection.multiply(reactionDistance).add(entity.deltaMovement)
-        val target = entity.pos.add(reactionDirection)
-        val noBlockCollisions = MathUtils.willBoxFit(entity.boundingBox, reactionDirection) { !entity.world.noCollision(entity, it) }
-        val blockCollision = entity.world.raycast(
+        val target = entity.position().add(reactionDirection)
+        val noBlockCollisions = MathUtils.willBoxFit(entity.boundingBox, reactionDirection) { !entity.level().noCollision(entity, it) }
+        val blockCollision = entity.level().raycast(
             ClipContext(
-                entity.pos.add(normedDirection.multiply(1.0)),
+                entity.position().add(normedDirection.multiply(1.0)),
                 target,
                 ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.ANY,

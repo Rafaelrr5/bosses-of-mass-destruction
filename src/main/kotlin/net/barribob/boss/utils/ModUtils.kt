@@ -106,10 +106,10 @@ object ModUtils {
         get() = this.serverWorld
 
     val PoseStack.Pose.normal: Matrix3f
-        get() = this.normalMatrix
+        get() = this.normal()
 
     val PoseStack.Pose.model: Matrix4f
-        get() = this.positionMatrix
+        get() = this.pose()
 
     data class RotatingParticles(val pos: Vec3, val particleBuilder: ClientParticleBuilder, val minRadius: Double, val maxRadius: Double, val minSpeed: Double, val maxSpeed: Double)
 

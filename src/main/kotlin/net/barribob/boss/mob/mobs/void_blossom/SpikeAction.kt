@@ -40,7 +40,7 @@ class SpikeAction(
         )
 
         target.level().playSound(
-            entity.pos,
+            entity.position(),
             Mod.sounds.voidBlossomBurrow,
             SoundSource.HOSTILE,
             1.5f,
@@ -63,7 +63,7 @@ class SpikeAction(
             val initialDelay = 30
             eventScheduler.addEvent(TimedEvent({
                 val placement =
-                    ObsidilithUtils.approximatePlayerNextPosition(ModComponents.getPlayerPositions(target), target.pos)
+                    ObsidilithUtils.approximatePlayerNextPosition(ModComponents.getPlayerPositions(target), target.position())
                 target.level().playSound(
                     placement,
                     Mod.sounds.voidSpikeIndicator,

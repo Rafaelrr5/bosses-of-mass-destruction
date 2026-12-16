@@ -108,7 +108,7 @@ class GauntletEntity(entityType: EntityType<out PathfinderMob>, world: Level, mo
     override fun getHurtSound(source: DamageSource?) = Mod.sounds.gauntletHurt
     override fun getDeathSound() = Mod.sounds.gauntletDeath
     override fun getSoundVolume() = 2.0f
-    override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, world)
+    override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, level())
 
     companion object {
         val laserTarget: EntityDataAccessor<Int> =

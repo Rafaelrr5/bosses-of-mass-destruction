@@ -25,8 +25,8 @@ class CometRageAction(
 ) : IActionWithCooldown {
     private val cometThrower = { offset: Vec3 ->
         ProjectileThrower {
-            val projectile = CometProjectile(entity, entity.world, {
-                entity.world.explode(
+            val projectile = CometProjectile(entity, entity.level(), {
+                entity.level().explode(
                     entity,
                     it.x,
                     it.y,
@@ -52,10 +52,10 @@ class CometRageAction(
             eventScheduler.addEvent(TimedEvent({
                 val targetPos = target.boundingBox.center
                 cometThrower(offset).throwProjectile(targetPos)
-                target.level().playSound(entity.pos, Mod.sounds.cometShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
+                target.level().playSound(entity.position(), Mod.sounds.cometShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
             }, initialRageCometDelay + (i * delayBetweenRageComets), shouldCancel = shouldCancel))
         }
-        target.level().playSound(entity.pos, Mod.sounds.ragePrepare, SoundSource.HOSTILE, 1.0f, range = 64.0)
+        target.level().playSound(entity.position(), Mod.sounds.ragePrepare, SoundSource.HOSTILE, 1.0f, range = 64.0)
     }
 
     companion object {

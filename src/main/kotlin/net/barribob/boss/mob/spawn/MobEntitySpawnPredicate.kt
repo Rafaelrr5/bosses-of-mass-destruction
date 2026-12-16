@@ -14,7 +14,7 @@ import net.minecraft.world.level.LevelReader
 class MobEntitySpawnPredicate(private val worldView: LevelReader) : ISpawnPredicate {
     override fun canSpawn(pos: Vec3, entity: Entity): Boolean {
         val blockPos = BlockPos.containing(pos)
-        if(!worldView.isChunkLoaded(blockPos)) return false
+        if(!worldView.hasChunkAt(blockPos)) return false
 
         val blockState = worldView.getBlockState(blockPos)
         val fluidState = worldView.getFluidState(blockPos)

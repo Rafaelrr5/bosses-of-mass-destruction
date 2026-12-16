@@ -32,14 +32,14 @@ class SporeAction(private val entity: VoidBlossomEntity, private val eventSchedu
         )
 
         eventScheduler.addEvent(TimedEvent({
-            target.level().playSound(entity.pos, Mod.sounds.sporePrepare, SoundSource.HOSTILE, 1.5f, range = 32.0)
+            target.level().playSound(entity.position(), Mod.sounds.sporePrepare, SoundSource.HOSTILE, 1.5f, range = 32.0)
         }, 26))
 
         eventScheduler.addEvent(TimedEvent({
             ProjectileThrower {
                 val projectile = SporeBallProjectile(
                     entity,
-                    entity.world,
+                    entity.level(),
                     ExemptEntities(listOf(Entities.VOID_BLOSSOM))
                 )
                 projectile.setPos(entity.eyePosition)

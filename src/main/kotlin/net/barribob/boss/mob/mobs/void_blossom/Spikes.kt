@@ -63,7 +63,7 @@ class Spikes(
 
     private fun damageEntity(it: LivingEntity) {
         val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-        it.hurtClient(entity.world.damageSources.shieldPiercing(entity.world, entity), damage)
+        it.hurtClient(entity.level().damageSources.shieldPiercing(entity.level(), entity), damage)
     }
 
     private fun isOpenBlock(up: BlockPos?) = world.getBlockState(up).canBeReplaced(

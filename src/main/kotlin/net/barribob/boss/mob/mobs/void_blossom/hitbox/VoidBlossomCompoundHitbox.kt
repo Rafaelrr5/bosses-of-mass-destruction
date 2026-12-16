@@ -29,7 +29,7 @@ class VoidBlossomCompoundHitbox(
         rootYaw.setZ(entity.z)
 
         val overrideBox = hitboxes.overrideBox
-        if (overrideBox != null) overrideBox.box = collisionHitbox.move(entity.pos).offset(-1.0, 0.0, -1.0)
+        if (overrideBox != null) overrideBox.box = collisionHitbox.move(entity.position()).offset(-1.0, 0.0, -1.0)
     }
 
     override fun getBounds(): EntityBounds = hitboxes
@@ -45,7 +45,7 @@ class VoidBlossomCompoundHitbox(
         if (result) {
             if (spikedBoxes.contains(part) && !damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
                 val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-                damageSource.attacker?.damage(entity.world.damageSources.thorns(entity), damage)
+                damageSource.causingEntity?.damage(entity.level().damageSources.thorns(entity), damage)
             }
         }
     }

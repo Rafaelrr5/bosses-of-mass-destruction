@@ -72,9 +72,9 @@ class SpikeWaveAction(
         createSpikeWave(
             {
                 createBurst(spikeGenerator, firstCirclePoints)
-                world.playSound(entity.pos, Mod.sounds.spikeWaveIndicator, SoundSource.HOSTILE, 2.0f, 0.7f, 64.0)
+                world.playSound(entity.position(), Mod.sounds.spikeWaveIndicator, SoundSource.HOSTILE, 2.0f, 0.7f, 64.0)
             },
-            { world.playSound(entity.pos, Mod.sounds.voidBlossomSpike, SoundSource.HOSTILE, 1.2f, range = 64.0) },
+            { world.playSound(entity.position(), Mod.sounds.voidBlossomSpike, SoundSource.HOSTILE, 1.2f, range = 64.0) },
             firstBurstDelay
         )
         createSpikeWave(
@@ -114,7 +114,7 @@ class SpikeWaveAction(
         pitch: Float
     ) {
         for (dir in Direction.Plane.HORIZONTAL) {
-            val pos = entity.pos.add(Vec3(dir.step()).multiply(radius))
+            val pos = entity.position().add(Vec3(dir.step()).multiply(radius))
             world.playSound(pos, soundEvent, SoundSource.HOSTILE, volume, pitch, 64.0)
         }
     }
@@ -123,7 +123,7 @@ class SpikeWaveAction(
         spikeGenerator: Spikes,
         positions: List<Vec3>
     ) {
-        val placedPositions = positions.flatMap { spikeGenerator.tryPlaceRift(entity.pos.add(it)) }.toList()
+        val placedPositions = positions.flatMap { spikeGenerator.tryPlaceRift(entity.position().add(it)) }.toList()
 
         eventScheduler.addEvent(TimedEvent({
             entity.sendSpikePacket(placedPositions)

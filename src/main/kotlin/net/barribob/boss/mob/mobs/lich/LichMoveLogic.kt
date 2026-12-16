@@ -43,7 +43,7 @@ class LichMoveLogic(
             chooseRegularMove()
         }
         val action = actions[moveByte] ?: error("$moveByte action not registered as an attack")
-        actor.world.broadcastEntityEvent(actor, moveByte)
+        actor.level().broadcastEntityEvent(actor, moveByte)
         return action.perform()
     }
 
@@ -74,10 +74,10 @@ class LichMoveLogic(
         val target = actor.target ?: return 0.0
         return  (if (actor.inLineOfSight(target)) 0.0 else 4.0) +
                 (if (distanceTraveled > 0.25) 0.0 else 8.0) +
-                (if (actor.pos.distanceTo(target.pos) < 6.0) 8.0 else 0.0)
+                (if (actor.position().distanceTo(target.position()) < 6.0) 8.0 else 0.0)
     }
 
     override fun tick(world: ServerLevel) {
-        positionalHistory.set(actor.pos)
+        positionalHistory.set(actor.position())
     }
 }

@@ -14,7 +14,7 @@ class EternalNightRenderer: IRenderer<LichEntity> {
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
-        val world = entity.world
+        val world = entity.level()
         val isAddedToWorld = world.getEntity(entity.id) != null
         if (entity.shouldSetToNighttime && world is ClientLevel && isAddedToWorld) {
             world.dayTime = LichUtils.timeToNighttime(world.dayTime)

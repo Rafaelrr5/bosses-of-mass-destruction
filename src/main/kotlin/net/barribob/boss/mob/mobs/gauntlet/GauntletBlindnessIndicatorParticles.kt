@@ -46,7 +46,7 @@ class GauntletBlindnessIndicatorParticles(val entity: GauntletEntity, val eventS
         i: Int,
         age: Int,
         startingRotation: Int
-    ) = player.pos.add(VecUtils.yAxis.multiply(i * 0.1)).add(
+    ) = player.position().add(VecUtils.yAxis.multiply(i * 0.1)).add(
         VecUtils.xAxis.yRot(
             Math.toRadians((age * 2 + startingRotation).toDouble()).toFloat()
         )

@@ -21,7 +21,7 @@ open class ChiseledStoneAltarBlock(settings: properties()) : Block(settings) {
         defaultState = stateDefinition.defaultState.with(lit, false)
     }
 
-    override fun getPlacementState(ctx: BlockPlaceContext) = defaultState.with(lit, false) as BlockState
+    override fun getPlacementState(ctx: BlockPlaceContext) = defaultBlockState().with(lit, false) as BlockState
 
     override fun hasAnalogOutputSignal(state: BlockState?) = true
     override fun getComparatorOutput(state: BlockState, world: Level?, pos: BlockPos?): Int {

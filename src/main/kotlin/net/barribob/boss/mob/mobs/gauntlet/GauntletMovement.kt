@@ -23,7 +23,7 @@ class GauntletMovement(val entity: GauntletEntity) {
         val targetPos = { entity.safeGetTargetPos()}
         val tooCloseToTarget: (Vec3) -> Boolean = getWithinDistancePredicate(tooCloseToTargetDistance, targetPos)
         val tooFarFromTarget: (Vec3) -> Boolean = { !getWithinDistancePredicate(tooFarFromTargetDistance, targetPos)(it) }
-        val movingToTarget: (Vec3) -> Boolean = { MathUtils.movingTowards(entity.safeGetTargetPos(), entity.pos, it) }
+        val movingToTarget: (Vec3) -> Boolean = { MathUtils.movingTowards(entity.safeGetTargetPos(), entity.position(), it) }
 
         val canMoveTowardsPositionValidator = ValidDirectionAnd(
             listOf(
@@ -54,7 +54,7 @@ class GauntletMovement(val entity: GauntletEntity) {
     }
 
     private fun getWithinDistancePredicate(distance: Double, targetPos: () -> Vec3): (Vec3) -> Boolean = {
-        val target = entity.pos.add(it.multiply(reactionDistance))
+        val target = entity.position().add(it.multiply(reactionDistance))
         MathUtils.withinDistance(target, targetPos(), distance)
     }
 }

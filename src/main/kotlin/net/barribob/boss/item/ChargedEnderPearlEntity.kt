@@ -41,12 +41,12 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
 
     override fun onHitEntity(entityHitResult: EntityHitResult) {
         super.onHitEntity(entityHitResult)
-        entityHitResult.entity.hurtClient(entityHitResult.entity.world.damageSources.thrown(this, owner), 0.0f)
+        entityHitResult.entity.hurtClient(entityHitResult.entity.level().damageSources.thrown(this, owner), 0.0f)
     }
 
     override fun onHit(hitResult: HitResult) {
         super.onHit(hitResult)
-        if (!world.isClientSide) {
+        if (!level().isClientSide) {
             if(!this.isRemoved) serverCollision()
         }
     }
@@ -54,14 +54,14 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
     private fun serverCollision() {
         teleportEntity(owner)
         applyStatusEffects(owner)
-        sendImpactPacket(world as ServerLevel, pos)
+        sendImpactPacket(level() as ServerLevel, position())
         playSound(Mod.sounds.chargedEnderPearl, 1.0f, random.randomPitch() * 0.8f)
         discard()
     }
 
     private fun teleportEntity(entity: Entity?) {
         if (entity is ServerPlayer) {
-            if (entity.connection.isAcceptingMessages && entity.world === world && !entity.isSleeping) {
+            if (entity.connection.isAcceptingMessages && entity.level() === level() && !entity.isSleeping) {
                 if (entity.isPassenger()) {
                     entity.dismountTo(this.x, this.y, this.z)
                 } else {
@@ -80,31 +80,31 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
             entity.addEffect(MobEffectInstance(MobEffects.RESISTANCE, 120, 1))
             entity.addEffect(MobEffectInstance(MobEffects.SLOW_FALLING, 20, 0))
         }
-        val entities = world
+        val entities = level()
             .getEntities(entity, AABB(x, y, z, x, y, z).inflate(radius * 2, impactHeight * 2, radius * 2))
             .filterIsInstance<LivingEntity>()
             .filter(::isInXzDistance)
             .filter(::isInYDistance)
         for(e in entities) {
-            val direction = pos.subtract(e.pos)
+            val direction = position().subtract(e.pos)
             e.knockback(0.4, direction.x, direction.z)
         }
     }
 
     private fun isInXzDistance(entity: LivingEntity) : Boolean {
-        val xzLineToEntity = entity.pos.planeProject(VecUtils.yAxis).subtract(pos.planeProject(VecUtils.yAxis))
+        val xzLineToEntity = entity.position().planeProject(VecUtils.yAxis).subtract(position().planeProject(VecUtils.yAxis))
         val sqXzDistanceTowardEntity = xzLineToEntity.lengthSqr()
         val entityCenterInRadius = sqXzDistanceTowardEntity < radius * radius
         if(entityCenterInRadius) return true
 
         val xzDirectionTowardEntity = xzLineToEntity.normalize()
-        val xzPointTowardEntity = xzDirectionTowardEntity.multiply(radius).add(pos)
+        val xzPointTowardEntity = xzDirectionTowardEntity.multiply(radius).add(position())
         return entity.boundingBox.inflate(0.0, 10.0, 0.0).contains(xzPointTowardEntity)
     }
 
     private fun isInYDistance(entity: LivingEntity) : Boolean {
-        val yBottom = pos.y - 1
-        val yTop = pos.y + impactHeight
+        val yBottom = position().y - 1
+        val yTop = position().y + impactHeight
         return entity.boundingBox.maxY > yBottom || entity.boundingBox.minY < yTop
     }
 
@@ -119,7 +119,7 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
 
     override fun teleportTo(teleportTarget: TeleportTransition): Entity? {
         val entity = owner
-        if (entity != null && entity.world.registryKey !== teleportTarget.newLevel.registryKey) {
+        if (entity != null && entity.world.registryKey !== teleportTarget.newLevel.dimension()) {
             owner = null
         }
         return super.teleportTo(teleportTarget)

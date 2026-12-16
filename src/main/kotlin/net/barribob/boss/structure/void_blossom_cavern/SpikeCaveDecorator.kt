@@ -62,20 +62,20 @@ class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Ran
         for (block in innerBlockSet) {
             val blocksInLine = MathUtils.getBlocksInLine(block.offset(origin), tip)
             for (pos in blocksInLine) {
-                val blockState = if(random.nextInt(16) == 0) Blocks.BUDDING_AMETHYST.defaultState else Blocks.AMETHYST_BLOCK.defaultState
+                val blockState = if(random.nextInt(16) == 0) Blocks.BUDDING_AMETHYST.defaultBlockState() else Blocks.AMETHYST_BLOCK.defaultBlockState()
                 structurePiece.addBlock(world, blockState, pos, boundingBox)
             }
         }
         for (block in middleBlockSet) {
             val blocksInLine = MathUtils.getBlocksInLine(block.offset(origin), tip)
             for (pos in blocksInLine) {
-                structurePiece.addBlock(world, Blocks.CALCITE.defaultState, pos, boundingBox)
+                structurePiece.addBlock(world, Blocks.CALCITE.defaultBlockState(), pos, boundingBox)
             }
         }
         for (block in outerBlockSet) {
             val blocksInLine = MathUtils.getBlocksInLine(block.offset(origin), tip)
             for (pos in blocksInLine) {
-                structurePiece.addBlock(world, Blocks.SMOOTH_BASALT.defaultState, pos, boundingBox)
+                structurePiece.addBlock(world, Blocks.SMOOTH_BASALT.defaultBlockState(), pos, boundingBox)
             }
         }
     }

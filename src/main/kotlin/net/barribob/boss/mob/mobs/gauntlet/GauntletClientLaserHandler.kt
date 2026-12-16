@@ -37,10 +37,10 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
     override fun tick(world: ClientLevel) {
         val beamTarget = getBeamTarget()
         if (beamTarget != null) {
-            val centerBoxOffset = beamTarget.boundingBox.center.subtract(beamTarget.pos)
+            val centerBoxOffset = beamTarget.boundingBox.center.subtract(beamTarget.position())
             laserRenderPositions.set(
                 Pair(
-                    beamTarget.pos.add(centerBoxOffset),
+                    beamTarget.position().add(centerBoxOffset),
                     beamTarget.lastRenderPos.add(centerBoxOffset)
                 )
             )
@@ -57,7 +57,7 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
         val laserPos = laserRenderPositions.getAll().first()
         val newPos = LaserAction.extendLaser(entity, laserPos.first)
         val prevPos = LaserAction.extendLaser(entity, laserPos.second)
-        val newResult = entity.world.raycast(
+        val newResult = entity.level().raycast(
             ClipContext(
                 entity.eyePos(),
                 newPos,
@@ -66,7 +66,7 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
                 entity
             )
         )
-        val prevResult = entity.world.raycast(
+        val prevResult = entity.level().raycast(
             ClipContext(
                 entity.eyePos(),
                 prevPos,
@@ -85,11 +85,11 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
     private fun getBeamTarget(): LivingEntity? {
         return if (!hasBeamTarget()) {
             null
-        } else if (entity.world.isClientSide) {
+        } else if (entity.level().isClientSide) {
             if (this.cachedBeamTarget != null) {
                 this.cachedBeamTarget
             } else {
-                val entity = entity.world.getEntity((entity.entityData.get(laserTarget) as Int))
+                val entity = entity.level().getEntity((entity.entityData.get(laserTarget) as Int))
                 if (entity is LivingEntity) {
                     this.cachedBeamTarget = entity
                     this.cachedBeamTarget

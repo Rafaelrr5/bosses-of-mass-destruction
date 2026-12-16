@@ -39,7 +39,7 @@ class GauntletMoveLogic(private val actions: Map<Byte, IActionWithCooldown>, val
         targetSwitcher.trySwitchTarget()
         val moveByte = chooseMove()
         val action = actions[moveByte] ?: error("$moveByte action not registered as an attack")
-        entity.world.broadcastEntityEvent(entity, moveByte)
+        entity.level().broadcastEntityEvent(entity, moveByte)
         return action.perform()
     }
 

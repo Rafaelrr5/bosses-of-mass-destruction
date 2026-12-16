@@ -45,7 +45,7 @@ class InGameTests() {
     fun provideGear(source: CommandSourceStack) {
         val entity = source.playerOrException
         val armor = listOf(ItemStack(Items.NETHERITE_HELMET), ItemStack(Items.NETHERITE_CHESTPLATE), ItemStack(Items.NETHERITE_LEGGINGS), ItemStack(Items.NETHERITE_BOOTS))
-        val registry = source.level.registryManager.get(Registries.ENCHANTMENT)
+        val registry = source.level.registryAccess().get(Registries.ENCHANTMENT)
         armor.forEach {
             it.enchant(registry.entryOf(Enchantments.PROTECTION), 3)
             it.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
@@ -72,22 +72,22 @@ class InGameTests() {
     fun throwProjectile(source: CommandSourceStack) {
         val entity = source.entityOrException
         if (entity is LivingEntity) {
-            val projectile = SporeBallProjectile(entity, entity.world, ExemptEntities(listOf()))
-            projectile.setVelocity(entity, entity.xRot, entity.yRot, 0f, 1.5f, 1.0f)
-            entity.world.spawnEntity(projectile)
+            val projectile = SporeBallProjectile(entity, entity.level(), ExemptEntities(listOf()))
+            projectile.shootFromRotation(entity, entity.xRot, entity.yRot, 0f, 1.5f, 1.0f)
+            entity.level().spawnEntity(projectile)
         }
     }
 
     fun spawnEntity(source: CommandSourceStack) {
         val entity = source.entityOrException
-        val serverWorld = entity.world as ServerLevel
+        val serverWorld = entity.level() as ServerLevel
         val compoundTag = CompoundTag()
         compoundTag.putString("id", BuiltInRegistries.ENTITY_TYPE.getId(EntityType.PHANTOM).toString())
 
         val spawner = MobPlacementLogic(
-            RangedSpawnPosition(entity.pos, 3.0, 6.0, ModRandom()),
+            RangedSpawnPosition(entity.position(), 3.0, 6.0, ModRandom()),
             CompoundTagEntityProvider(compoundTag, serverWorld, Mod.LOGGER),
-            MobEntitySpawnPredicate(entity.world),
+            MobEntitySpawnPredicate(entity.level()),
             SimpleMobSpawner(serverWorld)
         )
         spawner.tryPlacement(10)
@@ -131,16 +131,16 @@ class InGameTests() {
         for(i in 0..10) {
             val startingRotation = Random.nextInt(360)
             ClientParticleBuilder(Particles.EYE)
-                .continuousPosition { player.pos.add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians((it.getAge() * 2 + startingRotation).toDouble()).toFloat())) }
-                .build(player.pos.add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians(startingRotation.toDouble()).toFloat())))
+                .continuousPosition { player.position().add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians((it.getAge() * 2 + startingRotation).toDouble()).toFloat())) }
+                .build(player.position().add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians(startingRotation.toDouble()).toFloat())))
         }
     }
 
     fun killZombies(source: CommandSourceStack) {
         val zombie = EntityType.ZOMBIE.create(source.level) ?: return
-        val pos = source.playerOrException.pos.add(VecUtils.yAxis.multiply(-5.0))
+        val pos = source.playerOrException.position().add(VecUtils.yAxis.multiply(-5.0))
         zombie.setPos(pos)
-        source.level.spawnEntity(zombie)
+        source.level.addFreshEntity(zombie)
         ModComponents.getWorldEventScheduler(source.level).addEvent(TimedEvent({
             zombie.damage(source.level.damageSources.playerAttack(source.playerOrException), 30f)
         }, 2))

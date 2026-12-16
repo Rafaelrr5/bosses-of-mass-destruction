@@ -112,7 +112,7 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
     }
 
     fun inLineOfSight(target: Entity) : Boolean {
-        val hasDirectLineOfSight = VanillaCopies.hasDirectLineOfSight(eyePos, target.eyePos(), world, this)
+        val hasDirectLineOfSight = VanillaCopies.hasDirectLineOfSight(eyePos, target.eyePos(), level(), this)
         val directionToLich = MathUtils.unNormedDirection(target.eyePos(), eyePos)
         val facingSameDirection = MathUtils.facingSameDirection(target.lookAngle, directionToLich)
         return hasDirectLineOfSight && facingSameDirection
@@ -130,7 +130,7 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
 
     override fun canCollideWith(other: Entity?): Boolean = collides
     override fun causeFallDamage(fallDistance: Float, damageMultiplier: Float, damageSource: DamageSource?) = false
-    override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, world)
+    override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, level())
     override fun getHurtSound(source: DamageSource) = Mod.sounds.lichHurt
     override fun getDeathSound(): SoundEvent = Mod.sounds.lichDeath
     override fun getSoundVolume(): Float = 5.0f
@@ -141,10 +141,10 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
         val expTicks = 18
         val expPerTick = (mobConfig.experienceDrop / expTicks.toFloat()).toInt()
         preTickEvents.addEvent(TimedEvent({
-            VanillaCopies.awardExperience(expPerTick, eyePos(), world)
+            VanillaCopies.awardExperience(expPerTick, eyePos(), level())
         }, 0, expTicks))
 
-        world.getEntities(EntityType.PHANTOM, AABB(blockPos).inflate(100.0, 100.0, 100.0)) { true }.forEach(Phantom::kill)
+        level().getEntities(EntityType.PHANTOM, AABB(blockPosition()).inflate(100.0, 100.0, 100.0)) { true }.forEach(Phantom::kill)
 
         super.die(source)
     }
