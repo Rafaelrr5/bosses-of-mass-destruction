@@ -108,3 +108,16 @@ Results (7 tests: 4 bosses, `harness_husk_control`, `projectiles_tick`, vanilla 
 
 Still unverified: boss attack behaviour in detail (the tests prove targeting, damage, death sequence and loot, not
 that each attack hits or looks right), structures with real players, client rendering, a real client launch.
+
+## Phase 2 client (PC)
+
+Branch `port/26.x-client` (from `port/26.x` a009028). Every client launch on the PC is gated on the owner's game/call
+guards (checked before and right before launch, re-checked every 10 s during the run, the game is killed if either
+flips), runs with a hard timeout, a hidden window and audio routed to a WAV file. Logs and screenshots live in
+`%LOCALAPPDATA%/hermes/work/bomd-port/phase2c/` (PC).
+
+- Dev-only `devdriver` source set (not in the shipped jar: `unzip -l` of the built jar has no devdriver class): a client
+  entrypoint that creates a flat creative world and runs a step script (commands, waits, framebuffer screenshots,
+  server-side entity probes), plus a mixin that adds `SDL_WINDOW_HIDDEN` to the window flags (26.3 creates its window
+  through SDL, not GLFW). Run: `gradlew runDevshots -PdevScript=<file> -PdevOut=<dir>`.
+
