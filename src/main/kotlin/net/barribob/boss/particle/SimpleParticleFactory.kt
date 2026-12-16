@@ -6,20 +6,22 @@ import net.minecraft.client.particle.SpriteSet
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.particles.SimpleParticleType
 import net.minecraft.world.phys.Vec3
+import net.minecraft.util.RandomSource
 
 class SimpleParticleFactory(
     private val spriteProvider: SpriteSet,
     private val particleFactory: (ParticleContext) -> Particle
 ) : ParticleProvider<SimpleParticleType> {
     override fun createParticle(
-        parameters: SimpleParticleType?,
+        parameters: SimpleParticleType,
         world: ClientLevel,
         x: Double,
         y: Double,
         z: Double,
         velocityX: Double,
         velocityY: Double,
-        velocityZ: Double
+        velocityZ: Double,
+        random: RandomSource
     ): Particle {
         return particleFactory(
             ParticleContext(

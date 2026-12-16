@@ -2,7 +2,7 @@ package net.barribob.boss.particle
 
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.minecraft.client.Minecraft
-import net.minecraft.client.Camera
+import net.minecraft.client.particle.SingleQuadParticle
 import net.minecraft.core.particles.ParticleOptions
 import net.minecraft.world.phys.Vec3
 
@@ -83,17 +83,17 @@ class ClientParticleBuilder(private val effect: ParticleOptions) {
 
     fun build(pos: Vec3, vel: Vec3 = Vec3.ZERO) {
         val client = Minecraft.getInstance()
-        val camera: Camera = client.gameRenderer.mainCamera
-        if (client != null && camera.isInitialized && client.particleEngine != null) {
+        val camera = client.gameRenderer.mainCamera()
+        if (camera.isInitialized) {
             val particle = client.particleEngine.createParticle(effect, pos.x, pos.y, pos.z, vel.x, vel.y, vel.z)
                 ?: return
 
             scale?.let { particle.scale(it(0f)) }
             color?.let {
                 val clr = it(0f)
-                particle.setColor(clr.x.toFloat(), clr.y.toFloat(), clr.z.toFloat())
+                (particle as? SingleQuadParticle)?.setColor(clr.x.toFloat(), clr.y.toFloat(), clr.z.toFloat())
             }
-            age?.let { particle.maxAge = it() }
+            age?.let { particle.setLifetime(it()) }
 
             if (particle is SimpleParticle) {
                 brightness?.let { particle.setBrightnessOverride(brightness) }

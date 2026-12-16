@@ -34,5 +34,5 @@ private fun initDev() {
     ArgumentTypeAccessor.register(BuiltInRegistries.COMMAND_ARGUMENT_TYPE,
         "${MaelstromMod.MODID}:libtest",
         TestArgumentType::class.java,
-        SingletonArgumentInfo.of { _ -> TestArgumentType(MaelstromMod.testCommand) })
+        SingletonArgumentInfo.contextFree { TestArgumentType(MaelstromMod.testCommand) })
 }

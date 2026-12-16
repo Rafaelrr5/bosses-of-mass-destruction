@@ -40,10 +40,10 @@ object MathUtils {
      * Callback returns the position and the point number from 1 to points
      */
     fun lineCallback(start: Vec3, end: Vec3, points: Int, callback: (Vec3, Int) -> Unit) {
-        val dir: Vec3 = end.subtract(start).multiply(1 / (points - 1).toDouble())
+        val dir: Vec3 = end.subtract(start).scale(1 / (points - 1).toDouble())
         var pos = start
         for (i in 0 until points) {
-            onValueChange(pos, i)
+            callback(pos, i)
             pos = pos.add(dir)
         }
     }
@@ -55,10 +55,10 @@ object MathUtils {
         for (i in 0 until points) {
             val radians = i * degrees
             val offset = Vec3(sin(radians), 0.0, cos(radians))
-                .multiply(radius)
+                .scale(radius)
                 .rotateVector(VecUtils.yAxis, -axisYaw)
             val rotated = rotator.rotate(offset)
-            onValueChange(rotated)
+            callback(rotated)
         }
     }
 
@@ -108,7 +108,7 @@ object MathUtils {
         val forward: Vec3 = direction.normalize()
         val side: Vec3 = forward.cross(VecUtils.yAxis).normalize()
         val up: Vec3 = side.cross(forward).normalize()
-        return forward.multiply(offset.x).add(side.multiply(offset.z)).add(up.multiply(offset.y))
+        return forward.scale(offset.x).add(side.scale(offset.z)).add(up.scale(offset.y))
     }
 
     fun facingSameDirection(direction1: Vec3, direction2: Vec3): Boolean {

@@ -10,7 +10,5 @@ class TestPacket : CustomPacketPayload {
         val ID: CustomPacketPayload.Type<TestPacket> = CustomPacketPayload.Type(Mod.identifier("client_test"))
         val codec: StreamCodec<RegistryFriendlyByteBuf, TestPacket> = StreamCodec.of({ _, _ -> }, { _ -> TestPacket() })
     }
-    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
-        return ID
-    }
+    override fun type(): CustomPacketPayload.Type<TestPacket> = ID
 }

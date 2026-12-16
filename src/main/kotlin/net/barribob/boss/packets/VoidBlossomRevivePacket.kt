@@ -12,15 +12,13 @@ data class VoidBlossomRevivePacket(val pos: Vec3) : CustomPacketPayload {
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, VoidBlossomRevivePacket> = StreamCodec.of(::encode, ::decode);
 
         private fun encode(buf: RegistryFriendlyByteBuf, packet: VoidBlossomRevivePacket) {
-            buf.writeVec3(packet.pos)
+            Vec3.STREAM_CODEC.encode(buf, packet.pos)
         }
         private fun decode(buf: RegistryFriendlyByteBuf): VoidBlossomRevivePacket {
-            val pos = buf.readVec3()
+            val pos = Vec3.STREAM_CODEC.decode(buf)
             return VoidBlossomRevivePacket(pos)
         }
     }
     
-    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
-        return ID
-    }
+    override fun type(): CustomPacketPayload.Type<VoidBlossomRevivePacket> = ID
 }

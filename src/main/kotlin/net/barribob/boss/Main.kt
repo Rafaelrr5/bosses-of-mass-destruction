@@ -35,7 +35,7 @@ object Mod {
     val networkUtils = NetworkUtils()
     val vec3dNetwork = Vec3dNetworkHandler()
 
-    fun identifier(path: String) = Identifier.of(MODID, path)
+    fun identifier(path: String) = Identifier.fromNamespaceAndPath(MODID, path)
 }
 
 @Suppress("unused")
@@ -46,6 +46,7 @@ fun init() {
     AutoConfig.getConfigHolder(ModConfig::class.java).config.postInit()
     AutoConfig.getConfigHolder(ModConfig::class.java).save()
 
+    Particles.init()
     ModBlocks.init()
     Entities.init()
 

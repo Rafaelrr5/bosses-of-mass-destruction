@@ -12,15 +12,13 @@ data class ChargedEnderPearlImpactPacket(val pos: Vec3) : CustomPacketPayload {
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, ChargedEnderPearlImpactPacket> = StreamCodec.of(::encode, ::decode);
 
         private fun encode(buf: RegistryFriendlyByteBuf, packet: ChargedEnderPearlImpactPacket) {
-            buf.writeVec3(packet.pos)
+            Vec3.STREAM_CODEC.encode(buf, packet.pos)
         }
         private fun decode(buf: RegistryFriendlyByteBuf): ChargedEnderPearlImpactPacket {
-            val pos = buf.readVec3()
+            val pos = Vec3.STREAM_CODEC.decode(buf)
             return ChargedEnderPearlImpactPacket(pos)
         }
     }
     
-    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
-        return ID
-    }
+    override fun type(): CustomPacketPayload.Type<ChargedEnderPearlImpactPacket> = ID
 }

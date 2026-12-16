@@ -32,7 +32,7 @@ class TestCommand() : CommandRegistrationCallback {
 
     private val suggestions: SuggestionProvider<CommandSourceStack> =
         SuggestionProviders.register(
-            Identifier.of(MaelstromMod.MODID, "test"),
+            Identifier.fromNamespaceAndPath(MaelstromMod.MODID, "test"),
             SuggestionProvider { _, builder ->
                 SharedSuggestionProvider.filterResources(
                     tests.keys,
@@ -45,9 +45,9 @@ class TestCommand() : CommandRegistrationCallback {
     fun addId(
         name: String,
         callback: (CommandSourceStack) -> Unit
-    ) = tests.put(Identifier.of(name.lowercase(Locale.ROOT)), callback)
+    ) = tests.put(Identifier.parse(name.lowercase(Locale.ROOT)), callback)
 
-    override fun register(dispatcher: CommandDispatcher<CommandSourceStack>, registryAccess: CommandBuildContext?, environment: Commands.CommandSelection?) {
+    override fun register(dispatcher: CommandDispatcher<CommandSourceStack>, registryAccess: CommandBuildContext, environment: Commands.CommandSelection) {
         val commandName = "libtest"
         val timeArgumentName = "ticks"
         dispatcher.register(
@@ -73,7 +73,7 @@ class TestCommand() : CommandRegistrationCallback {
             try {
                 time += measureNanoTime { invoke?.invoke(context.source) }
             } catch (e: Exception) {
-                context.source.sendSuccess({Component.literal(e.message)}, false)
+                context.source.sendSuccess({Component.literal(e.message ?: e.toString())}, false)
                 e.printStackTrace()
             }
         }

@@ -28,12 +28,12 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.EntityTypes
+import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.core.HolderGetter.Provider
 import net.minecraft.core.registries.Registries
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.server.level.ServerLevel
@@ -45,25 +45,25 @@ class InGameTests() {
     fun provideGear(source: CommandSourceStack) {
         val entity = source.playerOrException
         val armor = listOf(ItemStack(Items.NETHERITE_HELMET), ItemStack(Items.NETHERITE_CHESTPLATE), ItemStack(Items.NETHERITE_LEGGINGS), ItemStack(Items.NETHERITE_BOOTS))
-        val registry = source.level.registryAccess().get(Registries.ENCHANTMENT)
+        val registry = source.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
         armor.forEach {
-            it.enchant(registry.entryOf(Enchantments.PROTECTION), 3)
-            it.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
+            it.enchant(registry.getOrThrow(Enchantments.PROTECTION), 3)
+            it.enchant(registry.getOrThrow(Enchantments.UNBREAKING), 3)
         }
         val sword = ItemStack(Items.NETHERITE_SWORD)
-        sword.enchant(registry.entryOf(Enchantments.SHARPNESS), 4)
-        sword.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
+        sword.enchant(registry.getOrThrow(Enchantments.SHARPNESS), 4)
+        sword.enchant(registry.getOrThrow(Enchantments.UNBREAKING), 3)
         val bow = ItemStack(Items.BOW)
-        bow.enchant(registry.entryOf(Enchantments.POWER), 4)
-        bow.enchant(registry.entryOf(Enchantments.INFINITY), 1)
-        bow.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
+        bow.enchant(registry.getOrThrow(Enchantments.POWER), 4)
+        bow.enchant(registry.getOrThrow(Enchantments.INFINITY), 1)
+        bow.enchant(registry.getOrThrow(Enchantments.UNBREAKING), 3)
         val arrow = ItemStack(Items.ARROW)
         val apples = ItemStack(Items.GOLDEN_APPLE, 8)
         val food = ItemStack(Items.COOKED_PORKCHOP, 64)
         val shield = ItemStack(Items.SHIELD)
-        shield.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
+        shield.enchant(registry.getOrThrow(Enchantments.UNBREAKING), 3)
         val pickaxe = ItemStack(Items.NETHERITE_PICKAXE)
-        pickaxe.enchant(registry.entryOf(Enchantments.EFFICIENCY), 4)
+        pickaxe.enchant(registry.getOrThrow(Enchantments.EFFICIENCY), 4)
         val blocks = ItemStack(Items.COBBLESTONE, 64)
         listOf(sword, bow, apples, food, blocks, shield, pickaxe, arrow).forEach { entity.addItem(it) }
         armor.forEach { entity.addItem(it) }
@@ -82,7 +82,7 @@ class InGameTests() {
         val entity = source.entityOrException
         val serverWorld = entity.level() as ServerLevel
         val compoundTag = CompoundTag()
-        compoundTag.putString("id", BuiltInRegistries.ENTITY_TYPE.getId(EntityType.PHANTOM).toString())
+        compoundTag.putString("id", EntityType.getKey(EntityTypes.PHANTOM).toString())
 
         val spawner = MobPlacementLogic(
             RangedSpawnPosition(entity.position(), 3.0, 6.0, ModRandom()),
@@ -115,12 +115,12 @@ class InGameTests() {
     }
 
     fun registerHandlers(){
-        PayloadTypeRegistry.playS2C().register(TestPacket.ID, TestPacket.codec);
+        PayloadTypeRegistry.clientboundPlay().register(TestPacket.ID, TestPacket.codec);
     }
 
 
     fun testClient(source: CommandSourceStack) {
-        PlayerLookup.closeTo(source.level, source.position, 100.0).forEach {
+        PlayerLookup.around(source.level, source.position, 100.0).forEach {
             ServerPlayNetworking.send(it, TestPacket())
         }
     }
@@ -131,18 +131,18 @@ class InGameTests() {
         for(i in 0..10) {
             val startingRotation = Random.nextInt(360)
             ClientParticleBuilder(Particles.EYE)
-                .continuousPosition { player.position().add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians((it.getAge() * 2 + startingRotation).toDouble()).toFloat())) }
-                .build(player.position().add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians(startingRotation.toDouble()).toFloat())))
+                .continuousPosition { player.position().add(VecUtils.yAxis.scale(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians((it.getAge() * 2 + startingRotation).toDouble()).toFloat())) }
+                .build(player.position().add(VecUtils.yAxis.scale(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians(startingRotation.toDouble()).toFloat())))
         }
     }
 
     fun killZombies(source: CommandSourceStack) {
-        val zombie = EntityType.ZOMBIE.create(source.level) ?: return
-        val pos = source.playerOrException.position().add(VecUtils.yAxis.multiply(-5.0))
+        val zombie = EntityTypes.ZOMBIE.create(source.level, EntitySpawnReason.COMMAND) ?: return
+        val pos = source.playerOrException.position().add(VecUtils.yAxis.scale(-5.0))
         zombie.setPos(pos)
         source.level.addFreshEntity(zombie)
         ModComponents.getWorldEventScheduler(source.level).addEvent(TimedEvent({
-            zombie.damage(source.level.damageSources.playerAttack(source.playerOrException), 30f)
+            zombie.hurtServer(source.level, source.level.damageSources().playerAttack(source.playerOrException), 30f)
         }, 2))
     }
 
@@ -163,7 +163,7 @@ class InGameTests() {
         val target = source.level.getEntities(Entities.GAUNTLET) { true }.firstOrNull()
         for(i in 0..240 step 80) {
             ModComponents.getWorldEventScheduler(source.level).addEvent(TimedEvent({
-               target?.damage(source.level.damageSources.playerAttack(source.playerOrException), 9.0f)
+               target?.hurtServer(source.level, source.level.damageSources().playerAttack(source.playerOrException), 9.0f)
             }, i))
         }
     }

@@ -15,11 +15,9 @@ data class GauntletChangeHitboxPacket(val entityId: Int, val open: Boolean) : Cu
             buf.writeBoolean(packet.open);
         }
         private fun decode(buf: RegistryFriendlyByteBuf): GauntletChangeHitboxPacket {
-            return GauntletChangeHitboxPacket(buf.readAccounted(), buf.readBoolean());
+            return GauntletChangeHitboxPacket(buf.readInt(), buf.readBoolean());
         }
     }
     
-    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
-        return ID
-    }
+    override fun type(): CustomPacketPayload.Type<GauntletChangeHitboxPacket> = ID
 }

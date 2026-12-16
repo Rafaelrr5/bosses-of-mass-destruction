@@ -16,11 +16,9 @@ data class VoidBlossomSpikesPacket(val id: Int, val pos: BlockPos) : CustomPacke
             buf.writeBlockPos(packet.pos)
         }
         private fun decode(buf: RegistryFriendlyByteBuf): VoidBlossomSpikesPacket {
-            return VoidBlossomSpikesPacket(buf.readAccounted(), buf.readBlockPos())
+            return VoidBlossomSpikesPacket(buf.readInt(), buf.readBlockPos())
         }
     }
     
-    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
-        return ID
-    }
+    override fun type(): CustomPacketPayload.Type<VoidBlossomSpikesPacket> = ID
 }

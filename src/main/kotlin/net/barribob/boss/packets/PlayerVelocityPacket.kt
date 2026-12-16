@@ -12,15 +12,13 @@ data class PlayerVelocityPacket(val velocity: Vec3) : CustomPacketPayload {
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, PlayerVelocityPacket> = StreamCodec.of(::encode, ::decode);
 
         private fun encode(buf: RegistryFriendlyByteBuf, packet: PlayerVelocityPacket) {
-            buf.writeVec3(packet.velocity)
+            Vec3.STREAM_CODEC.encode(buf, packet.velocity)
         }
         private fun decode(buf: RegistryFriendlyByteBuf): PlayerVelocityPacket {
-            val pos = buf.readVec3()
+            val pos = Vec3.STREAM_CODEC.decode(buf)
             return PlayerVelocityPacket(pos)
         }
     }
     
-    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
-        return ID
-    }
+    override fun type(): CustomPacketPayload.Type<PlayerVelocityPacket> = ID
 }

@@ -11,7 +11,9 @@ import net.barribob.boss.utils.ModColors
 import net.barribob.boss.utils.VanillaCopies
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.RandomUtils
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry
+import net.fabricmc.api.EnvType
+import net.fabricmc.api.Environment
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry
 import net.minecraft.client.particle.SpriteSet
 import net.minecraft.core.particles.SimpleParticleType
 import net.minecraft.core.registries.BuiltInRegistries
@@ -196,8 +198,11 @@ object Particles {
 
     const val FULL_BRIGHT = 15728880
 
+    fun init() = Unit
+
+    @Environment(EnvType.CLIENT)
     fun clientInit() {
-        val particleFactory = ParticleFactoryRegistry.getInstance()
+        val particleFactory = ParticleProviderRegistry.getInstance()
 
         particleFactory.register(DISAPPEARING_SWIRL) { provider: SpriteSet ->
             SimpleParticleFactory(provider) {

@@ -19,8 +19,8 @@ class ModStructures {
     val gauntletStructureRegistry = StructureRegister(Mod.identifier("gauntlet_arena"))
     val lichStructureRegistry = StructureRegister(Mod.identifier("lich_tower"))
 
-    val soulStarStructureKey: TagKey<Structure> = TagKey.of(Registries.STRUCTURE, Mod.identifier("soul_star_target"))
-    val voidLilyStructureKey: TagKey<Structure> = TagKey.of(Registries.STRUCTURE, Mod.identifier("void_lily_target"))
+    val soulStarStructureKey: TagKey<Structure> = TagKey.create(Registries.STRUCTURE, Mod.identifier("soul_star_target"))
+    val voidLilyStructureKey: TagKey<Structure> = TagKey.create(Registries.STRUCTURE, Mod.identifier("void_lily_target"))
     
     val voidBlossomCavernPiece: StructurePieceType = createStructurePiece(Mod.identifier("void_blossom_piece"), StructureFactories.voidBlossom)
     val voidBlossomStructureType: StructureType<VoidBlossomArenaStructureFeature> = Registry.register(BuiltInRegistries.STRUCTURE_TYPE, Mod.identifier("void_blossom"), StructureType{VoidBlossomArenaStructureFeature.CODEC})

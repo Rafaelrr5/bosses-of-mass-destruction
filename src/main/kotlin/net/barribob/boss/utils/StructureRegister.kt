@@ -7,5 +7,5 @@ import net.minecraft.world.level.levelgen.structure.Structure
 
 class StructureRegister(structureIdentifier: Identifier) {
     val configuredStructureKey: ResourceKey<Structure> = createConfigureStructureKey(structureIdentifier)
-    private fun createConfigureStructureKey(identifier: Identifier) = ResourceKey.of(Registries.STRUCTURE,  identifier)
+    private fun createConfigureStructureKey(identifier: Identifier) = ResourceKey.create(Registries.STRUCTURE,  identifier)
 }

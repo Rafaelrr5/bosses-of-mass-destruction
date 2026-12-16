@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3
 class NetworkUtils {
     companion object {
         fun LivingEntity.sendVelocity(velocity: Vec3) {
-            this.velocity = velocity
+            this.setDeltaMovement(velocity)
             if (this is ServerPlayer) {
                 ServerPlayNetworking.send(this, PlayerVelocityPacket(velocity))
             }
@@ -132,23 +132,23 @@ class NetworkUtils {
     }
 
     fun registerHandlers(){
-        PayloadTypeRegistry.playS2C().register(ChargedEnderPearlImpactPacket.ID, ChargedEnderPearlImpactPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(PlayerVelocityPacket.ID, PlayerVelocityPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(GauntletChangeHitboxPacket.ID, GauntletChangeHitboxPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(GauntletBlindnessPacket.ID, GauntletBlindnessPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(VoidBlossomSpikesPacket.ID, VoidBlossomSpikesPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(VoidBlossomHealPacket.ID, VoidBlossomHealPacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(VoidBlossomPlacePacket.ID, VoidBlossomPlacePacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(VoidBlossomRevivePacket.ID, VoidBlossomRevivePacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(ObsidilithRevivePacket.ID, ObsidilithRevivePacket.CODEC);
-        PayloadTypeRegistry.playS2C().register(VoidLilyParticlePacket.ID, VoidLilyParticlePacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ChargedEnderPearlImpactPacket.ID, ChargedEnderPearlImpactPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(PlayerVelocityPacket.ID, PlayerVelocityPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(GauntletChangeHitboxPacket.ID, GauntletChangeHitboxPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(GauntletBlindnessPacket.ID, GauntletBlindnessPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(VoidBlossomSpikesPacket.ID, VoidBlossomSpikesPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(VoidBlossomHealPacket.ID, VoidBlossomHealPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(VoidBlossomPlacePacket.ID, VoidBlossomPlacePacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(VoidBlossomRevivePacket.ID, VoidBlossomRevivePacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ObsidilithRevivePacket.ID, ObsidilithRevivePacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(VoidLilyParticlePacket.ID, VoidLilyParticlePacket.CODEC);
     }
 
     @Environment(EnvType.CLIENT)
     private fun handlePlayerVelocity(client: Minecraft, packet: PlayerVelocityPacket) {
         val velocity = packet.velocity
         client.execute {
-            client.player?.velocity = velocity
+            client.player?.setDeltaMovement(velocity)
         }
     }
 

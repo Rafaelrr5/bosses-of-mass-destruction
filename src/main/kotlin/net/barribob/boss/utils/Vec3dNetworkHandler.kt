@@ -21,7 +21,7 @@ class Vec3dNetworkHandler {
 
 
     fun registerHandlers() {
-        PayloadTypeRegistry.playS2C().register(Vec3dPacket.ID, Vec3dPacket.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Vec3dPacket.ID, Vec3dPacket.CODEC);
     }
 
     private fun handleVec3dPacket(client: Minecraft, packet: Vec3dPacket) {

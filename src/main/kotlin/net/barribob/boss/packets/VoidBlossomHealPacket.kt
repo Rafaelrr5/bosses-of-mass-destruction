@@ -12,15 +12,13 @@ data class VoidBlossomHealPacket(val source: Vec3, val dest : Vec3) : CustomPack
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, VoidBlossomHealPacket> = StreamCodec.of(::encode, ::decode);
 
         private fun encode(buf: RegistryFriendlyByteBuf, packet: VoidBlossomHealPacket) {
-            buf.writeVec3(packet.source)
-            buf.writeVec3(packet.dest)
+            Vec3.STREAM_CODEC.encode(buf, packet.source)
+            Vec3.STREAM_CODEC.encode(buf, packet.dest)
         }
         private fun decode(buf: RegistryFriendlyByteBuf): VoidBlossomHealPacket {
-            return VoidBlossomHealPacket(buf.readVec3(), buf.readVec3())
+            return VoidBlossomHealPacket(Vec3.STREAM_CODEC.decode(buf), Vec3.STREAM_CODEC.decode(buf))
         }
     }
     
-    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
-        return ID
-    }
+    override fun type(): CustomPacketPayload.Type<VoidBlossomHealPacket> = ID
 }

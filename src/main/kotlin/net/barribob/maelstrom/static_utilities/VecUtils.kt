@@ -8,13 +8,13 @@ import kotlin.math.sin
 
 fun Vec3.yOffset(i: Double): Vec3 = this.add(0.0, i, 0.0)
 
-fun Vec3.planeProject(planeVector: Vec3): Vec3 = this.subtract(planeVector.multiply(this.dot(planeVector)))
+fun Vec3.planeProject(planeVector: Vec3): Vec3 = this.subtract(planeVector.scale(this.dot(planeVector)))
 
 fun newVec3d(x: Double = 0.0, y: Double = 0.0, z: Double = 0.0): Vec3 = Vec3(x, y, z)
 
 fun BlockPos.asVec3d(): Vec3 = Vec3(this.x.toDouble(), this.y.toDouble(), this.z.toDouble())
 
-fun Vec3.negateServer(): Vec3 = this.multiply(-1.0) // Why do you force me to do this mojang
+fun Vec3.negateServer(): Vec3 = this.scale(-1.0) // Why do you force me to do this mojang
 
 fun Vec3.coerceAtLeast(vec: Vec3): Vec3 = Vec3(x.coerceAtLeast(vec.x), y.coerceAtLeast(vec.y), z.coerceAtLeast(vec.z))
 

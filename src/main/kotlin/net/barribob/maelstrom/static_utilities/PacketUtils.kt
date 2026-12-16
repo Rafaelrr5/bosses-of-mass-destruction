@@ -5,7 +5,7 @@ import net.minecraft.world.phys.Vec3
 
 fun FriendlyByteBuf.readFloatList(count: Int): List<Float> {
     if (count < 0) throw IllegalArgumentException("Count should be greater than zero")
-    return (0 until count).map { this.readAccounted() }
+    return (0 until count).map { this.readFloat() }
 }
 
 fun FriendlyByteBuf.writeFloatList(list: List<Float>) = list.forEach { this.writeFloat(it) }

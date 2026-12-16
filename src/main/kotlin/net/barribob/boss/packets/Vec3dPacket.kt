@@ -13,14 +13,12 @@ data class Vec3dPacket(var id: Int, val pos: Vec3) : CustomPacketPayload {
 
         private fun encode(buf: RegistryFriendlyByteBuf, packet: Vec3dPacket) {
             buf.writeInt(packet.id)
-            buf.writeVec3(packet.pos)
+            Vec3.STREAM_CODEC.encode(buf, packet.pos)
         }
         private fun decode(buf: RegistryFriendlyByteBuf): Vec3dPacket {
-            return Vec3dPacket(buf.readAccounted(), buf.readVec3())
+            return Vec3dPacket(buf.readInt(), Vec3.STREAM_CODEC.decode(buf))
         }
     }
     
-    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
-        return ID
-    }
+    override fun type(): CustomPacketPayload.Type<Vec3dPacket> = ID
 }

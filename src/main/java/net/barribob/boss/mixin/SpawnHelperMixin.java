@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(NaturalSpawner.class)
 public abstract class SpawnHelperMixin {
     @Inject(
-            method = "canSpawn(Lnet/minecraft/server/world/ServerLevel;Lnet/minecraft/entity/MobCategory;Lnet/minecraft/world/gen/StructureManager;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/biome/MobSpawnSettings$SpawnEntry;Lnet/minecraft/core/BlockPos$MutableBlockPos;D)Z",
+            method = "isValidSpawnPostitionForType(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/MobCategory;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/biome/MobSpawnSettings$SpawnerData;Lnet/minecraft/core/BlockPos$MutableBlockPos;D)Z",
             at = @At("RETURN"),
             cancellable = true)
     private static void canSpawn(ServerLevel world, MobCategory group, StructureManager structureAccessor, ChunkGenerator chunkGenerator, MobSpawnSettings.SpawnerData spawnEntry, BlockPos.MutableBlockPos pos, double squaredDistance, CallbackInfoReturnable<Boolean> cir) {

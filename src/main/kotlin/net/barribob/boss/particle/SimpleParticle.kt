@@ -4,10 +4,12 @@ import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.coerceAtLeast
 import net.barribob.maelstrom.static_utilities.coerceAtMost
-import net.minecraft.client.particle.ParticleRenderType
-import net.minecraft.client.particle.TextureSheetParticle
+import net.minecraft.client.particle.SingleQuadParticle
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState
 import net.minecraft.client.Camera
-import com.mojang.blaze3d.vertex.VertexConsumer
+import org.joml.Matrix3f
+import org.joml.Quaternionf
+import org.joml.Vector3f
 import net.minecraft.util.Mth
 import net.minecraft.world.phys.Vec3
 
@@ -18,11 +20,12 @@ class SimpleParticle(
     private val cycleSprites: Boolean = true,
     doCollision: Boolean = true
 ) :
-    TextureSheetParticle(
+    SingleQuadParticle(
         particleContext.world,
         particleContext.pos.x,
         particleContext.pos.y,
-        particleContext.pos.z
+        particleContext.pos.z,
+        particleContext.spriteProvider.first()
     ) {
 
     private var brightnessOverride: ((Float) -> Int)? = null
@@ -38,7 +41,7 @@ class SimpleParticle(
     var ageRatio = 1f
         private set
 
-    override fun getType(): ParticleRenderType = ParticleRenderType.PARTICLE_SHEET_OPAQUE
+    override fun getLayer(): Layer = Layer.OPAQUE
 
     fun getPos(): Vec3{
         return Vec3(x, y, z)
@@ -50,7 +53,7 @@ class SimpleParticle(
         super.tick()
         if (isAlive) {
             if (cycleSprites) setSpriteFromAge(particleContext.spriteProvider)
-            ageRatio = age / maxAge.toFloat()
+            ageRatio = age / lifetime.toFloat()
             setColorFromOverride(colorOverride, ageRatio)
             setScaleFromOverride(scaleOverride, ageRatio)
             setVelocityFromOverride(velocityOverride)
@@ -70,9 +73,9 @@ class SimpleParticle(
     private fun setVelocityFromOverride(velocityOverride: ((SimpleParticle) -> Vec3)?) {
         if (velocityOverride != null) {
             val velocity = velocityOverride(this)
-            velocityX = velocity.x
-            velocityY = velocity.y
-            velocityZ = velocity.z
+            xd = velocity.x
+            yd = velocity.y
+            zd = velocity.z
         }
     }
 
@@ -85,8 +88,8 @@ class SimpleParticle(
 
     private fun setScaleFromOverride(scaleOverride: ((Float) -> Float)?, ageRatio: Float) {
         if (scaleOverride != null) {
-            scale = scaleOverride(ageRatio)
-            setSize(0.2f * scale, 0.2f * scale)
+            quadSize = scaleOverride(ageRatio)
+            setSize(0.2f * quadSize, 0.2f * quadSize)
         }
     }
 
@@ -113,7 +116,7 @@ class SimpleParticle(
     }
 
     fun setColorVariation(variation: Double) {
-        colorVariation = RandomUtils.randVec().multiply(variation)
+        colorVariation = RandomUtils.randVec().scale(variation)
         setColorFromOverride(colorOverride, 0f)
     }
 
@@ -133,48 +136,32 @@ class SimpleParticle(
         }
     }
 
-    override fun getBrightness(tint: Float): Int =
-        brightnessOverride?.invoke(ageRatio) ?: super.getBrightness(tint)
+    override fun getLightCoords(tint: Float): Int =
+        brightnessOverride?.invoke(ageRatio) ?: super.getLightCoords(tint)
 
-    override fun extract(vertexConsumer: VertexConsumer?, camera: Camera, tickDelta: Float) {
-        val vector3fs = particleGeometry.getGeometry(
-            camera,
-            tickDelta,
-            prevPosX, prevPosY, prevPosZ,
-            x, y, z,
-            getSize(tickDelta),
+    override fun extract(state: QuadParticleRenderState, camera: Camera, tickDelta: Float) {
+        val corners = particleGeometry.getGeometry(
+            camera, tickDelta, xo, yo, zo, x, y, z, getQuadSize(tickDelta),
             Mth.lerp(tickDelta, prevRotation, rotation)
         )
-
-        val l = this.minU
-        val m = this.maxU
-        val n = this.minV
-        val o = this.maxV
-        val p = getBrightness(tickDelta)
-        vertexConsumer!!.addVertex(
-            vector3fs[0].x, vector3fs[0].y,
-            vector3fs[0].z
-        ).setUv(m, o).setColor(red, green, blue, alpha).light(p)
-        vertexConsumer.addVertex(
-            vector3fs[1].x, vector3fs[1].y,
-            vector3fs[1].z
-        ).setUv(m, n).setColor(red, green, blue, alpha).light(p)
-        vertexConsumer.addVertex(
-            vector3fs[2].x, vector3fs[2].y,
-            vector3fs[2].z
-        ).setUv(l, n).setColor(red, green, blue, alpha).light(p)
-        vertexConsumer.addVertex(
-            vector3fs[3].x, vector3fs[3].y,
-            vector3fs[3].z
-        ).setUv(l, o).setColor(red, green, blue, alpha).light(p)
+        // Recover the local axes in the vertex order used by the vanilla quad batch.
+        val right = Vector3f(corners[1]).sub(corners[2])
+        val up = Vector3f(corners[1]).sub(corners[0])
+        if (right.lengthSquared() == 0f || up.lengthSquared() == 0f) return
+        right.normalize()
+        up.normalize()
+        val normal = right.cross(up, Vector3f()).normalize()
+        val orientation = Quaternionf().setFromNormalized(Matrix3f().setColumn(0, right).setColumn(1, up).setColumn(2, normal))
+        val center = Vector3f(corners[0]).add(corners[2]).mul(0.5f)
+        extractRotatedQuad(state, orientation, center.x, center.y, center.z, tickDelta)
     }
 
     init {
-        this.maxAge = particleAge
-        if (cycleSprites) setSpriteFromAge(particleContext.spriteProvider) else setSprite(particleContext.spriteProvider)
-        velocityX = particleContext.vel.x
-        velocityY = particleContext.vel.y
-        velocityZ = particleContext.vel.z
-        collidesWithWorld = doCollision
+        this.lifetime = particleAge
+        if (cycleSprites) setSpriteFromAge(particleContext.spriteProvider) else setSprite(particleContext.spriteProvider.get(random))
+        xd = particleContext.vel.x
+        yd = particleContext.vel.y
+        zd = particleContext.vel.z
+        hasPhysics = doCollision
     }
 }

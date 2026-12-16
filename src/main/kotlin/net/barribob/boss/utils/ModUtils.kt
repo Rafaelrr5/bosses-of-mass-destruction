@@ -4,7 +4,7 @@ import net.barribob.boss.Mod
 import net.barribob.boss.particle.ClientParticleBuilder
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents
 import net.minecraft.world.level.block.SupportType
 import net.minecraft.client.multiplayer.ClientPacketListener
 import com.mojang.blaze3d.vertex.PoseStack
@@ -31,7 +31,7 @@ import net.minecraft.util.RandomSource
 import net.minecraft.world.Difficulty
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.LevelReader
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature
+import net.minecraft.world.level.levelgen.feature.Feature
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 
@@ -53,7 +53,7 @@ object ModUtils {
         )
     
     fun DamageSources.shieldPiercing(world: Level, attacker: Entity) : DamageSource =
-        VanillaCopies.create(world, ResourceKey.of(Registries.DAMAGE_TYPE, Mod.identifier("shield_piercing")), attacker)
+        VanillaCopies.create(world, ResourceKey.create(Registries.DAMAGE_TYPE, Mod.identifier("shield_piercing")), attacker)
 
     fun ServerLevel.playSound(
         pos: Vec3,
@@ -64,14 +64,14 @@ object ModUtils {
         range: Double = if (volume > 1.0f) (16.0f * volume).toDouble() else 16.0,
         playerEntity: Player? = null,
     ) {
-        val registryEntry : Holder<SoundEvent> = Holder.of(SoundEvent.of(soundEvent.location))
+        val registryEntry : Holder<SoundEvent> = Holder.direct(SoundEvent.createVariableRangeEvent(soundEvent.location()))
         return this.server.playerList.broadcast(
             playerEntity,
             pos.x,
             pos.y,
             pos.z,
             range,
-            registryKey,
+            dimension(),
             ClientboundSoundPacket(registryEntry, soundCategory, pos.x, pos.y, pos.z, volume, pitch, random.nextLong())
         )
     }
@@ -103,7 +103,7 @@ object ModUtils {
         this.getEntities(toExclude, AABB(start, end)) { it.boundingBox.clip(start, end).isPresent }
 
     val ServerPlayer.serverWorld: ServerLevel
-        get() = this.serverWorld
+        get() = this.level()
 
     val PoseStack.Pose.normal: Matrix3f
         get() = this.normal()
@@ -130,14 +130,14 @@ object ModUtils {
         rotationSpeed: Double
     ): Vec3 {
         val xzOffset = VecUtils.xAxis.yRot(Math.toRadians(age * rotationSpeed + startingRotation).toFloat())
-        return pos.add(xzOffset.multiply(radius))
+        return pos.add(xzOffset.scale(radius))
     }
     
     fun addItemToGroup(item: Item) {
-        ItemGroupEvents.modifyEntriesEvent(Mod.items.itemGroup).register { it.add(item) }
+        CreativeModeTabEvents.modifyOutputEvent(Mod.items.itemGroup).register { it.accept(item) }
     }
  
-    fun LevelReader.getConfiguredFeature(key: ResourceKey<ConfiguredFeature<*, *>>) : ConfiguredFeature<*, *> {
-        return this.registryAccess().get(Registries.CONFIGURED_FEATURE).getEntry(key).get().value()
+    fun LevelReader.getConfiguredFeature(key: ResourceKey<Feature>): Feature {
+        return this.registryAccess().lookupOrThrow(Registries.FEATURE).getOrThrow(key).value()
     }
 }
