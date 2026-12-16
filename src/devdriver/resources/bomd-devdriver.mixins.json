@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "net.barribob.boss.dev.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["DevWindowMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

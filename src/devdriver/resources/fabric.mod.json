@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "bosses_of_mass_destruction_devdriver",
+  "version": "0.0.0",
+  "name": "BOMD dev driver (dev only, not shipped)",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.barribob.boss.dev.BossShotsDriver"]
+  },
+  "mixins": ["bomd-devdriver.mixins.json"],
+  "depends": {
+    "bosses_of_mass_destruction": "*"
+  }
+}
