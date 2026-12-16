@@ -57,7 +57,7 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
         val laserPos = laserRenderPositions.getAll().first()
         val newPos = LaserAction.extendLaser(entity, laserPos.first)
         val prevPos = LaserAction.extendLaser(entity, laserPos.second)
-        val newResult = entity.level().raycast(
+        val newResult = entity.level().clip(
             ClipContext(
                 entity.eyePos(),
                 newPos,
@@ -66,7 +66,7 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
                 entity
             )
         )
-        val prevResult = entity.level().raycast(
+        val prevResult = entity.level().clip(
             ClipContext(
                 entity.eyePos(),
                 prevPos,
@@ -75,8 +75,8 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
                 entity
             )
         )
-        val colNewPos = if (newResult.type == HitResult.Type.BLOCK) newResult.pos else newPos
-        val colPrevPos = if (prevResult.type == HitResult.Type.BLOCK) prevResult.pos else prevPos
+        val colNewPos = if (newResult.type == HitResult.Type.BLOCK) newResult.location else newPos
+        val colPrevPos = if (prevResult.type == HitResult.Type.BLOCK) prevResult.location else prevPos
         return Pair(colNewPos, colPrevPos)
     }
 
@@ -111,11 +111,11 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
     override fun handleClientStatus(status: Byte) {
         if (status == GauntletAttacks.laserAttack) {
             eventScheduler.addEvent(TimedEvent({
-                val lookVec = entity.rotationVector
+                val lookVec = entity.lookAngle
                 for (i in 0..1) {
                     val circularOffset =
                         lookVec.cross(VecUtils.yAxis).rotateVector(lookVec, RandomUtils.range(0, 359).toDouble())
-                    val velocity = circularOffset.normalize().reverse().multiply(0.07).add(entity.deltaMovement.multiply(1.2))
+                    val velocity = circularOffset.normalize().reverse().scale(0.07).add(entity.deltaMovement.scale(1.2))
                     val position = entity.eyePos().add(circularOffset).add(lookVec.scale(0.5))
                     laserChargeParticles.build(position, velocity)
                 }

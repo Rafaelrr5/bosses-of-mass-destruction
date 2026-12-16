@@ -34,7 +34,7 @@ class BlindnessAction(
         eventScheduler.addEvent(TimedEvent(entity.hitboxHelper::setOpenHandHitbox, 43))
 
         eventScheduler.addEvent(TimedEvent({
-            val players: List<Player> = entity.level().players(
+            val players: List<Player> = serverWorld.getNearbyPlayers(
                 TargetingConditions.forCombat().range(64.0),
                 entity,
                 AABB(entity.position(), entity.position()).inflate(64.0, 32.0, 64.0)

@@ -28,7 +28,7 @@ class SwirlPunchAction(
     override fun perform(): Int {
         val target = entity.target ?: return 40
         val targetDirection = MathUtils.unNormedDirection(entity.eyePos(), target.boundingBox.center)
-        val targetPos = entity.eyePos().add(targetDirection.multiply(1.2))
+        val targetPos = entity.eyePos().add(targetDirection.scale(1.2))
         val accelerateStartTime = 30
         val unclenchTime = 60
         val closeFistAnimationTime = 7
@@ -102,8 +102,8 @@ class SwirlPunchAction(
     private fun testEntityImpact() {
         val collidedEntities = entity.level().getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
         for (target in collidedEntities) {
-            entity.doHurtTarget(target)
-            target.push(entity.deltaMovement.multiply(0.5))
+            entity.doHurtTarget(serverWorld, target)
+            target.push(entity.deltaMovement.scale(0.5))
         }
     }
 }

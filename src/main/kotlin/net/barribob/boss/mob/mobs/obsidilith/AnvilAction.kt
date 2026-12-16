@@ -37,7 +37,7 @@ class AnvilAction(private val actor: Mob, val explosionPower: Float) : IActionWi
 
         eventScheduler.addEvent(TimedEvent({
             val targetPos = target.position()
-            val teleportPos = targetPos.add(VecUtils.yAxis.multiply(24.0))
+            val teleportPos = targetPos.add(VecUtils.yAxis.scale(24.0))
             val originalPos = actor.position()
             actor.snapTo(teleportPos.x, teleportPos.y, teleportPos.z, actor.yRot, actor.xRot)
             serverWorld.playSound(teleportPos, Mod.sounds.obsidilithTeleport, SoundSource.HOSTILE, 3.0f, range = 64.0)

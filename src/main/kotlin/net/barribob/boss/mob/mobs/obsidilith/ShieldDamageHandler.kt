@@ -10,14 +10,14 @@ import net.minecraft.tags.DamageTypeTags
 
 class ShieldDamageHandler(val isShielded: () -> Boolean) : IDamageHandler {
     /**
-     * Shield mechanic of [LivingEntity.damage]
+     * Shield mechanic of [LivingEntity.hurtServer]
      */
     override fun shouldDamage(actor: LivingEntity, damageSource: DamageSource, amount: Float): Boolean {
-        if(isShielded() && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            if (!damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
+        if(isShielded() && !damageSource.`is`(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (!damageSource.`is`(DamageTypeTags.IS_PROJECTILE)) {
                 val entity: Entity? = damageSource.directEntity
                 if (entity is LivingEntity) {
-                    entity.knockback(0.5, actor.x - entity.getX(), actor.z - entity.getZ())
+                    entity.knockback(0.5, actor.x - entity.getX(), actor.z - entity.z, damageSource, 0f)
                 }
             }
             actor.playSound(Mod.sounds.energyShield, 1.0f, actor.random.randomPitch())

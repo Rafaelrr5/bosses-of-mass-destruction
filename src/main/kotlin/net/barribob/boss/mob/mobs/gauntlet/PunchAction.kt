@@ -31,7 +31,7 @@ class PunchAction(
 
     override fun perform(): Int {
         val target = entity.target ?: return 40
-        val targetPos = entity.eyePos().add(MathUtils.unNormedDirection(entity.eyePos(), target.position()).multiply(1.2))
+        val targetPos = entity.eyePos().add(MathUtils.unNormedDirection(entity.eyePos(), target.position()).scale(1.2))
         val accelerateStartTime = 16
         val unclenchTime = 56
 
@@ -101,8 +101,8 @@ class PunchAction(
         val collidedEntities =
             entity.level().getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
         for (target in collidedEntities) {
-            entity.doHurtTarget(target)
-            target.push(entity.deltaMovement.multiply(0.5))
+            entity.doHurtTarget(serverWorld, target)
+            target.push(entity.deltaMovement.scale(0.5))
         }
     }
 
@@ -110,7 +110,7 @@ class PunchAction(
         fun Entity.accelerateTowardsTarget(target: Vec3, velocity: Double) {
             val dir: Vec3 = MathUtils.unNormedDirection(this.eyePos(), target).normalize()
             val velocityCorrection: Vec3 = this.deltaMovement.planeProject(dir)
-            this.push(dir.subtract(velocityCorrection).multiply(velocity))
+            this.push(dir.subtract(velocityCorrection).scale(velocity))
         }
     }
 }

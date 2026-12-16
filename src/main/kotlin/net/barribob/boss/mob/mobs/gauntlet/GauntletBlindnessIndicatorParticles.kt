@@ -46,7 +46,7 @@ class GauntletBlindnessIndicatorParticles(val entity: GauntletEntity, val eventS
         i: Int,
         age: Int,
         startingRotation: Int
-    ) = player.position().add(VecUtils.yAxis.multiply(i * 0.1)).add(
+    ) = player.position().add(VecUtils.yAxis.scale(i * 0.1)).add(
         VecUtils.xAxis.yRot(
             Math.toRadians((age * 2 + startingRotation).toDouble()).toFloat()
         )
@@ -56,8 +56,8 @@ class GauntletBlindnessIndicatorParticles(val entity: GauntletEntity, val eventS
         if(status == GauntletAttacks.blindnessAttack) {
             eventScheduler.addEvent(TimedEvent({
                 for(i in 0..3) {
-                    val particlePos = entity.eyePos().add(RandomUtils.randVec().normalize().multiply(2.0))
-                    val particleVel = RandomUtils.randVec().multiply(0.05).add(VecUtils.yAxis.multiply(0.05))
+                    val particlePos = entity.eyePos().add(RandomUtils.randVec().normalize().scale(2.0))
+                    val particleVel = RandomUtils.randVec().scale(0.05).add(VecUtils.yAxis.scale(0.05))
                     gauntletParticleBuilder.build(particlePos, particleVel)
                 }
             }, 0, 10))

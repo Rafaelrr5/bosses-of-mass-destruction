@@ -43,10 +43,10 @@ class WaveAction(val entity: Mob) :
 
         world.playSound(entity.position(), Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 0.8f, 64.0)
         eventScheduler.addEvent(TimedEvent({
-            val direction = MathUtils.unNormedDirection(entity.position(), target.position()).normalize().multiply(riftRadius)
+            val direction = MathUtils.unNormedDirection(entity.position(), target.position()).normalize().scale(riftRadius)
             val numRifts = 5
             val startRiftPos = entity.position().add(direction)
-            val endRiftPos = startRiftPos.add(direction.multiply(numRifts.toDouble() * 1.5))
+            val endRiftPos = startRiftPos.add(direction.scale(numRifts.toDouble() * 1.5))
             MathUtils.lineCallback(startRiftPos, endRiftPos, numRifts) { linePos, i ->
                 eventScheduler.addEvent(TimedEvent({
                     world.playSound(linePos, Mod.sounds.waveIndicator, SoundSource.HOSTILE, 0.7f, range = 32.0)
@@ -63,10 +63,11 @@ class WaveAction(val entity: Mob) :
     }
 
     private fun damageEntity(entity: LivingEntity) {
-        val damage = this.entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
+        val level = entity.level() as? ServerLevel ?: return
+        val damage = this.entity.getAttributeValue(Attributes.ATTACK_DAMAGE).toFloat()
         entity.sendVelocity(Vec3(entity.deltaMovement.x, 0.8, entity.deltaMovement.z))
         entity.igniteForSeconds(5.0f)
-        entity.hurtClient(entity.level().damageSources.shieldPiercing(entity.level(), this.entity), damage)
+        entity.hurtServer(level, level.damageSources().shieldPiercing(level, this.entity), damage)
     }
 
     companion object {

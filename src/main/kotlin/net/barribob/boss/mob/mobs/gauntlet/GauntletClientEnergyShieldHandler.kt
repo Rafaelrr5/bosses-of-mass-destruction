@@ -42,11 +42,11 @@ class GauntletClientEnergyShieldHandler(
     }
 
     private fun spawnParticles() {
-        val look = entity.rotationVector
+        val look = entity.lookAngle
         val cross = look.cross(VecUtils.yAxis)
         val rotatedOffset = cross.rotateVector(look, RandomUtils.range(0, 359).toDouble())
         val particlePos = entity.eyePos().add(rotatedOffset)
-        val particleVel = rotatedOffset.rotateVector(look, 90.0).multiply(0.1)
+        val particleVel = rotatedOffset.rotateVector(look, 90.0).scale(0.1)
         energizedParticles.build(particlePos, particleVel)
     }
 }

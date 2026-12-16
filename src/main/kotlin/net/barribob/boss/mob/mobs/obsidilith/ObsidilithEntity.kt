@@ -11,6 +11,7 @@ import net.barribob.boss.mob.damage.CompositeDamageHandler
 import net.barribob.boss.mob.damage.DamageMemory
 import net.barribob.boss.mob.mobs.void_blossom.CappedHeal
 import net.barribob.boss.mob.utils.BaseEntity
+import net.barribob.boss.mob.utils.INbtHandler
 import net.barribob.boss.mob.utils.StatusImmunity
 import net.barribob.boss.particle.Particles
 import net.barribob.boss.utils.ModUtils
@@ -31,7 +32,8 @@ import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.player.Player
-import net.minecraft.nbt.CompoundTag
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundSource
 import net.minecraft.sounds.SoundEvent
@@ -40,7 +42,7 @@ import net.minecraft.world.phys.Vec3
 import net.minecraft.world.level.Level
 import com.geckolib.animatable.manager.AnimatableManager
 import com.geckolib.animation.AnimationController
-import com.geckolib.animation.object.PlayState
+import com.geckolib.animation.`object`.PlayState
 import com.geckolib.animation.RawAnimation
 
 class ObsidilithEntity(
@@ -48,7 +50,7 @@ class ObsidilithEntity(
     world: Level,
     private val mobConfig: ObsidilithConfig
 ) : BaseEntity(entityType, world) {
-    override val bossBar = ServerBossEvent(this.displayName, BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_12)
+    override val bossBar = ServerBossEvent(java.util.UUID.randomUUID(), displayName, BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_12)
     var currentAttack: Byte = 0
     private val statusRegistry = mapOf(
         Pair(ObsidilithUtils.burstAttackStatus, BurstAction(this)),
@@ -66,8 +68,6 @@ class ObsidilithEntity(
     override val serverTick = CappedHeal(this, ObsidilithUtils.hpPillarShieldMilestones, mobConfig.idleHealingPerTick)
 
     init {
-        ignoreCameraFrustum = true
-
         if (!world.isClientSide && world is ServerLevel) {
             goalSelector.addGoal(1, buildAttackGoal())
 
@@ -102,7 +102,7 @@ class ObsidilithEntity(
         super.serverTick(serverWorld)
 
         activePillars.removeIf {
-            level().getBlockState(it).block != ModBlocks.obsidilithRune || !it.isWithinDistance(
+            level().getBlockState(it).block != ModBlocks.obsidilithRune || !it.closerThan(
                 blockPosition(),
                 64.0
             )
@@ -120,15 +120,15 @@ class ObsidilithEntity(
         }
     }
 
-    override fun canBeCollidedWith(): Boolean = true
+    override fun canBeCollidedWith(other: Entity?): Boolean = true
 
     override fun push(entity: Entity) {
     }
 
-    override fun onDeath(source: DamageSource?) {
-        if (mobConfig.spawnPillarOnDeath) {
+    override fun die(source: DamageSource) {
+        if (isRemoved || dead) return
+        if (mobConfig.spawnPillarOnDeath && !level().isClientSide) {
             ObsidilithUtils.onDeath(this, mobConfig.experienceDrop)
-            if (level().isClientSide) effectHandler.handleStatus(ObsidilithUtils.deathStatus)
         }
 
         super.die(source)
@@ -136,22 +136,23 @@ class ObsidilithEntity(
 
     private fun canContinueAttack() = isAlive && target != null
 
-    override fun handleStatus(status: Byte) {
+    override fun handleEntityEvent(status: Byte) {
+        if (status == ObsidilithUtils.deathStatus && mobConfig.spawnPillarOnDeath) effectHandler.handleStatus(status)
         val attackStatus = statusRegistry[status]
         if (attackStatus != null) {
             effectHandler.handleStatus(status)
             currentAttack = status
             preTickEvents.addEvent(TimedEvent({ currentAttack = 0 }, 40))
         }
-        super.handleStatus(status)
+        super.handleEntityEvent(status)
     }
 
-    override fun getHurtSound(source: DamageSource?) = Mod.sounds.obsidilithHurt
+    override fun getHurtSound(source: DamageSource) = Mod.sounds.obsidilithHurt
     override fun getDeathSound(): SoundEvent = Mod.sounds.obsidilithDeath
 
     override fun registerControllers(data: AnimatableManager.ControllerRegistrar) {
-        data.add(AnimationController(this, "summon", 0) {
-            it.controller.setAnimation(
+        data.add(AnimationController<ObsidilithEntity>("summon", 0) {
+            it.controller().setAnimation(
                 RawAnimation.begin().thenPlay("summon")
             )
             PlayState.CONTINUE
@@ -170,7 +171,7 @@ class ObsidilithEntity(
 
     override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, level())
 
-    override fun causeFallDamage(fallDistance: Float, damageMultiplier: Float, damageSource: DamageSource?) = false
+    override fun causeFallDamage(fallDistance: Double, damageMultiplier: Float, damageSource: DamageSource) = false
 
     fun isShielded(): Boolean = getEntityData().get(isShielded)
 
@@ -178,16 +179,16 @@ class ObsidilithEntity(
         activePillars.add(pos)
     }
 
-    override fun writeNbt(nbt: CompoundTag?): CompoundTag {
-        nbt?.putIntArray(::activePillars.name, activePillars.flatMap { listOf(it.x, it.y, it.z) })
-        return super.writeNbt(nbt)
-    }
+    override val nbtHandler = object : INbtHandler {
+        override fun toTag(tag: ValueOutput) {
+            tag.putIntArray(::activePillars.name, activePillars.flatMap { listOf(it.x, it.y, it.z) }.toIntArray())
+        }
 
-    override fun readNbt(nbt: CompoundTag) {
-        super.readNbt(nbt)
-        if (nbt.contains(::activePillars.name)) {
-            activePillars.addAll(
-                nbt.getIntArray(::activePillars.name).asIterable().chunked(3).map { BlockPos(it[0], it[1], it[2]) })
+        override fun fromTag(tag: ValueInput) {
+            activePillars.clear()
+            tag.getIntArray(::activePillars.name).ifPresent { data ->
+                for (i in 0 until data.size - 2 step 3) activePillars.add(BlockPos(data[i], data[i + 1], data[i + 2]))
+            }
         }
     }
 }

@@ -1,15 +1,13 @@
 package net.barribob.boss.mob.mobs.gauntlet
 
-import net.barribob.boss.mob.GeoModel
+import com.geckolib.renderer.base.BoneSnapshots
 import net.barribob.boss.mob.utils.animation.ICodeAnimations
 import net.minecraft.util.Mth
-import software.bernie.geckolib.animation.AnimationState
 
-class GauntletCodeAnimations: ICodeAnimations<GauntletEntity> {
-    override fun animate(animatable: GauntletEntity, data: AnimationState<*>, geoModel: GeoModel<GauntletEntity>) {
-        val headPitch = Mth.lerp(data.partialTick, animatable.xRotO, animatable.xRot)
-        val model = geoModel.getBakedModel(geoModel.getModelResource(animatable))
-
-        model.getBone("codeRoot").ifPresent { it.rotX = -Math.toRadians(headPitch.toDouble()).toFloat() }
+class GauntletCodeAnimations : ICodeAnimations<GauntletEntity> {
+    override fun extract(animatable: GauntletEntity, partialTicks: Float): (BoneSnapshots) -> Unit {
+        val headPitch = Mth.lerp(partialTicks, animatable.xRotO, animatable.xRot)
+        val radians = -Math.toRadians(headPitch.toDouble()).toFloat()
+        return { bones -> bones.ifPresent("codeRoot") { it.setRotX(radians) } }
     }
 }

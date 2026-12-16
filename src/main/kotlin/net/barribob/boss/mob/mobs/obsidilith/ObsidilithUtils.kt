@@ -40,7 +40,7 @@ object ObsidilithUtils {
         return previousPosition
             .map { it.subtract(currentPos).planeProject(VecUtils.yAxis) }
             .reduce { acc, vec3d -> acc.add(vec3d) }
-            .multiply(-0.5).add(currentPos)
+            .scale(-0.5).add(currentPos)
     }
 
     fun onDeath(actor: LivingEntity, experienceDrop: Int) {
@@ -53,9 +53,9 @@ object ObsidilithUtils {
 
             for (y in 0..deathPillarHeight) {
                 eventScheduler.addEvent(TimedEvent({
-                    actor.playSound(SoundEvents.BLOCK_STONE_PLACE, 1.0f, actor.random.randomPitch())
+                    actor.playSound(SoundEvents.STONE_PLACE, 1.0f, actor.random.randomPitch())
                     for (pos in circlePos) {
-                        world.setBlockState(
+                        world.setBlockAndUpdate(
                             BlockPos(pos.x.toInt(), y, pos.z.toInt()).offset(blockPos),
                             Blocks.OBSIDIAN.defaultBlockState()
                         )
@@ -66,16 +66,16 @@ object ObsidilithUtils {
             eventScheduler.addEvent(TimedEvent({
                 val chestPos = blockPos.above(deathPillarHeight + 1)
                 world.setBlock(chestPos, Blocks.SHULKER_BOX.defaultBlockState(), 2)
-                RandomizableContainer.setLootTable(world, actor.random, chestPos, Mod.loot.obsidilith)
+                RandomizableContainer.setBlockEntityLootTable(world, actor.random, chestPos, Mod.loot.obsidilith)
             }, deathPillarHeight * ticksBetweenPillarLayer))
 
             val expTicks = 20
             val expPerTick = (experienceDrop / expTicks.toFloat()).toInt()
-            val pillarTop = vecPos.add(VecUtils.yAxis.multiply(deathPillarHeight.toDouble()))
+            val pillarTop = vecPos.add(VecUtils.yAxis.scale(deathPillarHeight.toDouble()))
             eventScheduler.addEvent(TimedEvent({
                 VanillaCopies.awardExperience(
                     expPerTick,
-                    pillarTop.add(RandomUtils.randVec().planeProject(VecUtils.yAxis).multiply(2.0)),
+                    pillarTop.add(RandomUtils.randVec().planeProject(VecUtils.yAxis).scale(2.0)),
                     world
                 )
             }, deathPillarHeight * ticksBetweenPillarLayer, expTicks))

@@ -34,14 +34,14 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
         .add(thumbBox).setBoundOrigin(0.3, 1.6, 0.3).setStructurePos(1.0, 0.6, 0.7).setParent(rootBoxPitch).build()
         .add(pinkyBox).setBoundOrigin(0.25, 1.0, 0.25).setStructurePos(-0.9, 1.7, 0.5).setParent(rootBoxPitch).build()
         .overrideCollisionBox(collisionHitbox)
-        .factory.create()
+        .asProvider().create()
     private val rootFistBox = "rootFist"
     private val rootFistBoxYaw = "rootFistYaw"
     private val clampedHitboxes: EntityBounds = EntityBounds.builder()
         .add(rootFistBoxYaw).setBoundOrigin(0.0, 0.0, 0.0).build()
         .add(rootFistBox).setBoundOrigin(2.0, 1.5, 2.0).setStructurePos(0.0, 1.0, 0.0).setParent(rootFistBoxYaw).build()
         .overrideCollisionBox(clampedCollisionHitbox)
-        .factory.create()
+        .asProvider().create()
     private var currentHitbox = hitboxes
 
     fun setOpenHandHitbox() {
@@ -103,10 +103,10 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
 
         if (disableHitboxesForCompatibility) return true
         
-        if (part == eyeBox || damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true
+        if (part == eyeBox || damageSource.`is`(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true
 
-        if (damageSource.is(DamageTypeTags.IS_EXPLOSION)) {
-            val pos = damageSource.damageSourcePosition
+        if (damageSource.`is`(DamageTypeTags.IS_EXPLOSION)) {
+            val pos = damageSource.sourcePositionRaw()
             if (pos != null) {
                 val explosionDirection = MathUtils.unNormedDirection(pos, entity.eyePos())
                 if (!MathUtils.facingSameDirection(explosionDirection, entity.lookAngle)) {
@@ -115,14 +115,14 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
             }
         }
 
-        if (!damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
+        if (!damageSource.`is`(DamageTypeTags.IS_PROJECTILE)) {
             val entity: Entity? = damageSource.directEntity
             if (entity is LivingEntity) {
-                entity.knockback(0.5, actor.x - entity.getX(), actor.z - entity.getZ())
+                entity.knockback(0.5, actor.x - entity.getX(), actor.z - entity.z, damageSource, 0f)
             }
         }
 
-        if (!damageSource.is(DamageTypeTags.IS_FIRE)) {
+        if (!damageSource.`is`(DamageTypeTags.IS_FIRE)) {
             entity.playSound(Mod.sounds.gauntletClink, 1.0f, actor.random.randomPitch())
         }
 

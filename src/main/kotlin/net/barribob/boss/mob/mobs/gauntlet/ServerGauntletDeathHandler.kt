@@ -38,7 +38,7 @@ class ServerGauntletDeathHandler(
             val randomDir = RandomUtils.randVec().normalize()
             val length = 8 - i
             val start = entity.position()
-            val end = entity.position().add(randomDir.multiply(length.toDouble()))
+            val end = entity.position().add(randomDir.scale(length.toDouble()))
             val points = length * 2
             MathUtils.lineCallback(start, end, points) { vec3d: Vec3, point: Int ->
                 val blockPos = BlockPos.containing(vec3d)
@@ -48,7 +48,7 @@ class ServerGauntletDeathHandler(
         }
         val chestPos = entity.blockPosition().above()
         world.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 2)
-        RandomizableContainer.setLootTable(world, entity.random, chestPos, Mod.loot.gauntlet)
+        RandomizableContainer.setBlockEntityLootTable(world, entity.random, chestPos, Mod.loot.gauntlet)
     }
 
     private fun dropExp() {
@@ -58,7 +58,7 @@ class ServerGauntletDeathHandler(
         eventScheduler.addEvent(TimedEvent({
             VanillaCopies.awardExperience(
                 expPerTick,
-                pos.add(RandomUtils.randVec().planeProject(VecUtils.yAxis).multiply(2.0)),
+                pos.add(RandomUtils.randVec().planeProject(VecUtils.yAxis).scale(2.0)),
                 entity.level()
             )
         }, 0, expTicks))

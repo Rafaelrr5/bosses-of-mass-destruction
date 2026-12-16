@@ -12,7 +12,8 @@ import net.minecraft.world.entity.MoverType
 import net.minecraft.world.entity.ai.goal.GoalSelector
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.player.Player
-import net.minecraft.nbt.CompoundTag
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.phys.Vec3
 
@@ -39,16 +40,13 @@ class GauntletGoalHandler(
         }
     }
 
-    override fun toTag(tag: CompoundTag): CompoundTag {
+    override fun toTag(tag: ValueOutput) {
         tag.putBoolean(::isAggroed.name, isAggroed)
-        return tag
     }
 
-    override fun fromTag(tag: CompoundTag) {
-        if (tag.contains(::isAggroed.name)) {
-            isAggroed = tag.getBoolean(::isAggroed.name)
-            if (isAggroed) addGoals()
-        }
+    override fun fromTag(tag: ValueInput) {
+        isAggroed = tag.getBooleanOr(::isAggroed.name, false)
+        if (isAggroed) addGoals()
     }
 
     override fun canMove(type: MoverType, movement: Vec3): Boolean = isAggroed

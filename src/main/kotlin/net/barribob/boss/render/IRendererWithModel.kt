@@ -1,20 +1,13 @@
 package net.barribob.boss.render
 
-import net.minecraft.client.renderer.MultiBufferSource
-import com.mojang.blaze3d.vertex.PoseStack
-import software.bernie.geckolib.cache.`object`.BakedGeoModel
+import com.geckolib.renderer.base.RenderPassInfo
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector
+import net.minecraft.world.entity.Entity
 
-interface IRendererWithModel {
-    fun render(
-        model: BakedGeoModel,
-        partialTicks: Float,
-        matrixStackIn: PoseStack,
-        renderTypeBuffer: MultiBufferSource?,
-        packedLightIn: Int,
-        packedOverlayIn: Int,
-        red: Float,
-        green: Float,
-        blue: Float,
-        alpha: Float
-    )
+fun interface IRendererWithModel<T : Entity> {
+    fun extractModelRenderTask(entity: T, partialTicks: Float): ModelRenderTask?
+}
+
+fun interface ModelRenderTask {
+    fun submit(info: RenderPassInfo<*>, collector: OrderedSubmitNodeCollector)
 }

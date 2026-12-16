@@ -46,8 +46,8 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
     private fun burstEffect() {
         val entityPos = entity.eyePos()
         for (i in 0..50) {
-            val pos = entityPos.add(RandomUtils.randVec().normalize().multiply(3.0))
-            val vel = MathUtils.unNormedDirection(pos, entityPos).cross(VecUtils.yAxis).multiply(0.1)
+            val pos = entityPos.add(RandomUtils.randVec().normalize().scale(3.0))
+            val vel = MathUtils.unNormedDirection(pos, entityPos).cross(VecUtils.yAxis).scale(0.1)
             burstParticleFactory.build(pos, vel)
         }
     }
@@ -55,19 +55,19 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
     private fun waveEffect() {
         val entityPos = entity.position()
         for (i in 0..50) {
-            val randomYOffset = VecUtils.yAxis.multiply(entity.random.nextDouble())
-            val randomYVel = VecUtils.yAxis.multiply(entity.random.nextDouble())
+            val randomYOffset = VecUtils.yAxis.scale(entity.random.nextDouble())
+            val randomYVel = VecUtils.yAxis.scale(entity.random.nextDouble())
             val pos = entityPos.add(
                 RandomUtils.randVec()
                     .planeProject(VecUtils.yAxis)
-                    .normalize().multiply(3.0)
+                    .normalize().scale(3.0)
             )
                 .add(randomYOffset)
 
             waveParticleFactory.continuousVelocity {
                 MathUtils.unNormedDirection(it.getPos(), entityPos)
                     .cross(VecUtils.yAxis).reverse()
-                    .add(randomYVel).multiply(0.1)
+                    .add(randomYVel).scale(0.1)
             }.build(pos)
         }
     }
@@ -75,19 +75,19 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
     private fun spikeEffect() {
         val entityPos = entity.position()
         for (i in 0..50) {
-            val randomYOffset = VecUtils.yAxis.multiply(entity.random.nextDouble())
-            val randomYVel = VecUtils.yAxis.multiply(entity.random.nextDouble())
+            val randomYOffset = VecUtils.yAxis.scale(entity.random.nextDouble())
+            val randomYVel = VecUtils.yAxis.scale(entity.random.nextDouble())
             val pos = entityPos.add(
                 RandomUtils.randVec()
                     .planeProject(VecUtils.yAxis)
-                    .normalize().multiply(3.0)
+                    .normalize().scale(3.0)
             )
                 .add(randomYOffset)
 
             spikeParticleFactory.continuousVelocity {
                 MathUtils.unNormedDirection(it.getPos(), entityPos)
                     .cross(VecUtils.yAxis)
-                    .add(randomYVel).multiply(0.1)
+                    .add(randomYVel).scale(0.1)
             }.build(pos)
         }
     }
@@ -98,19 +98,19 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
             val pos = entityPos.add(
                 RandomUtils.randVec()
                     .planeProject(VecUtils.yAxis)
-                    .normalize().multiply(3.0)
+                    .normalize().scale(3.0)
             )
 
             anvilParticleFactory.continuousVelocity {
                 MathUtils.unNormedDirection(it.getPos(), entityPos)
                     .cross(VecUtils.yAxis)
-                    .add(VecUtils.yAxis.multiply(0.4)).multiply(0.1)
+                    .add(VecUtils.yAxis.scale(0.4)).scale(0.1)
             }.build(pos)
         }
 
         eventScheduler.addEvent(TimedEvent({
-            val particlePos = entity.position().add(RandomUtils.randVec().multiply(3.0))
-            val velocity = entity.deltaMovement.multiply(0.7)
+            val particlePos = entity.position().add(RandomUtils.randVec().scale(3.0))
+            val velocity = entity.deltaMovement.scale(0.7)
             teleportFactory.build(particlePos, velocity)
         }, 0, 80, { !entity.isAlive }))
     }
@@ -132,7 +132,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
             for (i in 0..ObsidilithUtils.deathPillarHeight) {
                 eventScheduler.addEvent(TimedEvent({
                     MathUtils.circleCallback(3.0, 30, VecUtils.yAxis) {
-                        deathParticleFactory.build(entityPos.add(it).add(VecUtils.yAxis.multiply(i.toDouble())))
+                        deathParticleFactory.build(entityPos.add(it).add(VecUtils.yAxis.scale(i.toDouble())))
                     }
                 }, i * ObsidilithUtils.ticksBetweenPillarLayer))
             }

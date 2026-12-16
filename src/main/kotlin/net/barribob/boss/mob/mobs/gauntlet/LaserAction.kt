@@ -61,7 +61,7 @@ class LaserAction(
     private fun applyLaser(laserRenderPositions: HistoricalData<Vec3>) {
         val targetLaserPos = laserRenderPositions.getAll().first()
         val extendedLaserPos = extendLaser(entity, targetLaserPos)
-        val result = entity.level().raycast(
+        val result = entity.level().clip(
             ClipContext(
                 entity.eyePos(),
                 extendedLaserPos,
@@ -73,9 +73,9 @@ class LaserAction(
 
         if (result.type == HitResult.Type.BLOCK) {
             if (entity.tickCount % 2 == 0) {
-                entity.destroyBlocks(AABB(result.pos, result.pos).inflate(0.1))
+                entity.destroyBlocks(AABB(result.location, result.location).inflate(0.1))
             }
-            applyLaserToEntities(result.pos)
+            applyLaserToEntities(result.location)
         } else {
             applyLaserToEntities(extendedLaserPos)
         }
@@ -85,16 +85,16 @@ class LaserAction(
         val entitiesHit = entity.level().findEntitiesInLine(entity.eyePos(), laserTargetPos, entity)
             .filterIsInstance<LivingEntity>()
         for (hitEntity in entitiesHit) {
-            entity.getAttribute(Attributes.GENERIC_ATTACK_DAMAGE)?.addTransientModifier(AttributeModifier(laserDamageModifier, -0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE))
-            entity.doHurtTarget(hitEntity)
-            entity.getAttribute(Attributes.GENERIC_ATTACK_DAMAGE)?.removeModifier(laserDamageModifier)
+            entity.getAttribute(Attributes.ATTACK_DAMAGE)?.addTransientModifier(AttributeModifier(laserDamageModifier, -0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE))
+            entity.doHurtTarget(serverWorld, hitEntity)
+            entity.getAttribute(Attributes.ATTACK_DAMAGE)?.removeModifier(laserDamageModifier)
         }
     }
 
     companion object {
         const val laserLagTicks = 8
         fun extendLaser(entity: Entity, laserTargetPos: Vec3): Vec3 =
-            MathUtils.unNormedDirection(entity.eyePos(), laserTargetPos).normalize().multiply(30.0).add(entity.eyePos())
+            MathUtils.unNormedDirection(entity.eyePos(), laserTargetPos).normalize().scale(30.0).add(entity.eyePos())
         val laserDamageModifier = Mod.identifier("laser")
     }
 }

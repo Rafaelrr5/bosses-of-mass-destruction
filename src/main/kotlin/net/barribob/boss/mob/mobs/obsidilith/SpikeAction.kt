@@ -13,6 +13,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.Mob
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundSource
 
@@ -67,8 +68,9 @@ class SpikeAction(val entity: Mob) : IActionWithCooldown {
     }
 
     private fun damageEntity(entity: LivingEntity) {
-        val damage = this.entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-        entity.hurtClient(entity.level().damageSources.shieldPiercing(entity.level(), this.entity), damage)
+        val level = entity.level() as? ServerLevel ?: return
+        val damage = this.entity.getAttributeValue(Attributes.ATTACK_DAMAGE).toFloat()
+        entity.hurtServer(level, level.damageSources().shieldPiercing(level, this.entity), damage)
         entity.addEffect(MobEffectInstance(MobEffects.SLOWNESS, 120, 2))
     }
 }

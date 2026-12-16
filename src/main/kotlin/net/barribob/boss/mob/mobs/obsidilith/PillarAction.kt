@@ -45,7 +45,7 @@ class PillarAction(val entity: LivingEntity) : IActionWithCooldown {
         val pillars = mutableListOf<BlockPos>()
 
         for (i in 0 until numPillars) {
-            val position = RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().multiply(pillarXzDistance).add(entity.position())
+            val position = RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().scale(pillarXzDistance).add(entity.position())
             val up = entity.level().findGroundBelow(BlockPos.containing(position).above(14))
             val ground = entity.level().findGroundBelow(up)
 
@@ -64,7 +64,7 @@ class PillarAction(val entity: LivingEntity) : IActionWithCooldown {
         }
         val pillarTop = pos.above(pillarHeight)
         entity.level().setBlockAndUpdate(pillarTop, ModBlocks.obsidilithRune.defaultBlockState())
-        serverWorld.playSound(pos.asVec3d(), SoundEvents.BLOCK_BASALT_PLACE, SoundSource.HOSTILE, 1.0f)
+        serverWorld.playSound(pos.asVec3d(), SoundEvents.BASALT_PLACE, SoundSource.HOSTILE, 1.0f)
     }
 
     companion object {

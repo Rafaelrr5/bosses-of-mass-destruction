@@ -56,17 +56,13 @@ class GauntletEntity(entityType: EntityType<out PathfinderMob>, world: Level, mo
     override val trackedDataHandler = CompositeTrackedDataHandler(laserHandler, energyShieldHandler)
     override val clientTick = laserHandler
     override val serverTick = IEntityTick<ServerLevel> { if (target == null) heal(mobConfig.idleHealingPerTick) }
-    override val bossBar: ServerBossEvent = ServerBossEvent(displayName, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_6)
+    override val bossBar: ServerBossEvent = ServerBossEvent(java.util.UUID.randomUUID(), displayName, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_6)
     override val statusEffectHandler = StatusImmunity(MobEffects.WITHER.value(), MobEffects.POISON.value())
     override val moveHandler = gauntletGoalHandler
     override val nbtHandler = gauntletGoalHandler
     override val deathClientTick = ClientGauntletDeathHandler(this)
     override val deathServerTick = ServerGauntletDeathHandler(this, ModComponents.getWorldEventScheduler(world), mobConfig)
 
-    init {
-        ignoreCameraFrustum = true
-    }
-    
     override fun defineSynchedData(builder: SynchedEntityData.Builder) {
         super.defineSynchedData(builder)
         builder.define(laserTarget, 0)
@@ -77,11 +73,11 @@ class GauntletEntity(entityType: EntityType<out PathfinderMob>, world: Level, mo
         animationHandler.registerControllers(p0)
     }
 
-    override fun fall(
+    override fun checkFallDamage(
         heightDifference: Double,
         onGround: Boolean,
-        landedState: BlockState?,
-        landedPosition: BlockPos?,
+        landedState: BlockState,
+        landedPosition: BlockPos,
     ) {
     }
 
@@ -98,21 +94,21 @@ class GauntletEntity(entityType: EntityType<out PathfinderMob>, world: Level, mo
     }
 
     override fun onClimbable(): Boolean = false
-    override fun causeFallDamage(fallDistance: Float, damageMultiplier: Float, damageSource: DamageSource?) = false
+    override fun causeFallDamage(fallDistance: Double, damageMultiplier: Float, damageSource: DamageSource) = false
     override fun getMaxHeadXRot(): Int = 90
     override fun getCompoundBoundingBox(box: AABB): CompoundOrientedBox = hitboxHelper.getHitbox().getBox(box)
     override fun getBounds(): EntityBounds = hitboxHelper.getHitbox()
     override fun isInWall(): Boolean = false
     override fun getArmorValue(): Int = if (target != null) super.getArmorValue() else 24
     override fun getAmbientSound() = Mod.sounds.gauntletIdle
-    override fun getHurtSound(source: DamageSource?) = Mod.sounds.gauntletHurt
+    override fun getHurtSound(source: DamageSource) = Mod.sounds.gauntletHurt
     override fun getDeathSound() = Mod.sounds.gauntletDeath
     override fun getSoundVolume() = 2.0f
     override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, level())
 
     companion object {
         val laserTarget: EntityDataAccessor<Int> =
-            SynchedEntityData.defineId(GauntletEntity::class.java, EntityDataSerializers.INTEGER)
+            SynchedEntityData.defineId(GauntletEntity::class.java, EntityDataSerializers.INT)
         val isEnergized: EntityDataAccessor<Boolean> =
             SynchedEntityData.defineId(GauntletEntity::class.java, EntityDataSerializers.BOOLEAN)
     }
