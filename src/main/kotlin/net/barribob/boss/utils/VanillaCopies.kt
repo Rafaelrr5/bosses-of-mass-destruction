@@ -63,17 +63,17 @@ object VanillaCopies {
     fun travel(movementInput: Vec3, entity: LivingEntity, baseFrictionCoefficient: Float = 0.91f) {
         when {
             entity.isInWater -> {
-                entity.updateVelocity(0.02f, movementInput)
-                entity.move(MoverType.SELF, entity.velocity)
-                entity.velocity = entity.velocity.multiply(0.800000011920929)
+                entity.moveRelative(0.02f, movementInput)
+                entity.move(MoverType.SELF, entity.deltaMovement)
+                entity.velocity = entity.deltaMovement.multiply(0.800000011920929)
             }
             entity.isInLava -> {
-                entity.updateVelocity(0.02f, movementInput)
-                entity.move(MoverType.SELF, entity.velocity)
-                entity.velocity = entity.velocity.multiply(0.5)
+                entity.moveRelative(0.02f, movementInput)
+                entity.move(MoverType.SELF, entity.deltaMovement)
+                entity.velocity = entity.deltaMovement.multiply(0.5)
             }
             else -> {
-                val friction = if (entity.isOnGround) {
+                val friction = if (entity.onGround()) {
                     entity.world.getBlockState(BlockPos.containing(entity.x, entity.y - 1.0, entity.z)).block
                         .friction * baseFrictionCoefficient
                 } else {
@@ -81,9 +81,9 @@ object VanillaCopies {
                 }
                 val g = 0.16277137f / (friction * friction * friction)
 
-                entity.updateVelocity(if (entity.isOnGround) 0.1f * g else 0.02f, movementInput)
-                entity.move(MoverType.SELF, entity.velocity)
-                entity.velocity = entity.velocity.multiply(friction.toDouble())
+                entity.moveRelative(if (entity.onGround()) 0.1f * g else 0.02f, movementInput)
+                entity.move(MoverType.SELF, entity.deltaMovement)
+                entity.velocity = entity.deltaMovement.multiply(friction.toDouble())
             }
         }
         entity.updateLimbs(false)
@@ -100,8 +100,8 @@ object VanillaCopies {
         val h = sqrt(d * d + e * e)
         val i = (Mth.atan2(e, d) * 57.2957763671875).toFloat() - 90.0f
         val j = (-(Mth.atan2(g, h) * 57.2957763671875)).toFloat()
-        this.pitch = changeAngle(this.pitch, j, maxPitchChange)
-        this.yaw = changeAngle(this.yaw, i, maxYawChange)
+        this.pitch = changeAngle(this.xRot, j, maxPitchChange)
+        this.yaw = changeAngle(this.yRot, i, maxYawChange)
     }
 
     /**
@@ -129,11 +129,11 @@ object VanillaCopies {
         layer: RenderType,
         rotation: Quaternionf = Quaternionf()
     ) {
-        matrixStack.push()
+        matrixStack.pushPose()
         matrixStack.multiply(dispatcher.rotation)
         matrixStack.multiply(Axis.POSITIVE_Y.rotationDegrees(180.0f))
         matrixStack.multiply(rotation)
-        val entry = matrixStack.peek()
+        val entry = matrixStack.last()
         val matrix4f = entry.model
         val matrix3f = entry.normal
         val vertexConsumer = vertexConsumerProvider.getBuffer(layer)
@@ -141,7 +141,7 @@ object VanillaCopies {
         produceVertex(vertexConsumer, matrix4f, entry, i, 1.0f, 0, 1, 1)
         produceVertex(vertexConsumer, matrix4f, entry, i, 1.0f, 1, 1, 0)
         produceVertex(vertexConsumer, matrix4f, entry, i, 0.0f, 1, 0, 0)
-        matrixStack.pop()
+        matrixStack.popPose()
     }
 
     /**
@@ -157,7 +157,7 @@ object VanillaCopies {
         textureU: Int,
         textureV: Int,
     ) {
-        vertexConsumer.vertex(modelMatrix, x - 0.5f, y.toFloat() - 0.25f, 0.0f).color(255, 255, 255, 255)
+        vertexConsumer.addVertex(modelMatrix, x - 0.5f, y.toFloat() - 0.25f, 0.0f).color(255, 255, 255, 255)
             .texture(
                 textureU.toFloat(),
                 textureV.toFloat()
@@ -197,7 +197,7 @@ object VanillaCopies {
         while (amt > 0) {
             val i = ExperienceOrb.getExperienceValue(amt)
             amt -= i
-            world.spawnEntity(ExperienceOrb(world, pos.x, pos.y, pos.z, i))
+            world.addFreshEntity(ExperienceOrb(world, pos.x, pos.y, pos.z, i))
         }
     }
 
@@ -215,7 +215,7 @@ object VanillaCopies {
         scale: Float,
         rotation: Float
     ): Array<Vector3f> {
-        val vec3d = camera.pos
+        val vec3d = camera.position
         val f = (Mth.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.getX()).toFloat()
         val g = (Mth.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.getY()).toFloat()
         val h = (Mth.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.getZ()).toFloat()
@@ -251,7 +251,7 @@ object VanillaCopies {
         scale: Float,
         rotation: Float
     ): Array<Vector3f> {
-        val vec3d = camera.pos
+        val vec3d = camera.position
         val f = (Mth.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.getX()).toFloat()
         val g = (Mth.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.getY()).toFloat()
         val h = (Mth.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.getZ()).toFloat()
@@ -313,8 +313,8 @@ object VanillaCopies {
     fun renderBeam(actor: LivingEntity, target: Vec3, prevTarget: Vec3, tickDelta: Float, color: Vec3, matrixStack: PoseStack, vertexConsumerProvider: MultiBufferSource, layer: RenderType) {
             val j: Float = actor.world.time.toFloat() + tickDelta
             val k = j % 1.0f
-            val l: Float = actor.standingEyeHeight
-            matrixStack.push()
+            val l: Float = actor.eyeHeight
+            matrixStack.pushPose()
             matrixStack.translate(0.0, l.toDouble(), 0.0)
             val vec3d: Vec3 = MathUtils.lerpVec(tickDelta, prevTarget, target)
             val vec3d2: Vec3 = this.fromLerpedPosition(actor, l.toDouble(), tickDelta)
@@ -348,7 +348,7 @@ object VanillaCopies {
             val aq = -1.0f - k // Negated K to reverse direction of laser movement
             val ar = m * 2.5f + aq
             val vertexConsumer: VertexConsumer = vertexConsumerProvider.getBuffer(layer)
-            val entry: PoseStack.Pose = matrixStack.peek()
+            val entry: PoseStack.Pose = matrixStack.last()
             val matrix4f = entry.model
             val matrix3f = entry.normal
             method_23173(vertexConsumer, matrix4f, entry, af, m, ag, red, green, blue, 0.4999f, ar)
@@ -360,7 +360,7 @@ object VanillaCopies {
             method_23173(vertexConsumer, matrix4f, entry, al, 0.0f, am, red, green, blue, 0.0f, aq)
             method_23173(vertexConsumer, matrix4f, entry, al, m, am, red, green, blue, 0.0f, ar)
             var `as` = 0.0f
-            if (actor.age % 2 == 0) {
+            if (actor.tickCount % 2 == 0) {
                 `as` = 0.5f
             }
             method_23173(vertexConsumer, matrix4f, entry, x, m, y, red, green, blue, 0.5f, `as` + 0.5f)
@@ -379,7 +379,7 @@ object VanillaCopies {
             )
             method_23173(vertexConsumer, matrix4f, entry, ad, m, ae, red, green, blue, 1.0f, `as`)
             method_23173(vertexConsumer, matrix4f, entry, ab, m, ac, red, green, blue, 0.5f, `as`)
-            matrixStack.pop()
+            matrixStack.popPose()
     }
 
     /**
@@ -398,7 +398,7 @@ object VanillaCopies {
         l: Float,
         m: Float
     ) {
-        vertexConsumer.vertex(matrix4f, f, g, h)
+        vertexConsumer.addVertex(matrix4f, f, g, h)
             .color(i, j, k, 255)
             .texture(l, m)
             .overlay(OverlayTexture.DEFAULT_UV)
@@ -421,11 +421,11 @@ object VanillaCopies {
      * [DoublePlantBlock.onBreakInCreative]
      */
     fun onBreakInCreative(world: Level, pos: BlockPos, state: BlockState, player: Player?) {
-        val doubleBlockHalf = state.get(DoublePlantBlock.HALF) as DoubleBlockHalf
+        val doubleBlockHalf = state.getValue(DoublePlantBlock.HALF) as DoubleBlockHalf
         if (doubleBlockHalf == DoubleBlockHalf.UPPER) {
             val blockPos = pos.below()
             val blockState = world.getBlockState(blockPos)
-            if (blockState.block === state.block && blockState.get(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER) {
+            if (blockState.block === state.block && blockState.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER) {
                 world.setBlockState(blockPos, Blocks.AIR.defaultState, 35)
                 world.levelEvent(player, 2001, blockPos, Block.getId(blockState))
             }

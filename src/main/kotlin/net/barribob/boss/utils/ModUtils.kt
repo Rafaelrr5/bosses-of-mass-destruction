@@ -40,7 +40,7 @@ object ModUtils {
      * Look at [ClientPacketListener.onParticle]
      */
     fun ServerLevel.spawnParticle(particleType: ParticleOptions, pos: Vec3, velOrOffset: Vec3, count: Int = 0, speed: Double = 0.0) =
-        this.spawnParticles(
+        this.sendParticles(
             particleType,
             pos.x,
             pos.y,
@@ -64,7 +64,7 @@ object ModUtils {
         range: Double = if (volume > 1.0f) (16.0f * volume).toDouble() else 16.0,
         playerEntity: Player? = null,
     ) {
-        val registryEntry : Holder<SoundEvent> = Holder.of(SoundEvent.of(soundEvent.id))
+        val registryEntry : Holder<SoundEvent> = Holder.of(SoundEvent.of(soundEvent.location))
         return this.server.playerList.broadcast(
             playerEntity,
             pos.x,
@@ -79,13 +79,13 @@ object ModUtils {
     fun RandomSource.randomPitch() = (this.nextFloat() - this.nextFloat()) * 0.2f + 1.0f
 
     fun Level.findGroundBelow(pos: BlockPos, isOpenBlock: (BlockPos) -> Boolean = { true }): BlockPos {
-        for (i in pos.y downTo this.bottomY + 1) {
+        for (i in pos.y downTo this.minY + 1) {
             val tempPos = BlockPos(pos.x, i, pos.z)
-            if (this.getBlockState(tempPos).isFaceSturdy(this, tempPos, Direction.UP, SupportType.FULL) && isOpenBlock(tempPos.up())) {
+            if (this.getBlockState(tempPos).isFaceSturdy(this, tempPos, Direction.UP, SupportType.FULL) && isOpenBlock(tempPos.above())) {
                 return tempPos
             }
         }
-        return BlockPos(pos.x, this.bottomY, pos.z)
+        return BlockPos(pos.x, this.minY, pos.z)
     }
 
     fun preventDespawnExceptPeaceful(entity: Mob, world: Level) {
@@ -100,7 +100,7 @@ object ModUtils {
      * From Maelstrom Mod ModUtils.java
      */
     fun Level.findEntitiesInLine(start: Vec3, end: Vec3, toExclude: Entity?): List<Entity> =
-        this.getEntities(toExclude, AABB(start, end)) { it.boundingBox.raycast(start, end).isPresent }
+        this.getEntities(toExclude, AABB(start, end)) { it.boundingBox.clip(start, end).isPresent }
 
     val ServerPlayer.serverWorld: ServerLevel
         get() = this.serverWorld
@@ -138,6 +138,6 @@ object ModUtils {
     }
  
     fun LevelReader.getConfiguredFeature(key: ResourceKey<ConfiguredFeature<*, *>>) : ConfiguredFeature<*, *> {
-        return this.registryManager.get(Registries.CONFIGURED_FEATURE).getEntry(key).get().value()
+        return this.registryAccess().get(Registries.CONFIGURED_FEATURE).getEntry(key).get().value()
     }
 }

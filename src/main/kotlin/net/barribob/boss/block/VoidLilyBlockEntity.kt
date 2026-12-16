@@ -28,7 +28,7 @@ class VoidLilyBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, state: Bloc
         if (nbt.contains("dirX")) {
             structureDirection = Vec3(nbt.getDouble("dirX"), nbt.getDouble("dirY"), nbt.getDouble("dirZ"))
         }
-        super.readNbt(nbt, registryLookup)
+        super.loadAdditional(nbt, registryLookup)
     }
 
     override fun writeNbt(nbt: CompoundTag, registryLookup: HolderLookup.Provider?) {
@@ -38,7 +38,7 @@ class VoidLilyBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, state: Bloc
             nbt.putDouble("dirY", dir.y)
             nbt.putDouble("dirZ", dir.z)
         }
-        super.writeNbt(nbt, registryLookup)
+        super.saveAdditional(nbt, registryLookup)
     }
 
     companion object {
@@ -60,9 +60,9 @@ class VoidLilyBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, state: Bloc
             pos: BlockPos,
             entity: VoidLilyBlockEntity
         ) {
-            val blockPos = world.locateStructure(Mod.structures.voidLilyStructureKey, pos, 50, false)
+            val blockPos = world.findNearestMapStructure(Mod.structures.voidLilyStructureKey, pos, 50, false)
             if (blockPos != null) {
-                entity.structureDirection = BlockPos(blockPos.x, world.bottomY, blockPos.z).subtract(pos).asVec3d().normalize()
+                entity.structureDirection = BlockPos(blockPos.x, world.minY, blockPos.z).subtract(pos).asVec3d().normalize()
             } else {
                 entity.structureDirection = VecUtils.yAxis
             }

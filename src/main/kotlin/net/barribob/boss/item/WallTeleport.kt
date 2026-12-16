@@ -39,15 +39,15 @@ class WallTeleport(private val world: ServerLevel, private val entity: Entity) {
     }
 
     private fun getTeleportEnd(context: Context, startPos: BlockPos): BlockPos? {
-        val endPos = startPos.add(BlockPos.containing(context.direction.multiply(endRange)))
+        val endPos = startPos.offset(BlockPos.containing(context.direction.multiply(endRange)))
         val blocksToCheck = MathUtils.getBlocksInLine(startPos, endPos)
         for (pos in blocksToCheck) {
             val blockState = world.getBlockState(pos)
-            if (blockState.isAir && world.getBlockState(pos.up()).isAir) {
+            if (blockState.isAir && world.getBlockState(pos.above()).isAir) {
                 return pos
             }
 
-            if (blockState.block.hardness < 0) {
+            if (blockState.block.defaultDestroyTime() < 0) {
                 return null
             }
         }
@@ -57,7 +57,7 @@ class WallTeleport(private val world: ServerLevel, private val entity: Entity) {
 
     private fun teleportTo(teleportPos: BlockPos) {
         val pos = teleportPos.asVec3d().add(Vec3(0.5, 0.0, 0.5))
-        entity.requestTeleport(pos.x, pos.y, pos.z)
+        entity.teleportTo(pos.x, pos.y, pos.z)
     }
 
     private data class Context(val direction: Vec3, val position: Vec3)

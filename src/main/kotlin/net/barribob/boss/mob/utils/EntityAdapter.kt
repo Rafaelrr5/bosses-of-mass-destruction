@@ -6,11 +6,11 @@ import net.minecraft.world.entity.Mob
 import net.minecraft.world.phys.Vec3
 
 class EntityAdapter(val entity: LivingEntity): IEntity {
-    override fun getVel(): Vec3 = entity.velocity
+    override fun getVel(): Vec3 = entity.deltaMovement
     override fun getPos(): Vec3 = entity.pos
     override fun getEyePos() = entity.eyePos()
     override fun getRotationVector(): Vec3 = entity.rotationVector
-    override fun getAge(): Int = entity.age
+    override fun getAge(): Int = entity.tickCount
     override fun isAlive(): Boolean = entity.isAlive
     override fun target(): IEntity? {
         if(entity is Mob) {

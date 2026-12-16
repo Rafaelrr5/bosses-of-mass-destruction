@@ -28,7 +28,7 @@ class ObsidilithMoveLogic(private val actions: Map<Byte, IActionWithCooldown>, v
             ObsidilithUtils.pillarDefenseStatus
         } else {
             val random = WeightedRandom<Byte>()
-            val distanceToTarget = target.squaredDistanceTo(entity)
+            val distanceToTarget = target.distanceToSqr(entity)
             val burstWeight = if (distanceToTarget < 36) 1.0 else 0.0
             val anvilWeight = if (distanceToTarget < 36 || moveHistory.getAll()
                     .contains(ObsidilithUtils.anvilAttackStatus)

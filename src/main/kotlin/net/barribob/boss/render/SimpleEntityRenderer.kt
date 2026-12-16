@@ -23,11 +23,11 @@ class SimpleEntityRenderer<T : Entity>(
         light: Int,
     ) {
         renderer.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
+        super.submit(entity, yaw, tickDelta, matrices, vertexConsumers, light)
     }
 
     override fun getTexture(entity: T): Identifier = textureProvider.getTexture(entity)
 
     override fun getBlockLight(entity: T, blockPos: BlockPos): Int =
-        brightness?.getBlockLight(entity, blockPos) ?: super.getBlockLight(entity, blockPos)
+        brightness?.getBlockLight(entity, blockPos) ?: super.getBlockLightLevel(entity, blockPos)
 }

@@ -18,7 +18,7 @@ class GauntletStructureRepair : StructureRepair {
     override fun repairStructure(world: ServerLevel, structureStart: StructureStart) {
         val pos = runeCenter(structureStart)
 
-        world.spawnParticle(Particles.GAUNTLET_REVIVE_SPARKLES, pos.up(5).asVec3d(), VecUtils.unit.multiply(3.0), 100)
+        world.spawnParticle(Particles.GAUNTLET_REVIVE_SPARKLES, pos.above(5).asVec3d(), VecUtils.unit.multiply(3.0), 100)
 
         spawnBlocks(world, pos)
     }
@@ -27,11 +27,11 @@ class GauntletStructureRepair : StructureRepair {
         for (x in -1..1) {
             for (z in -1..1) {
                 for (y in 0..4) {
-                    world.setBlockState(pos.add(x, y, z), ModBlocks.sealedBlackstone.defaultState)
+                    world.setBlockState(pos.offset(x, y, z), ModBlocks.sealedBlackstone.defaultState)
                 }
             }
         }
-        val up = pos.up()
+        val up = pos.above()
         val seal = ModBlocks.gauntletBlackstone.defaultState
         world.setBlockState(up, seal)
         world.setBlockState(up.east(), seal)
@@ -46,8 +46,8 @@ class GauntletStructureRepair : StructureRepair {
 
     override fun shouldRepairStructure(world: ServerLevel, structureStart: StructureStart): Boolean {
         val pos = runeCenter(structureStart)
-        val hasSealAlready = world.getBlockState(pos.up()).block == ModBlocks.gauntletBlackstone
-        val noBoss = world.getEntities(Entities.GAUNTLET) { it.squaredDistanceTo(pos.asVec3d()) < 100 * 100 }.none()
+        val hasSealAlready = world.getBlockState(pos.above()).block == ModBlocks.gauntletBlackstone
+        val noBoss = world.getEntities(Entities.GAUNTLET) { it.distanceToSqr(pos.asVec3d()) < 100 * 100 }.none()
         return !hasSealAlready && noBoss
     }
 }

@@ -54,7 +54,7 @@ class CometProjectile : BaseThrownItemEntity, GeoEntity {
 
     override fun damage(source: DamageSource?, amount: Float): Boolean {
         onImpact()
-        return super.damage(source, amount)
+        return super.hurtClient(source, amount)
     }
 
     override fun canCollideWith(other: Entity?): Boolean {
@@ -67,5 +67,5 @@ class CometProjectile : BaseThrownItemEntity, GeoEntity {
     private val animationFactory = GeckoLibUtil.createInstanceCache(this)
     override fun getAnimatableInstanceCache(): AnimatableInstanceCache = animationFactory
 
-    override fun getPitch() = age * 5f
+    override fun getPitch() = tickCount * 5f
 }

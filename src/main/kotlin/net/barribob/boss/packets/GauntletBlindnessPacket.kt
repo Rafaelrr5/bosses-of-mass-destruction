@@ -16,7 +16,7 @@ data class GauntletBlindnessPacket(var id: Int, val players: List<Int>) : Custom
             buf.writeVarIntArray(packet.players.toIntArray())
         }
         private fun decode(buf: RegistryFriendlyByteBuf): GauntletBlindnessPacket {
-            return GauntletBlindnessPacket(buf.readAccounted(), buf.readIntArray().map { i -> i })
+            return GauntletBlindnessPacket(buf.readAccounted(), buf.readVarIntArray().map { i -> i })
         }
     }
     

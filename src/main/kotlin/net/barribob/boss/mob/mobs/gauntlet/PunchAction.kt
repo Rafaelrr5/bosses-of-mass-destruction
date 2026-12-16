@@ -36,9 +36,9 @@ class PunchAction(
         val unclenchTime = 56
 
         val breakBoundCenter = BlockPos.containing(entity.pos.add(entity.lookAngle))
-        val breakBounds = AABB.encapsulatingFullBlocks(breakBoundCenter.subtract(BlockPos(1, 1, 1)), breakBoundCenter.add(1, 2, 1))
+        val breakBounds = AABB.encapsulatingFullBlocks(breakBoundCenter.subtract(BlockPos(1, 1, 1)), breakBoundCenter.offset(1, 2, 1))
         entity.destroyBlocks(breakBounds)
-        entity.addVelocity(0.0, 0.7, 0.0)
+        entity.push(0.0, 0.7, 0.0)
         eventScheduler.addEvent(TimedEvent({
             serverWorld.playSound(
                 entity.pos,
@@ -79,7 +79,7 @@ class PunchAction(
     private fun whilePunchActive() {
         testBlockPhysicalImpact()
         testEntityImpact()
-        val speed = entity.velocity.length()
+        val speed = entity.deltaMovement.length()
         previousSpeed = speed
     }
 
@@ -101,16 +101,16 @@ class PunchAction(
         val collidedEntities =
             entity.world.getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
         for (target in collidedEntities) {
-            entity.tryAttack(target)
-            target.addVelocity(entity.velocity.multiply(0.5))
+            entity.doHurtTarget(target)
+            target.addVelocity(entity.deltaMovement.multiply(0.5))
         }
     }
 
     companion object {
         fun Entity.accelerateTowardsTarget(target: Vec3, velocity: Double) {
             val dir: Vec3 = MathUtils.unNormedDirection(this.eyePos(), target).normalize()
-            val velocityCorrection: Vec3 = this.velocity.planeProject(dir)
-            this.addVelocity(dir.subtract(velocityCorrection).multiply(velocity))
+            val velocityCorrection: Vec3 = this.deltaMovement.planeProject(dir)
+            this.push(dir.subtract(velocityCorrection).multiply(velocity))
         }
     }
 }

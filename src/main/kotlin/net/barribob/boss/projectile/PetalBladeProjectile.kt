@@ -21,7 +21,7 @@ class PetalBladeProjectile : BaseThrownItemEntity {
 
     override fun defineSynchedData(builder: SynchedEntityData.Builder) {
         super.defineSynchedData(builder)
-        builder.add(renderRotation, 0f)
+        builder.define(renderRotation, 0f)
     }
 
     constructor(livingEntity: LivingEntity, world: Level, entityHit: (LivingEntity) -> Unit, exemptEntities: List<EntityType<*>>, rotation: Float) : super(
@@ -37,7 +37,7 @@ class PetalBladeProjectile : BaseThrownItemEntity {
         val entity = entityHitResult.entity
         val owner = owner
         if (owner != null && owner is LivingEntity) {
-            entity.damage(
+            entity.hurtClient(
                 entity.world.damageSources.thrown(this, owner),
                 owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
             )

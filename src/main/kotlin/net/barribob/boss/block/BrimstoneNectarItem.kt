@@ -29,7 +29,7 @@ class BrimstoneNectarItem(settings: Settings, private val structureRepairs: List
         tooltip: MutableList<Component>,
         type: TooltipFlag?
     ) {
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.brimstone_nectar.tooltip").formatted(ChatFormatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.brimstone_nectar.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 
     override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {

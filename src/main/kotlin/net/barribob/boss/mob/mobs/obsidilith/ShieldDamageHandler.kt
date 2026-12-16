@@ -15,7 +15,7 @@ class ShieldDamageHandler(val isShielded: () -> Boolean) : IDamageHandler {
     override fun shouldDamage(actor: LivingEntity, damageSource: DamageSource, amount: Float): Boolean {
         if(isShielded() && !damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (!damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
-                val entity: Entity? = damageSource.source
+                val entity: Entity? = damageSource.directEntity
                 if (entity is LivingEntity) {
                     entity.knockback(0.5, actor.x - entity.getX(), actor.z - entity.getZ())
                 }

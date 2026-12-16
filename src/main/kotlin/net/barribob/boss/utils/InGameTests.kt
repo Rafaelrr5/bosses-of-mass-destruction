@@ -43,9 +43,9 @@ import kotlin.random.Random
 
 class InGameTests() {
     fun provideGear(source: CommandSourceStack) {
-        val entity = source.playerOrThrow
+        val entity = source.playerOrException
         val armor = listOf(ItemStack(Items.NETHERITE_HELMET), ItemStack(Items.NETHERITE_CHESTPLATE), ItemStack(Items.NETHERITE_LEGGINGS), ItemStack(Items.NETHERITE_BOOTS))
-        val registry = source.world.registryManager.get(Registries.ENCHANTMENT)
+        val registry = source.level.registryManager.get(Registries.ENCHANTMENT)
         armor.forEach {
             it.enchant(registry.entryOf(Enchantments.PROTECTION), 3)
             it.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
@@ -70,16 +70,16 @@ class InGameTests() {
     }
 
     fun throwProjectile(source: CommandSourceStack) {
-        val entity = source.entityOrThrow
+        val entity = source.entityOrException
         if (entity is LivingEntity) {
             val projectile = SporeBallProjectile(entity, entity.world, ExemptEntities(listOf()))
-            projectile.setVelocity(entity, entity.pitch, entity.yaw, 0f, 1.5f, 1.0f)
+            projectile.setVelocity(entity, entity.xRot, entity.yRot, 0f, 1.5f, 1.0f)
             entity.world.spawnEntity(projectile)
         }
     }
 
     fun spawnEntity(source: CommandSourceStack) {
-        val entity = source.entityOrThrow
+        val entity = source.entityOrException
         val serverWorld = entity.world as ServerLevel
         val compoundTag = CompoundTag()
         compoundTag.putString("id", BuiltInRegistries.ENTITY_TYPE.getId(EntityType.PHANTOM).toString())
@@ -98,12 +98,12 @@ class InGameTests() {
     }
 
     fun placePillars(source: CommandSourceStack) {
-        val entity = source.playerOrThrow
+        val entity = source.playerOrException
         PillarAction(entity).perform()
     }
 
     fun obsidilithDeath(source: CommandSourceStack){
-        val entity = source.playerOrThrow
+        val entity = source.playerOrException
         ObsidilithUtils.onDeath(entity, 100)
     }
 
@@ -120,7 +120,7 @@ class InGameTests() {
 
 
     fun testClient(source: CommandSourceStack) {
-        PlayerLookup.closeTo(source.world, source.position, 100.0).forEach {
+        PlayerLookup.closeTo(source.level, source.position, 100.0).forEach {
             ServerPlayNetworking.send(it, TestPacket())
         }
     }
@@ -137,33 +137,33 @@ class InGameTests() {
     }
 
     fun killZombies(source: CommandSourceStack) {
-        val zombie = EntityType.ZOMBIE.create(source.world) ?: return
+        val zombie = EntityType.ZOMBIE.create(source.level) ?: return
         val pos = source.playerOrException.pos.add(VecUtils.yAxis.multiply(-5.0))
         zombie.setPos(pos)
-        source.world.spawnEntity(zombie)
-        ModComponents.getWorldEventScheduler(source.world).addEvent(TimedEvent({
-            zombie.damage(source.world.damageSources.playerAttack(source.playerOrException), 30f)
+        source.level.spawnEntity(zombie)
+        ModComponents.getWorldEventScheduler(source.level).addEvent(TimedEvent({
+            zombie.damage(source.level.damageSources.playerAttack(source.playerOrException), 30f)
         }, 2))
     }
 
     fun lichSpawn(source: CommandSourceStack){
-        SoulStarItem.spawnLich(BlockPos.containing(source.position), source.world)
+        SoulStarItem.spawnLich(BlockPos.containing(source.position), source.level)
     }
 
     fun levitationPerformance(source: CommandSourceStack){
 //        LevitationBlockEntity.tickFlight(source.playerOrException)
-        MonolithBlock.getExplosionPower(source.world, BlockPos.containing(source.position), 2.0f)
+        MonolithBlock.getExplosionPower(source.level, BlockPos.containing(source.position), 2.0f)
     }
 
     fun wallTeleport(source: CommandSourceStack) {
-        WallTeleport(source.world, source.playerOrException).tryTeleport(source.playerOrException.lookAngle, source.playerOrException.eyePos)
+        WallTeleport(source.level, source.playerOrException).tryTeleport(source.playerOrException.lookAngle, source.playerOrException.eyePosition)
     }
 
     fun attackRepeatedly(source: CommandSourceStack) {
-        val target = source.world.getEntities(Entities.GAUNTLET) { true }.firstOrNull()
+        val target = source.level.getEntities(Entities.GAUNTLET) { true }.firstOrNull()
         for(i in 0..240 step 80) {
-            ModComponents.getWorldEventScheduler(source.world).addEvent(TimedEvent({
-               target?.damage(source.world.damageSources.playerAttack(source.playerOrException), 9.0f)
+            ModComponents.getWorldEventScheduler(source.level).addEvent(TimedEvent({
+               target?.damage(source.level.damageSources.playerAttack(source.playerOrException), 9.0f)
             }, i))
         }
     }

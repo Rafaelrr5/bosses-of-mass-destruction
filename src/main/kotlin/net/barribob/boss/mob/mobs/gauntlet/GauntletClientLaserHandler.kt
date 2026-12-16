@@ -115,8 +115,8 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
                 for (i in 0..1) {
                     val circularOffset =
                         lookVec.cross(VecUtils.yAxis).rotateVector(lookVec, RandomUtils.range(0, 359).toDouble())
-                    val velocity = circularOffset.normalize().negate().multiply(0.07).add(entity.velocity.multiply(1.2))
-                    val position = entity.eyePos().add(circularOffset).add(lookVec.multiply(0.5))
+                    val velocity = circularOffset.normalize().reverse().multiply(0.07).add(entity.deltaMovement.multiply(1.2))
+                    val position = entity.eyePos().add(circularOffset).add(lookVec.scale(0.5))
                     laserChargeParticles.build(position, velocity)
                 }
             }, 0, 85))

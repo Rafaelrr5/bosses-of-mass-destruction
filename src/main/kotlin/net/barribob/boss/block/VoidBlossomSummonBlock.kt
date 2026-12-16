@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.world.level.Level
 import java.lang.UnsupportedOperationException
 
-class VoidBlossomSummonBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<VoidBlossomSummonBlockEntity>)?, settings: Settings?) : BaseEntityBlock(settings) {
+class VoidBlossomSummonBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<VoidBlossomSummonBlockEntity>)?, settings: properties()?) : BaseEntityBlock(settings) {
     override fun getCodec(): MapCodec<out BaseEntityBlock> {
         throw UnsupportedOperationException()
     }
@@ -22,6 +22,6 @@ class VoidBlossomSummonBlock(private val factory: (FabricBlockEntityTypeBuilder.
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {
-        return validateTicker(type, ModBlocks.voidBlossomSummonBlockEntityType, VoidBlossomSummonBlockEntity::tick)
+        return createTickerHelper(type, ModBlocks.voidBlossomSummonBlockEntityType, VoidBlossomSummonBlockEntity::tick)
     }
 }

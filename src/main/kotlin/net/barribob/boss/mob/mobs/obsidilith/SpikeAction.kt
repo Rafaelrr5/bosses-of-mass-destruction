@@ -31,7 +31,7 @@ class SpikeAction(val entity: Mob) : IActionWithCooldown {
         val riftTime = 20
         val riftBurst = RiftBurst(
             entity,
-            target.serverWorld,
+            target.level(),
             Particles.OBSIDILITH_SPIKE_INDICATOR,
             Particles.OBSIDILITH_SPIKE,
             riftTime,
@@ -39,7 +39,7 @@ class SpikeAction(val entity: Mob) : IActionWithCooldown {
             ::damageEntity
         )
 
-        target.serverWorld.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 1.2f, 64.0)
+        target.level().playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 1.2f, 64.0)
 
         for (i in 0 until 3) {
             val timeBetweenRifts = 30
@@ -47,10 +47,10 @@ class SpikeAction(val entity: Mob) : IActionWithCooldown {
             eventScheduler.addEvent(TimedEvent({
                 val placement =
                     ObsidilithUtils.approximatePlayerNextPosition(ModComponents.getPlayerPositions(target), target.pos)
-                target.serverWorld.playSound(placement, Mod.sounds.spikeIndicator, SoundSource.HOSTILE, 1.0f, range = 32.0)
+                target.level().playSound(placement, Mod.sounds.spikeIndicator, SoundSource.HOSTILE, 1.0f, range = 32.0)
 
                 eventScheduler.addEvent(TimedEvent({
-                    target.serverWorld.playSound(
+                    target.level().playSound(
                         placement,
                         Mod.sounds.spike,
                         SoundSource.HOSTILE,
@@ -68,7 +68,7 @@ class SpikeAction(val entity: Mob) : IActionWithCooldown {
 
     private fun damageEntity(entity: LivingEntity) {
         val damage = this.entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-        entity.damage(entity.world.damageSources.shieldPiercing(entity.world, this.entity), damage)
+        entity.hurtClient(entity.world.damageSources.shieldPiercing(entity.world, this.entity), damage)
         entity.addEffect(MobEffectInstance(MobEffects.SLOWNESS, 120, 2))
     }
 }

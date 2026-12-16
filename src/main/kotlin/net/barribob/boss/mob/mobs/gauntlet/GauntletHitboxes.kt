@@ -66,8 +66,8 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
         val rootPitch = hitboxes.getPart(rootBoxPitch)
         val rootYaw = hitboxes.getPart(rootBoxYaw)
 
-        rootYaw.setRotation(0.0, -entity.yaw.toDouble(), 0.0, true)
-        rootPitch.setRotation(entity.pitch.toDouble(), 0.0, 0.0, true)
+        rootYaw.setRotation(0.0, -entity.yRot.toDouble(), 0.0, true)
+        rootPitch.setRotation(entity.xRot.toDouble(), 0.0, 0.0, true)
 
         rootYaw.setX(entity.x)
         rootYaw.setY(entity.y)
@@ -76,19 +76,19 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
         val fistYaw = clampedHitboxes.getPart(rootFistBoxYaw)
         val fist = clampedHitboxes.getPart(rootFistBox)
 
-        fistYaw.setRotation(0.0, -entity.yaw.toDouble(), 0.0, true)
-        fist.setRotation(entity.pitch.toDouble(), 0.0, 0.0, true)
+        fistYaw.setRotation(0.0, -entity.yRot.toDouble(), 0.0, true)
+        fist.setRotation(entity.xRot.toDouble(), 0.0, 0.0, true)
 
         fistYaw.setX(entity.x)
         fistYaw.setY(entity.y)
         fistYaw.setZ(entity.z)
 
         val overrideBox = hitboxes.overrideBox
-        if (overrideBox != null) overrideBox.box = collisionHitbox.offset(entity.pos).offset(-1.0, 0.0, -1.0)
+        if (overrideBox != null) overrideBox.box = collisionHitbox.move(entity.pos).offset(-1.0, 0.0, -1.0)
 
         val overrideClampedHitbox = clampedHitboxes.overrideBox
         if (overrideClampedHitbox != null) overrideClampedHitbox.box =
-            clampedCollisionHitbox.offset(entity.pos).offset(-1.0, 0.0, -1.0)
+            clampedCollisionHitbox.move(entity.pos).offset(-1.0, 0.0, -1.0)
     }
 
     fun setNextDamagedPart(part: String?) {
@@ -116,7 +116,7 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
         }
 
         if (!damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
-            val entity: Entity? = damageSource.source
+            val entity: Entity? = damageSource.directEntity
             if (entity is LivingEntity) {
                 entity.knockback(0.5, actor.x - entity.getX(), actor.z - entity.getZ())
             }

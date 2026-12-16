@@ -43,7 +43,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
     private var targetZ = 0.0
 
     constructor(world: Level?, x: Double, y: Double, z: Double) : this(Entities.SOUL_STAR, world) {
-        updatePosition(x, y, z)
+        absSnapTo(x, y, z)
     }
 
     fun setItem(stack: ItemStack) {
@@ -62,7 +62,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
     }
 
     override fun defineSynchedData(builder: SynchedEntityData.Builder) {
-        builder.add(ITEM, ItemStack.EMPTY)
+        builder.define(ITEM, ItemStack.EMPTY)
     }
 
     @Environment(EnvType.CLIENT)
@@ -91,37 +91,37 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
 
     @Environment(EnvType.CLIENT)
     override fun lerpMotion(x: Double, y: Double, z: Double) {
-        this.setVelocity(x, y, z)
-        if (prevPitch == 0.0f && prevYaw == 0.0f) {
+        this.setDeltaMovement(x, y, z)
+        if (xRotO == 0.0f && yRotO == 0.0f) {
             val f = sqrt(x * x + z * z)
             yaw = (Mth.atan2(x, z) * 57.2957763671875).toFloat()
             pitch = (Mth.atan2(y, f) * 57.2957763671875).toFloat()
-            prevYaw = yaw
-            prevPitch = pitch
+            prevYaw = yRot
+            prevPitch = xRot
         }
     }
 
     override fun tick() {
-        if(world.isClientSide && age == 1) {
+        if(world.isClientSide && tickCount == 1) {
             val rotationOffset = random.nextDouble() * 360
             ModComponents.getWorldEventScheduler(world)
                 .addEvent(Event({ true }, { spawnTrailParticles(rotationOffset) }, { isRemoved }))
         }
 
         super.tick()
-        var vec3d = velocity
+        var vec3d = deltaMovement
         val d = this.x + vec3d.x
         val e = this.y + vec3d.y
         val f = this.z + vec3d.z
         val g = vec3d.horizontalDistance()
         pitch = updateRotation(
-            prevPitch, (Mth.atan2(
+            xRotO, (Mth.atan2(
                 vec3d.y,
                 g
             ) * 57.2957763671875).toFloat()
         )
         yaw = updateRotation(
-            prevYaw,
+            yRotO,
             (Mth.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
         )
         if (!world.isClientSide) {
@@ -137,7 +137,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
 
                 playSound(Mod.sounds.soulStar, 1.0f, 1.0f)
                 discard()
-                world.spawnEntity(ItemEntity(world, this.x, this.y, this.z, this.stack))
+                world.spawnEntity(ItemEntity(world, this.x, this.y, this.z, this.item))
             }
             val n = if (this.y < targetY) 1 else -1
             vec3d = Vec3(
@@ -147,7 +147,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
             )
             velocity = vec3d
 
-            updatePosition(d, e, f)
+            absSnapTo(d, e, f)
         } else {
             setPos(d, e, f)
         }
@@ -163,11 +163,11 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
         .brightness(Particles.FULL_BRIGHT)
 
     private fun spawnTrailParticles(rotationOffset: Double) {
-        val look = velocity
+        val look = deltaMovement
         val cross = look.cross(VecUtils.yAxis).normalize()
-        val rotatedOffset = cross.rotateVector(look, rotationOffset + age * 30.0).multiply(0.25)
+        val rotatedOffset = cross.rotateVector(look, rotationOffset + tickCount * 30.0).multiply(0.25)
         val particlePos = pos.add(rotatedOffset)
-        particleBuilder.build(particlePos, velocity.multiply(0.1))
+        particleBuilder.build(particlePos, deltaMovement.multiply(0.1))
     }
 
     private fun spawnParticles(d: Double, vec3d: Vec3, e: Double, f: Double) {
@@ -187,12 +187,12 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
     }
 
     override fun addAdditionalSaveData(nbt: CompoundTag) {
-        nbt.put("Item", stack.encode(registryManager))
+        nbt.put("Item", item.encode(registryAccess()))
     }
 
     override fun readAdditionalSaveData(nbt: CompoundTag) {
         if (nbt.contains("Item", Tag.COMPOUND_TYPE.toInt())) {
-            setItem(ItemStack.fromNbt(registryManager, nbt.getCompound("Item")).orElse(ItemStack(Mod.items.soulStar)))
+            setItem(ItemStack.fromNbt(registryAccess(), nbt.getCompound("Item")).orElse(ItemStack(Mod.items.soulStar)))
         }
         else {
             setItem(ItemStack(Mod.items.soulStar))

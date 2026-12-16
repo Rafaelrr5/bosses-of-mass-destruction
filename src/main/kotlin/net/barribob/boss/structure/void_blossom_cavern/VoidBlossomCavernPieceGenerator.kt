@@ -34,7 +34,7 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
         pos: BlockPos,
         structurePiece: IStructurePiece
     ): Boolean {
-        val minY = chunkGenerator.minimumY
+        val minY = chunkGenerator.minY
         val caveDecorators = listOf(
             SpikeCaveDecorator(minY, random),
             MossFloorCaveDecorator(minY, random),
@@ -43,7 +43,7 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
             BossBlockDecorator(minY)
         )
 
-        generateCave(world, pos.up(17), structurePiece, random, boundingBox, caveDecorators, chunkGenerator.minY)
+        generateCave(world, pos.above(17), structurePiece, random, boundingBox, caveDecorators, chunkGenerator.minY)
 
         for (decorator in caveDecorators) {
             decorator.generate(world, chunkGenerator, random, boundingBox, pos, structurePiece)
@@ -82,7 +82,7 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
         var r = 0
         while (r < distributionPoints) {
             randomPos =
-                pos.add(outerWallDistance[random], outerWallDistance[random], outerWallDistance[random])
+                pos.offset(outerWallDistance[random], outerWallDistance[random], outerWallDistance[random])
             randoms.add(
                 Pair.of(
                     randomPos,
@@ -94,7 +94,7 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
 
         val predicate = Feature.isReplaceable(BlockTags.FEATURES_CANNOT_REPLACE)
         val positions: Iterator<BlockPos> =
-            BlockPos.iterate(pos.add(minXZ, minY, minXZ), pos.add(maxXZ, maxY, maxXZ)).iterator()
+            BlockPos.iterate(pos.offset(minXZ, minY, minXZ), pos.offset(maxXZ, maxY, maxXZ)).iterator()
         while (true) {
             var noisedDistance: Double
             var samplePos: BlockPos

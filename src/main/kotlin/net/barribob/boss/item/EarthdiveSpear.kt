@@ -32,11 +32,11 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
         fun createAttributeModifiers(): ItemAttributeModifiers {
             return ItemAttributeModifiers.builder().add(
                 Attributes.GENERIC_ATTACK_DAMAGE,
-                AttributeModifier(BASE_ATTACK_DAMAGE_MODIFIER_ID, 8.0, AttributeModifier.Operation.ADD_VALUE), 
+                AttributeModifier(BASE_ATTACK_DAMAGE_ID, 8.0, AttributeModifier.Operation.ADD_VALUE), 
                 EquipmentSlotGroup.MAINHAND
             ).add(
                 Attributes.GENERIC_ATTACK_SPEED,
-                AttributeModifier(BASE_ATTACK_SPEED_MODIFIER_ID, -2.9000000953674316, AttributeModifier.Operation.ADD_VALUE), 
+                AttributeModifier(BASE_ATTACK_SPEED_ID, -2.9000000953674316, AttributeModifier.Operation.ADD_VALUE), 
                 EquipmentSlotGroup.MAINHAND
             ).build()
         }
@@ -48,15 +48,15 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
         tooltip: MutableList<Component>,
         type: TooltipFlag?
     ) {
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.earthdive_spear.tooltip").formatted(ChatFormatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.earthdive_spear.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 
     override fun releaseUsing(stack: ItemStack, world: Level, user: LivingEntity, remainingUseTicks: Int) {
         if (user is Player) {
             if (isCharged(stack, remainingUseTicks)) {
                 if (!world.isClientSide && world is ServerLevel) {
-                    if (WallTeleport(world, user).tryTeleport(user.lookAngle, user.eyePos) ||
-                        WallTeleport(world, user).tryTeleport(user.lookAngle, user.eyePos.add(0.0, -1.0, 0.0))
+                    if (WallTeleport(world, user).tryTeleport(user.lookAngle, user.eyePosition) ||
+                        WallTeleport(world, user).tryTeleport(user.lookAngle, user.eyePosition.add(0.0, -1.0, 0.0))
                     ) {
                         stack.damage(1, user, EquipmentSlot.MAINHAND)
                         user.awardStat(Stats.USED.get(this))
@@ -86,7 +86,7 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
         pos: BlockPos?,
         miner: LivingEntity
     ): Boolean {
-        if (state.getHardness(world, pos).toDouble() != 0.0) {
+        if (state.getDestroySpeed(world, pos).toDouble() != 0.0) {
             stack.damage(2, miner, EquipmentSlot.MAINHAND)
         }
         return true
@@ -94,7 +94,7 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
 
     override fun use(world: Level?, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
         val itemStack = user.getItemInHand(hand)
-        return if (itemStack.damage >= itemStack.maxDamage - 1) {
+        return if (itemStack.damageValue >= itemStack.maxDamage - 1) {
             InteractionResultHolder.fail(itemStack)
         } else {
             user.startUsingItem(hand)
@@ -108,16 +108,16 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
             if (isCharged(stack, remainingUseTicks)) {
                 val teleportAction: (BlockPos) -> Unit = { spawnTeleportParticles(world, user) }
                 val wallTeleport = WallTeleport(world, user)
-                if (!wallTeleport.tryTeleport(user.lookAngle, user.eyePos, teleportAction)) {
-                    wallTeleport.tryTeleport(user.lookAngle, user.eyePos.add(0.0, -1.0, 0.0), teleportAction)
+                if (!wallTeleport.tryTeleport(user.lookAngle, user.eyePosition, teleportAction)) {
+                    wallTeleport.tryTeleport(user.lookAngle, user.eyePosition.add(0.0, -1.0, 0.0), teleportAction)
                 }
             }
         }
     }
 
     private fun spawnTeleportParticles(world: ServerLevel, user: LivingEntity) {
-        val pos = user.eyePos.add(user.lookAngle.multiply(0.15)).add(RandomUtils.randVec())
-        val vel = user.eyePos.add(user.lookAngle.multiply(4.0)).subtract(pos)
+        val pos = user.eyePosition.add(user.lookAngle.multiply(0.15)).add(RandomUtils.randVec())
+        val vel = user.eyePosition.add(user.lookAngle.multiply(4.0)).subtract(pos)
         world.spawnParticle(Particles.EARTHDIVE_INDICATOR, pos, vel, speed = 0.07)
     }
 

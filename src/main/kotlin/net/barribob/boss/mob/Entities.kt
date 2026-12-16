@@ -199,7 +199,7 @@ object Entities {
             SimpleEntityRenderer(
                 context,
                 CompositeRenderer(
-                    BillboardRenderer(context.renderDispatcher, magicMissileRenderLayer) { 0.5f },
+                    BillboardRenderer(context.entityRenderDispatcher, magicMissileRenderLayer) { 0.5f },
                     ConditionalRenderer(
                         WeakHashPredicate<MagicMissileProjectile> { FrameLimiter(20f, pauseSecondTimer)::canDoFrame },
                         LerpedPosRenderer {
@@ -308,7 +308,7 @@ object Entities {
             SimpleEntityRenderer(
                 context,
                 CompositeRenderer(
-                    PetalBladeRenderer(context.renderDispatcher, petalBladeRenderLayer),
+                    PetalBladeRenderer(context.entityRenderDispatcher, petalBladeRenderLayer),
                     ConditionalRenderer(
                         WeakHashPredicate { FrameLimiter(30f, pauseSecondTimer)::canDoFrame },
                         PetalBladeParticleRenderer()

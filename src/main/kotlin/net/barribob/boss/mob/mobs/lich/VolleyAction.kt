@@ -55,7 +55,7 @@ class VolleyAction(
                     for (offset in getMissileLaunchOffsets(entity)) {
                         missileThrower(offset).throwProjectile(targetPos.add(offset.planeProject(VecUtils.yAxis)))
                     }
-                    target.serverWorld.playSound(
+                    target.level().playSound(
                         entity.pos,
                         Mod.sounds.missileShoot,
                         SoundSource.HOSTILE,
@@ -68,7 +68,7 @@ class VolleyAction(
         )
         eventScheduler.addEvent(
             TimedEvent({
-                target.serverWorld.playSound(
+                target.level().playSound(
                     entity.pos,
                     Mod.sounds.missilePrepare,
                     SoundSource.HOSTILE,

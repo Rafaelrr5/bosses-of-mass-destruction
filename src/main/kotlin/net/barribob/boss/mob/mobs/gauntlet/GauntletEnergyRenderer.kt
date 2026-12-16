@@ -34,7 +34,7 @@ class GauntletEnergyRenderer(val geoModel: GeoModel<GauntletEntity>,  val contex
         vertexConsumers: MultiBufferSource,
         light: Int
     ) {
-        val renderAge: Float = entity.age + partialTicks
+        val renderAge: Float = entity.tickCount + partialTicks
         val textureOffset = renderAge * 0.01f
         if (geoModelProvider == null)
             geoModelProvider = RenderHelper(entity, geoModel, context)
@@ -83,10 +83,10 @@ class GauntletEnergyRenderer(val geoModel: GeoModel<GauntletEntity>,  val contex
 
     private class RenderHelper(val gauntletEntity: GauntletEntity, parentModel: GeoModel<GauntletEntity>, context: EntityRendererProvider.Context) : GeoEntityRenderer<GauntletEntity>(context, parentModel) {
         override fun renderCube(matrixStack: PoseStack, cube: GeoCube?, buffer: VertexConsumer?, packedLight: Int, packedOverlay: Int, colour: Int) {
-            matrixStack.push()
+            matrixStack.pushPose()
             matrixStack.scale(1.1f, 1.05f, 1.1f)
             super.renderCube(matrixStack, cube, buffer, IBoneLight.fullbright, packedOverlay, colour)
-            matrixStack.pop()
+            matrixStack.popPose()
         }
 
     override fun getAnimatable(): GauntletEntity = gauntletEntity

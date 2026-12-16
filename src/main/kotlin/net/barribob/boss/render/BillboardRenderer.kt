@@ -21,9 +21,9 @@ class BillboardRenderer<T : Entity>(
         light: Int,
     ) {
         val scale = scale(entity)
-        matrices.push()
+        matrices.pushPose()
         matrices.scale(scale, scale, scale)
         VanillaCopies.renderBillboard(matrices, vertexConsumers, light, dispatcher, renderLayer)
-        matrices.pop()
+        matrices.popPose()
     }
 }

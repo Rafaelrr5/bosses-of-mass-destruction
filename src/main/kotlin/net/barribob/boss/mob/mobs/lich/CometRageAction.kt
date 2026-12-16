@@ -52,10 +52,10 @@ class CometRageAction(
             eventScheduler.addEvent(TimedEvent({
                 val targetPos = target.boundingBox.center
                 cometThrower(offset).throwProjectile(targetPos)
-                target.serverWorld.playSound(entity.pos, Mod.sounds.cometShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
+                target.level().playSound(entity.pos, Mod.sounds.cometShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
             }, initialRageCometDelay + (i * delayBetweenRageComets), shouldCancel = shouldCancel))
         }
-        target.serverWorld.playSound(entity.pos, Mod.sounds.ragePrepare, SoundSource.HOSTILE, 1.0f, range = 64.0)
+        target.level().playSound(entity.pos, Mod.sounds.ragePrepare, SoundSource.HOSTILE, 1.0f, range = 64.0)
     }
 
     companion object {

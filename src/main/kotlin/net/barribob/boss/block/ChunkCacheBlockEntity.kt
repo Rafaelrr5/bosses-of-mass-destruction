@@ -27,7 +27,7 @@ open class ChunkCacheBlockEntity(
     }
 
     override fun setRemoved() {
-        val world = world
+        val world = level
         if (world != null) {
             ModComponents.getChunkBlockCache(world).ifPresent {
                 it.removeFromChunk(ChunkPos(pos), block, pos)

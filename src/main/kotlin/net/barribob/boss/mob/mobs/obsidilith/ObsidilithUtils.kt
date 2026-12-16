@@ -31,7 +31,7 @@ object ObsidilithUtils {
     const val pillarDefenseStatus: Byte = 9
     val hpPillarShieldMilestones = listOf(0.0f, 0.25f, 0.5f, 0.75f, 1.0f)
     val obsidilithBossBarRenderer =
-        NodeBossBarRenderer(OBSIDILITH.translationKey, hpPillarShieldMilestones, bossBarDividerTexture, textureSize)
+        NodeBossBarRenderer(OBSIDILITH.descriptionId, hpPillarShieldMilestones, bossBarDividerTexture, textureSize)
     val circlePos = MathUtils.buildBlockCircle((2.0.pow(2) + 1.0.pow(2)).pow(0.5))
     const val deathPillarHeight = 15
     const val ticksBetweenPillarLayer = 5
@@ -56,7 +56,7 @@ object ObsidilithUtils {
                     actor.playSound(SoundEvents.BLOCK_STONE_PLACE, 1.0f, actor.random.randomPitch())
                     for (pos in circlePos) {
                         world.setBlockState(
-                            BlockPos(pos.x.toInt(), y, pos.z.toInt()).add(blockPos),
+                            BlockPos(pos.x.toInt(), y, pos.z.toInt()).offset(blockPos),
                             Blocks.OBSIDIAN.defaultState
                         )
                     }

@@ -79,7 +79,7 @@ class ObsidilithArmorRenderer(val geoModel: GeoModel<ObsidilithEntity>, val cont
         vertexConsumers: MultiBufferSource,
         light: Int
     ) {
-        val renderAge: Float = entity.age + partialTicks
+        val renderAge: Float = entity.tickCount + partialTicks
         val textureOffset = renderAge * Random.nextFloat()
         if (geoModelProvider == null) 
             geoModelProvider = RenderHelper(entity, geoModel, context)
@@ -89,10 +89,10 @@ class ObsidilithArmorRenderer(val geoModel: GeoModel<ObsidilithEntity>, val cont
 
     private class RenderHelper(val entity: ObsidilithEntity, parentModel: GeoModel<ObsidilithEntity>, context: EntityRendererProvider.Context) : GeoEntityRenderer<ObsidilithEntity>(context, parentModel) {
         override fun renderCube(matrixStack: PoseStack, cube: GeoCube?, buffer: VertexConsumer?, packedLight: Int, packedOverlay: Int, colour: Int) {
-            matrixStack.push()
+            matrixStack.pushPose()
             matrixStack.scale(1.08f, 1.05f, 1.08f)
             super.renderCube(matrixStack, cube, buffer, IBoneLight.fullbright, packedOverlay, colour)
-            matrixStack.pop()
+            matrixStack.popPose()
         }
         
         override fun getAnimatable(): ObsidilithEntity = entity

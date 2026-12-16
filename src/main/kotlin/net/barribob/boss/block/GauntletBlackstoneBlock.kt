@@ -19,7 +19,7 @@ import net.minecraft.core.Vec3i
 import net.minecraft.util.RandomSource
 import net.minecraft.world.level.Level
 
-class GauntletBlackstoneBlock(settings: Settings) : Block(settings) {
+class GauntletBlackstoneBlock(settings: properties()) : Block(settings) {
     val laserChargeParticles = ClientParticleBuilder(Particles.SPARKLES)
         .brightness(Particles.FULL_BRIGHT)
         .color(ModColors.LASER_RED)
@@ -30,21 +30,21 @@ class GauntletBlackstoneBlock(settings: Settings) : Block(settings) {
         if(world.isClientSide) return state
 
         for (dir in listOf(Direction.EAST, Direction.WEST, Direction.NORTH, Direction.SOUTH)) {
-            val centerPos = pos.add(dir.normal)
+            val centerPos = pos.offset(dir.normal)
             val centerBlock = world.getBlockState(centerPos).block
             if (centerBlock == this) {
                 spawnGauntlet(centerPos, world)
                 break
             }
         }
-        return super.onBreak(world, pos, state, player)
+        return super.playerWillDestroy(world, pos, state, player)
     }
 
     private fun spawnGauntlet(centerPos: BlockPos, world: Level) {
         val spawnPos = centerPos.asVec3d().add(Vec3(0.5, -0.5, 0.5))
         val entity = Entities.GAUNTLET.create(world)
-        entity!!.updatePosition(spawnPos.x, spawnPos.y, spawnPos.z)
-        world.spawnEntity(entity)
+        entity!!.absSnapTo(spawnPos.x, spawnPos.y, spawnPos.z)
+        world.addFreshEntity(entity)
 
         val eventScheduler = ModComponents.getWorldEventScheduler(world)
 
@@ -52,7 +52,7 @@ class GauntletBlackstoneBlock(settings: Settings) : Block(settings) {
             eventScheduler.addEvent(TimedEvent({
                 for (x in -1..1) {
                     for (z in -1..1) {
-                        world.destroyBlock(centerPos.add(Vec3i(x, y, z)), false)
+                        world.destroyBlock(centerPos.offset(Vec3i(x, y, z)), false)
                     }
                 }
             }, 10 + y * 5))

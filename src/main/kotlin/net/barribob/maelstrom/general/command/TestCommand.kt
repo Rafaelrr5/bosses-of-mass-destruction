@@ -73,15 +73,15 @@ class TestCommand() : CommandRegistrationCallback {
             try {
                 time += measureNanoTime { invoke?.invoke(context.source) }
             } catch (e: Exception) {
-                context.source.sendFeedback({Component.literal(e.message)}, false)
+                context.source.sendSuccess({Component.literal(e.message)}, false)
                 e.printStackTrace()
             }
         }
 
-        val eventScheduler = ModComponents.getWorldEventScheduler(context.source.world)
+        val eventScheduler = ModComponents.getWorldEventScheduler(context.source.level)
         eventScheduler.addEvent(TimedEvent(runTest, 0, ticks))
         eventScheduler.addEvent(TimedEvent({
-            context.source.sendFeedback(
+            context.source.sendSuccess(
                 {Component.literal("Test(s) ran using ${((time / ticks) * 1e-6).format(3)} ms of runtime")},
                 false
             )

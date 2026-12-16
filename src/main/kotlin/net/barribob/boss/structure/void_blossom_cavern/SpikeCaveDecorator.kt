@@ -41,7 +41,7 @@ class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Ran
             val tip = centerDirection
                 .multiply((5 + random.nextInt(3)).toDouble())
                 .add(VecUtils.yAxis.multiply((7 + random.nextInt(5)).toDouble()))
-            generateSpike(outerPos, outerPos.add(BlockPos.containing(tip)), structurePiece, world, boundingBox, centerDirection)
+            generateSpike(outerPos, outerPos.offset(BlockPos.containing(tip)), structurePiece, world, boundingBox, centerDirection)
         }
     }
 
@@ -60,20 +60,20 @@ class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Ran
         val outerBlockSet = blockSet.subtract(middleBlockSet).subtract(innerBlockSet)
 
         for (block in innerBlockSet) {
-            val blocksInLine = MathUtils.getBlocksInLine(block.add(origin), tip)
+            val blocksInLine = MathUtils.getBlocksInLine(block.offset(origin), tip)
             for (pos in blocksInLine) {
                 val blockState = if(random.nextInt(16) == 0) Blocks.BUDDING_AMETHYST.defaultState else Blocks.AMETHYST_BLOCK.defaultState
                 structurePiece.addBlock(world, blockState, pos, boundingBox)
             }
         }
         for (block in middleBlockSet) {
-            val blocksInLine = MathUtils.getBlocksInLine(block.add(origin), tip)
+            val blocksInLine = MathUtils.getBlocksInLine(block.offset(origin), tip)
             for (pos in blocksInLine) {
                 structurePiece.addBlock(world, Blocks.CALCITE.defaultState, pos, boundingBox)
             }
         }
         for (block in outerBlockSet) {
-            val blocksInLine = MathUtils.getBlocksInLine(block.add(origin), tip)
+            val blocksInLine = MathUtils.getBlocksInLine(block.offset(origin), tip)
             for (pos in blocksInLine) {
                 structurePiece.addBlock(world, Blocks.SMOOTH_BASALT.defaultState, pos, boundingBox)
             }

@@ -21,14 +21,14 @@ import net.minecraft.world.level.block.RenderShape
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.shapes.CollisionContext
 
-class LevitationBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<LevitationBlockEntity>)?, settings: Settings) : BaseEntityBlock(settings), EntityBlock {
+class LevitationBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<LevitationBlockEntity>)?, settings: properties()) : BaseEntityBlock(settings), EntityBlock {
     override fun appendTooltip(
         stack: ItemStack?, 
         context: Item.TooltipContext?, 
         tooltip: MutableList<Component>?, 
         options: TooltipFlag?
     ) {
-        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.levitation_block.tooltip").formatted(ChatFormatting.DARK_GRAY))
+        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.levitation_block.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 
     override fun getShape(
@@ -52,6 +52,6 @@ class LevitationBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {
-        return validateTicker(type, ModBlocks.levitationBlockEntityType, LevitationBlockEntity::tick)
+        return createTickerHelper(type, ModBlocks.levitationBlockEntityType, LevitationBlockEntity::tick)
     }
 }

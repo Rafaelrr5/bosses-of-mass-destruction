@@ -18,7 +18,7 @@ import net.minecraft.world.level.Level
 
 class VoidLilyBlock(
     private val factory: (FabricBlockEntityTypeBuilder.Factory<VoidLilyBlockEntity>)?,
-    settings: Settings?
+    settings: properties()?
 ) : FlowerBlock(MobEffects.GLOWING, 0f, settings), EntityBlock {
     override fun createBlockEntity(pos: BlockPos?, state: BlockState?): BlockEntity? = factory?.create(pos, state)
     override fun <T : BlockEntity?> getTicker(
@@ -40,6 +40,6 @@ class VoidLilyBlock(
         tooltip: MutableList<Component>?,
         options: TooltipFlag?
     ) {
-        tooltip?.add(Component.translatable("block.bosses_of_mass_destruction.void_lily.tooltip").formatted(ChatFormatting.DARK_GRAY))
+        tooltip?.add(Component.translatable("block.bosses_of_mass_destruction.void_lily.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 }

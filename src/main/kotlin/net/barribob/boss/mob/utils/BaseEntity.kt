@@ -72,7 +72,7 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
 
     override fun aiStep() {
         super.aiStep()
-        visibilityCache.clear()
+        sensing.clear()
     }
 
     override fun customServerAiStep() {
@@ -81,7 +81,7 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
     }
 
     override fun readNbt(nbt: CompoundTag) {
-        super.readNbt(nbt)
+        super.load(nbt)
         if (hasCustomName()) {
             bossBar?.name = this.displayName
         }
@@ -110,18 +110,18 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
     // Todo: Make handler hooks final [handleStatus, onTrackedDataSet, move, fromTag, toTag]
     override fun handleStatus(status: Byte) {
         statusHandler?.handleClientStatus(status)
-        super.handleStatus(status)
+        super.handleEntityEvent(status)
     }
 
     override fun onTrackedDataSet(data: EntityDataAccessor<*>) {
-        super.onTrackedDataSet(data)
+        super.onSyncedDataUpdated(data)
         trackedDataHandler?.onTrackedDataSet(data)
     }
 
     final override fun canHaveStatusEffect(effect: MobEffectInstance): Boolean {
         val statusEffectHandler = statusEffectHandler
         if (statusEffectHandler != null) return statusEffectHandler.canHaveStatusEffect(effect)
-        return super.canHaveStatusEffect(effect)
+        return super.canBeAffected(effect)
     }
 
     final override fun damage(source: DamageSource, amount: Float): Boolean {
@@ -131,9 +131,9 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
             handler?.beforeDamage(stats, source, amount)
         }
         val result = if (handler != null) {
-            handler.shouldDamage(this, source, amount) && super.damage(source, amount)
+            handler.shouldDamage(this, source, amount) && super.hurtClient(source, amount)
         } else {
-            super.damage(source, amount)
+            super.hurtClient(source, amount)
         }
         if (!world.isClientSide) {
             handler?.afterDamage(stats, source, amount, result)
@@ -152,7 +152,7 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
     }
 
     override fun writeNbt(nbt: CompoundTag?): CompoundTag {
-        val superTag = super.writeNbt(nbt)
+        val superTag = super.saveWithoutId(nbt)
         return nbtHandler?.toTag(superTag) ?: superTag
     }
 

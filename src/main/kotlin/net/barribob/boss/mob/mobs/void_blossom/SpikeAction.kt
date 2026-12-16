@@ -32,14 +32,14 @@ class SpikeAction(
     private fun placeSpikes(target: ServerPlayer) {
         val riftBurst = Spikes(
             entity,
-            target.serverWorld,
+            target.level(),
             Particles.VOID_BLOSSOM_SPIKE_INDICATOR,
             indicatorDelay,
             eventScheduler,
             shouldCancel
         )
 
-        target.serverWorld.playSound(
+        target.level().playSound(
             entity.pos,
             Mod.sounds.voidBlossomBurrow,
             SoundSource.HOSTILE,
@@ -64,7 +64,7 @@ class SpikeAction(
             eventScheduler.addEvent(TimedEvent({
                 val placement =
                     ObsidilithUtils.approximatePlayerNextPosition(ModComponents.getPlayerPositions(target), target.pos)
-                target.serverWorld.playSound(
+                target.level().playSound(
                     placement,
                     Mod.sounds.voidSpikeIndicator,
                     SoundSource.HOSTILE,
@@ -75,7 +75,7 @@ class SpikeAction(
                 val successfulSpikes = circlePoints.flatMap { riftBurst.tryPlaceRift(placement.add(it)) }
 
                 eventScheduler.addEvent(TimedEvent({
-                    target.serverWorld.playSound(
+                    target.level().playSound(
                         placement,
                         Mod.sounds.voidBlossomSpike,
                         SoundSource.HOSTILE,

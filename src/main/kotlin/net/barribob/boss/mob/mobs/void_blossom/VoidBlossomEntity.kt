@@ -84,9 +84,9 @@ class VoidBlossomEntity(entityType: EntityType<out PathfinderMob>, world: Level,
 
         if (!world.isClientSide && world is ServerLevel) {
             val attackHandler = VoidBlossomAttacks(this, preTickEvents, { shouldSpawnBlossoms.getAndReset() }, targetSwitcher)
-            goalSelector.add(2, CompositeGoal()) // Idle goal
-            goalSelector.add(1, CompositeGoal(attackHandler.buildAttackGoal(), ActionGoal(::canContinueAttack, tickAction = ::lookAtTarget)))
-            targetSelector.add(2, FindTargetGoal(this, Player::class.java, { boundingBox.expand(it) }))
+            goalSelector.addGoal(2, CompositeGoal()) // Idle goal
+            goalSelector.addGoal(1, CompositeGoal(attackHandler.buildAttackGoal(), ActionGoal(::canContinueAttack, tickAction = ::lookAtTarget)))
+            targetSelector.addGoal(2, FindTargetGoal(this, Player::class.java, { boundingBox.inflate(it) }))
             preTickEvents.addEvent(TimedEvent({
                 playSound(Mod.sounds.spikeWaveIndicator, 2.0f, 0.7f)
             }, 1))
@@ -99,14 +99,14 @@ class VoidBlossomEntity(entityType: EntityType<out PathfinderMob>, world: Level,
 
     override fun defineSynchedData(builder: SynchedEntityData.Builder) {
         super.defineSynchedData(builder)
-        builder.add(hitboxTrackedData, HitboxId.Idle.id)
+        builder.define(hitboxTrackedData, HitboxId.Idle.id)
     }
 
     private fun lookAtTarget() {
         val target = target
         if (target != null) {
-            lookControl.lookAt(target.eyePos())
-            lookAt(target, maxLookYawChange.toFloat(), maxLookPitchChange.toFloat())
+            lookControl.setLookAt(target.eyePos())
+            lookAt(target, headRotSpeed.toFloat(), maxHeadXRot.toFloat())
         }
     }
 

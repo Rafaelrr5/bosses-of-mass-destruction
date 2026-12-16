@@ -32,10 +32,10 @@ class GauntletGoalHandler(
             val attackHelper = GauntletAttacks(entity, eventScheduler, mobConfig, serverWorld)
             val attackGoal = CompositeGoal(movementHelper.buildAttackMovement(), attackHelper.buildAttackGoal())
 
-            goalSelector.add(2, CompositeGoal()) // Idle goal
-            goalSelector.add(3, attackGoal)
+            goalSelector.addGoal(2, CompositeGoal()) // Idle goal
+            goalSelector.addGoal(3, attackGoal)
 
-            targetSelector.add(2, FindTargetGoal(entity, Player::class.java, { entity.boundingBox.expand(it) }))
+            targetSelector.addGoal(2, FindTargetGoal(entity, Player::class.java, { entity.boundingBox.inflate(it) }))
         }
     }
 

@@ -31,7 +31,7 @@ class PillarAction(val entity: LivingEntity) : IActionWithCooldown {
             MathUtils.lineCallback(entity.eyePos(), it.asVec3d().add(0.5, 0.5, 0.5), pillarXzDistance.toInt()) { pos, _ ->
                 serverWorld.spawnParticle(Particles.PILLAR_SPAWN_INDICATOR_2, pos, Vec3.ZERO)
             }
-            serverWorld.spawnParticle(Particles.PILLAR_SPAWN_INDICATOR, it.up(5).asVec3d(), Vec3(0.3, 3.0, 0.3), 20)
+            serverWorld.spawnParticle(Particles.PILLAR_SPAWN_INDICATOR, it.above(5).asVec3d(), Vec3(0.3, 3.0, 0.3), 20)
         }
 
         eventScheduler.addEvent(TimedEvent({
@@ -46,7 +46,7 @@ class PillarAction(val entity: LivingEntity) : IActionWithCooldown {
 
         for (i in 0 until numPillars) {
             val position = RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().multiply(pillarXzDistance).add(entity.pos)
-            val up = entity.world.findGroundBelow(BlockPos.containing(position).up(14))
+            val up = entity.world.findGroundBelow(BlockPos.containing(position).above(14))
             val ground = entity.world.findGroundBelow(up)
 
             if (up.y - ground.y > maxYDistance) continue
@@ -60,9 +60,9 @@ class PillarAction(val entity: LivingEntity) : IActionWithCooldown {
     private fun buildPillar(pos: BlockPos, serverWorld: ServerLevel) {
         val pillarHeight = 2
         for (i in 0 until pillarHeight) {
-            entity.world.setBlockState(pos.up(i), Blocks.OBSIDIAN.defaultState)
+            entity.world.setBlockState(pos.above(i), Blocks.OBSIDIAN.defaultState)
         }
-        val pillarTop = pos.up(pillarHeight)
+        val pillarTop = pos.above(pillarHeight)
         entity.world.setBlockState(pillarTop, ModBlocks.obsidilithRune.defaultState)
         serverWorld.playSound(pos.asVec3d(), SoundEvents.BLOCK_BASALT_PLACE, SoundSource.HOSTILE, 1.0f)
     }

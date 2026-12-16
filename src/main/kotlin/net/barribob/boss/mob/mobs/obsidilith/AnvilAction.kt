@@ -39,17 +39,17 @@ class AnvilAction(private val actor: Mob, val explosionPower: Float) : IActionWi
             val targetPos = target.pos
             val teleportPos = targetPos.add(VecUtils.yAxis.multiply(24.0))
             val originalPos = actor.pos
-            actor.snapTo(teleportPos.x, teleportPos.y, teleportPos.z, actor.yaw, actor.pitch)
+            actor.snapTo(teleportPos.x, teleportPos.y, teleportPos.z, actor.yRot, actor.xRot)
             serverWorld.playSound(teleportPos, Mod.sounds.obsidilithTeleport, SoundSource.HOSTILE, 3.0f, range = 64.0)
 
             for(pos in circlePoints) {
-                val particlePos = actor.world.findGroundBelow(BlockPos.containing(pos.add(targetPos)).up(3)).up()
+                val particlePos = actor.world.findGroundBelow(BlockPos.containing(pos.add(targetPos)).above(3)).above()
                 if(particlePos.y != 0) {
                     serverWorld.spawnParticle(Particles.OBSIDILITH_ANVIL_INDICATOR, particlePos.asVec3d().add(Vec3(0.5, 0.1, 0.5)), Vec3.ZERO)
                 }
             }
 
-            val shouldLand = { actor.isOnGround || actor.y < 0 }
+            val shouldLand = { actor.onGround() || actor.y < 0 }
             val shouldCancelLand = { !actor.isAlive || shouldLand() }
             eventScheduler.addEvent(Event(shouldLand, {
                 actor.world.explode(
@@ -61,7 +61,7 @@ class AnvilAction(private val actor: Mob, val explosionPower: Float) : IActionWi
                     Level.ExplosionInteraction.MOB
                 )
                 eventScheduler.addEvent(TimedEvent({
-                    actor.snapTo(originalPos.x, originalPos.y, originalPos.z, actor.yaw, actor.pitch)
+                    actor.snapTo(originalPos.x, originalPos.y, originalPos.z, actor.yRot, actor.xRot)
                     serverWorld.playSound(actor.pos, Mod.sounds.obsidilithTeleport, SoundSource.HOSTILE, 1.0f, range = 64.0)
                 }, 20, shouldCancel = { !actor.isAlive}))
             }, shouldCancel = shouldCancelLand))

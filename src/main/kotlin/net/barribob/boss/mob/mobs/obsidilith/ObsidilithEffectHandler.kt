@@ -66,7 +66,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
 
             waveParticleFactory.continuousVelocity {
                 MathUtils.unNormedDirection(it.getPos(), entityPos)
-                    .cross(VecUtils.yAxis).negate()
+                    .cross(VecUtils.yAxis).reverse()
                     .add(randomYVel).multiply(0.1)
             }.build(pos)
         }
@@ -110,7 +110,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
 
         eventScheduler.addEvent(TimedEvent({
             val particlePos = entity.pos.add(RandomUtils.randVec().multiply(3.0))
-            val velocity = entity.velocity.multiply(0.7)
+            val velocity = entity.deltaMovement.multiply(0.7)
             teleportFactory.build(particlePos, velocity)
         }, 0, 80, { !entity.isAlive }))
     }

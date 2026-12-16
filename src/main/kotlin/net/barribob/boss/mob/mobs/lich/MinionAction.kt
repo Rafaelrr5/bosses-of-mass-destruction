@@ -41,12 +41,12 @@ class MinionAction(
     fun beginSummonSingleMob(target: ServerPlayer) {
         val compoundTag = summonNbt.copy()
         compoundTag.putString("id", summonId)
-        val mobSpawner = SimpleMobSpawner(target.serverWorld)
-        val entityProvider = CompoundTagEntityProvider(compoundTag, target.serverWorld, Mod.LOGGER)
+        val mobSpawner = SimpleMobSpawner(target.level())
+        val entityProvider = CompoundTagEntityProvider(compoundTag, target.level(), Mod.LOGGER)
         val spawnPredicate = MobEntitySpawnPredicate(target.world)
         val summonCircleBeforeSpawn: (pos: Vec3, entity: Entity) -> Unit = { pos, summon ->
-            target.serverWorld.spawnParticle(Particles.LICH_MAGIC_CIRCLE, pos, Vec3.ZERO)
-            target.serverWorld.playSound(pos, Mod.sounds.minionRune, SoundSource.HOSTILE, 1.0f, range = 64.0)
+            target.level().spawnParticle(Particles.LICH_MAGIC_CIRCLE, pos, Vec3.ZERO)
+            target.level().playSound(pos, Mod.sounds.minionRune, SoundSource.HOSTILE, 1.0f, range = 64.0)
             eventScheduler.addEvent(
                 TimedEvent({
                     mobSpawner.spawn(pos, summon)

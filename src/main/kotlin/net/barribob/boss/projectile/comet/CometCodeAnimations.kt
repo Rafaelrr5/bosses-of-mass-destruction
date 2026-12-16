@@ -11,7 +11,7 @@ class CometCodeAnimations : ICodeAnimations<CometProjectile> {
         data: AnimationState<*>,
         geoModel: GeoModel<CometProjectile>,
     ) {
-        val pitch = Mth.lerpAngleDegrees(data.partialTick, animatable.pitch - 5, animatable.pitch)
+        val pitch = Mth.lerpAngleDegrees(data.partialTick, animatable.xRot - 5, animatable.xRot)
 
         val model = geoModel.getBakedModel(geoModel.getModelResource(animatable))
 

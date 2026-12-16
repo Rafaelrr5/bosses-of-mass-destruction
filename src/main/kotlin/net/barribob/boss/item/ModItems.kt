@@ -31,7 +31,7 @@ class ModItems {
     private val ancientAnima = MaterialItem(Item.Properties().rarity(Rarity.RARE))
     private val blazingEye = MaterialItem(Item.Properties().rarity(Rarity.RARE).fireResistant())
     private val obsidianHeart = MaterialItem(Item.Properties().rarity(Rarity.RARE).fireResistant())
-    private val earthdiveSpear = EarthdiveSpear(Item.Properties().fireResistant().maxDamage(250)) // createAttributeModifiers()
+    private val earthdiveSpear = EarthdiveSpear(Item.Properties().fireResistant().durability(250)) // createAttributeModifiers()
     private val voidThorn = MaterialItem(Item.Properties().rarity(Rarity.RARE).fireResistant())
     private val crystalFruitFoodComponent = FoodProperties.Builder().nutrition(4).saturationModifier(1.2f)
         .effect(MobEffectInstance(MobEffects.REGENERATION, 300, 1), 1.0f)

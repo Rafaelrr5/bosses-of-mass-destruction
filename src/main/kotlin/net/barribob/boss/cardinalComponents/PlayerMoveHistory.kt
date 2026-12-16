@@ -14,7 +14,7 @@ class PlayerMoveHistory(val player: Player) : IPlayerMoveHistoryComponent {
         val newPosition = player.pos
 
         // Extremely fast movement in one tick is a sign of teleportation or dimension hopping, and thus we should clear history to avoid undefined behavior
-        if (previousPosition.squaredDistanceTo(newPosition) > 5) {
+        if (previousPosition.distanceToSqr(newPosition) > 5) {
             positionalHistory.clear()
         }
 

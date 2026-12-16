@@ -46,12 +46,12 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
         tooltip: MutableList<Component>,
         type: TooltipFlag?
     ) {
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.soul_star.tooltip").formatted(ChatFormatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.soul_star.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 
     override fun useOn(context: UseOnContext): InteractionResult {
-        val world = context.world
-        val blockPos = context.blockPos
+        val world = context.level
+        val blockPos = context.clickedPos
         val blockState = world.getBlockState(blockPos)
         if (blockState.isOf(ModBlocks.chiseledStoneAltar) && !blockState.get(ChiseledStoneAltarBlock.lit)) {
             return if (world.isClientSide) {
@@ -82,22 +82,22 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
         blockPos: BlockPos,
         context: UseOnContext
     ) {
-        val blockState2 = blockState.with(ChiseledStoneAltarBlock.lit, true)
+        val blockState2 = blockState.setValue(ChiseledStoneAltarBlock.lit, true)
         world.setBlockState(blockPos, blockState2, 2)
         context.stack.shrink(1)
         val quarterAltarPosition = listOf(BlockPos(12, 0, 0), BlockPos(6, 0, 6))
         val allPotentialAltarPositions = Rotation.values().flatMap { rot -> quarterAltarPosition.map { it.rotate(rot) } }
         val numberOfAltarsFilled = allPotentialAltarPositions.count {
-            val state = world.getBlockState(blockPos.add(it))
-            state.contains(ChiseledStoneAltarBlock.lit) && state.get(ChiseledStoneAltarBlock.lit)
+            val state = world.getBlockState(blockPos.offset(it))
+            state.contains(ChiseledStoneAltarBlock.lit) && state.getValue(ChiseledStoneAltarBlock.lit)
         }
         if (numberOfAltarsFilled == 3) {
             val eventScheduler = ModComponents.getWorldEventScheduler(world)
             eventScheduler.addEvent(TimedEvent({
                 allPotentialAltarPositions.forEach {
-                    if (world.getBlockState(blockPos.add(it))
+                    if (world.getBlockState(blockPos.offset(it))
                             .contains(ChiseledStoneAltarBlock.lit)
-                    ) world.destroyBlock(blockPos.add(it), false)
+                    ) world.destroyBlock(blockPos.offset(it), false)
                 }
 
                 world.destroyBlock(blockPos, false)
@@ -122,20 +122,20 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
      */
     override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
         val itemStack = user.getItemInHand(hand)
-        val hitResult: HitResult = raycast(world, user, ClipContext.Fluid.NONE)
+        val hitResult: HitResult = getPlayerPOVHitResult(world, user, ClipContext.Fluid.NONE)
         return if (hitResult.type == HitResult.Type.BLOCK && world.getBlockState((hitResult as BlockHitResult).blockPos)
-                .isOf(ModBlocks.chiseledStoneAltar)
+                .is(ModBlocks.chiseledStoneAltar)
         ) {
             InteractionResultHolder.pass(itemStack)
         } else {
             user.startUsingItem(hand)
             if (world is ServerLevel) {
-                val blockPos = world.locateStructure(Mod.structures.soulStarStructureKey, user.blockPos,  100, false)
+                val blockPos = world.findNearestMapStructure(Mod.structures.soulStarStructureKey, user.blockPos,  100, false)
                 if (blockPos != null) {
                     val entity = SoulStarEntity(world, user.x, user.eyeY, user.z)
                     entity.setItem(itemStack)
                     entity.initTargetPos(blockPos)
-                    world.spawnEntity(entity)
+                    world.addFreshEntity(entity)
                     world.playSound(
                         null as Player?,
                         user.x,
@@ -177,8 +177,8 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
                 if (entity != null) {
                     val defaultSpawnPos = spawnPos.add(VecUtils.xAxis.multiply(5.0))
                     entity.syncPacketPositionCodec(defaultSpawnPos.x, defaultSpawnPos.y, defaultSpawnPos.z)
-                    entity.updatePosition(defaultSpawnPos.x, defaultSpawnPos.y, defaultSpawnPos.z)
-                    world.spawnEntity(entity)
+                    entity.absSnapTo(defaultSpawnPos.x, defaultSpawnPos.y, defaultSpawnPos.z)
+                    world.addFreshEntity(entity)
                 }
             }
         }

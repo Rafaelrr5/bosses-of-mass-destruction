@@ -75,9 +75,9 @@ class SimpleLivingGeoRenderer<T>(
         light: Int,
     ) {
         renderer?.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
-        matrices.push()
+        matrices.pushPose()
         super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
-        matrices.pop()
+        matrices.popPose()
     }
 
     override fun actuallyRender(

@@ -41,7 +41,7 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
 
     override fun onHitEntity(entityHitResult: EntityHitResult) {
         super.onHitEntity(entityHitResult)
-        entityHitResult.entity.damage(entityHitResult.entity.world.damageSources.thrown(this, owner), 0.0f)
+        entityHitResult.entity.hurtClient(entityHitResult.entity.world.damageSources.thrown(this, owner), 0.0f)
     }
 
     override fun onHit(hitResult: HitResult) {
@@ -65,13 +65,13 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
                 if (entity.isPassenger()) {
                     entity.dismountTo(this.x, this.y, this.z)
                 } else {
-                    entity.requestTeleport(this.x, this.y, this.z)
+                    entity.teleportTo(this.x, this.y, this.z)
                 }
-                entity.onLanding()
+                entity.resetFallDistance()
             }
         } else if (entity != null) {
-            entity.requestTeleport(this.x, this.y, this.z)
-            entity.onLanding()
+            entity.teleportTo(this.x, this.y, this.z)
+            entity.resetFallDistance()
         }
     }
 
@@ -81,7 +81,7 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
             entity.addEffect(MobEffectInstance(MobEffects.SLOW_FALLING, 20, 0))
         }
         val entities = world
-            .getEntities(entity, AABB(x, y, z, x, y, z).expand(radius * 2, impactHeight * 2, radius * 2))
+            .getEntities(entity, AABB(x, y, z, x, y, z).inflate(radius * 2, impactHeight * 2, radius * 2))
             .filterIsInstance<LivingEntity>()
             .filter(::isInXzDistance)
             .filter(::isInYDistance)
@@ -93,13 +93,13 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
 
     private fun isInXzDistance(entity: LivingEntity) : Boolean {
         val xzLineToEntity = entity.pos.planeProject(VecUtils.yAxis).subtract(pos.planeProject(VecUtils.yAxis))
-        val sqXzDistanceTowardEntity = xzLineToEntity.lengthSquared()
+        val sqXzDistanceTowardEntity = xzLineToEntity.lengthSqr()
         val entityCenterInRadius = sqXzDistanceTowardEntity < radius * radius
         if(entityCenterInRadius) return true
 
         val xzDirectionTowardEntity = xzLineToEntity.normalize()
         val xzPointTowardEntity = xzDirectionTowardEntity.multiply(radius).add(pos)
-        return entity.boundingBox.expand(0.0, 10.0, 0.0).contains(xzPointTowardEntity)
+        return entity.boundingBox.inflate(0.0, 10.0, 0.0).contains(xzPointTowardEntity)
     }
 
     private fun isInYDistance(entity: LivingEntity) : Boolean {
@@ -119,7 +119,7 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
 
     override fun teleportTo(teleportTarget: TeleportTransition): Entity? {
         val entity = owner
-        if (entity != null && entity.world.registryKey !== teleportTarget.world.registryKey) {
+        if (entity != null && entity.world.registryKey !== teleportTarget.newLevel.registryKey) {
             owner = null
         }
         return super.teleportTo(teleportTarget)

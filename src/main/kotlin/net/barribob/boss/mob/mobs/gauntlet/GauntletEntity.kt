@@ -69,8 +69,8 @@ class GauntletEntity(entityType: EntityType<out PathfinderMob>, world: Level, mo
     
     override fun defineSynchedData(builder: SynchedEntityData.Builder) {
         super.defineSynchedData(builder)
-        builder.add(laserTarget, 0)
-        builder.add(isEnergized, false)
+        builder.define(laserTarget, 0)
+        builder.define(isEnergized, false)
     }
 
     override fun registerControllers(p0: AnimatableManager.ControllerRegistrar) {

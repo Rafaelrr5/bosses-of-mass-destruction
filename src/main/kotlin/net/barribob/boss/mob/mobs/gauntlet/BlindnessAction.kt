@@ -37,7 +37,7 @@ class BlindnessAction(
             val players: List<Player> = entity.world.getPlayers(
                 TargetingConditions.forCombat().range(64.0),
                 entity,
-                AABB(entity.pos, entity.pos).expand(64.0, 32.0, 64.0)
+                AABB(entity.pos, entity.pos).inflate(64.0, 32.0, 64.0)
             )
 
             if (players.any()) {

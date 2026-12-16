@@ -17,12 +17,12 @@ class VoidBlossomSummonBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, st
     companion object {
         fun tick(world: Level, pos: BlockPos, state: BlockState, entity: VoidBlossomSummonBlockEntity) {
             if(!world.isClientSide && entity.age % 20 == 0) {
-                val playersInBox = world.getEntitiesOfClass(Player::class.java, AABB(pos).expand(40.0)).any()
+                val playersInBox = world.getEntitiesOfClass(Player::class.java, AABB(pos).inflate(40.0)).any()
                 if (playersInBox) {
                     val spawnPos = pos.asVec3d().add(Vec3(0.5, 0.0, 0.5))
                     val boss = Entities.VOID_BLOSSOM.create(world)
-                    boss!!.updatePosition(spawnPos.x, spawnPos.y, spawnPos.z)
-                    world.spawnEntity(boss)
+                    boss!!.absSnapTo(spawnPos.x, spawnPos.y, spawnPos.z)
+                    world.addFreshEntity(boss)
                     world.removeBlock(pos, false)
                 }
             }

@@ -63,12 +63,12 @@ class TeleportAction(
         spawnPredicate,
         { pos, e ->
             eventScheduler.addEvent(TimedEvent({
-                target.serverWorld.playSound(entity.pos, Mod.sounds.teleportPrepare, SoundSource.HOSTILE, 3.0f, range = 64.0)
+                target.level().playSound(entity.pos, Mod.sounds.teleportPrepare, SoundSource.HOSTILE, 3.0f, range = 64.0)
                 entity.collides = false
                 eventScheduler.addEvent(TimedEvent({
-                    e.requestTeleport(pos.x, pos.y, pos.z)
+                    e.teleportTo(pos.x, pos.y, pos.z)
                     e.world.broadcastEntityEvent(e, LichActions.endTeleport)
-                    target.serverWorld.playSound(entity.pos, Mod.sounds.lichTeleport, SoundSource.HOSTILE, 2.0f, range = 64.0)
+                    target.level().playSound(entity.pos, Mod.sounds.lichTeleport, SoundSource.HOSTILE, 2.0f, range = 64.0)
                     entity.collides = true
                 }, teleportDelay - teleportStartSoundDelay))
             }, teleportStartSoundDelay, shouldCancel = shouldCancel))

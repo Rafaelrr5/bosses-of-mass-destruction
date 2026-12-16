@@ -25,12 +25,12 @@ class BlossomAction(
     private val blossomPositions = listOf(
         VecUtils.xAxis,
         VecUtils.zAxis,
-        VecUtils.xAxis.negate(),
-        VecUtils.zAxis.negate(),
+        VecUtils.xAxis.reverse(),
+        VecUtils.zAxis.reverse(),
         VecUtils.xAxis.add(VecUtils.zAxis),
-        VecUtils.xAxis.add(VecUtils.zAxis.negate()),
-        VecUtils.xAxis.negate().add(VecUtils.zAxis),
-        VecUtils.xAxis.negate().add(VecUtils.zAxis.negate())
+        VecUtils.xAxis.add(VecUtils.zAxis.reverse()),
+        VecUtils.xAxis.reverse().add(VecUtils.zAxis),
+        VecUtils.xAxis.reverse().add(VecUtils.zAxis.reverse())
     ).map { it.normalize().multiply(15.0) }
 
     override fun perform(): Int {
@@ -63,7 +63,7 @@ class BlossomAction(
             eventScheduler.addEvent(TimedEvent({
                 val blossomPos = positions[i]
                 world.setBlockState(blossomPos, Blocks.MOSS_BLOCK.defaultState)
-                world.setBlockState(blossomPos.up(), ModBlocks.voidBlossom.defaultState)
+                world.setBlockState(blossomPos.above(), ModBlocks.voidBlossom.defaultState)
                 entity.sendPlacePacket(blossomPos.asVec3d().add(VecUtils.unit.multiply(0.5)))
                 world.playSound(blossomPos.asVec3d(), Mod.sounds.petalBlade, SoundSource.HOSTILE, 1.0f, entity.random.randomPitch(), 64.0)
 
@@ -72,7 +72,7 @@ class BlossomAction(
                         for (z in -1..1) {
                             for (y in 0..2) {
                                 if ((x != 0 || z != 0)) {
-                                    world.setBlockState(blossomPos.add(x, y, z), ModBlocks.vineWall.defaultState)
+                                    world.setBlockState(blossomPos.offset(x, y, z), ModBlocks.vineWall.defaultState)
                                 }
                             }
                         }

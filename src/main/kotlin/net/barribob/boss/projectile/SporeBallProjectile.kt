@@ -78,7 +78,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
 
     override fun getVelocity(): Vec3 {
         return if (!impacted) {
-            super.getVelocity()
+            super.getDeltaMovement()
         } else {
             Vec3.ZERO
         }
@@ -87,7 +87,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
     private fun onImpact() {
         if (impacted) return
 
-        impactedPitch = pitch
+        impactedPitch = xRot
         impacted = true
         val owner = owner
         if (!world.isClientSide) {
@@ -99,7 +99,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
         }
     }
 
-    override fun getPitch() = if (impacted) impactedPitch else age * 5f
+    override fun getPitch() = if (impacted) impactedPitch else tickCount * 5f
     override fun getYaw() = 0f
 
     private fun doExplosion(owner: LivingEntity) {
@@ -109,7 +109,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
         val onImpact: (LivingEntity) -> Unit = {
             val damage = owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
             this.owner?.let { it1 ->
-                it.damage(world.damageSources.shieldPiercing(world, it1), damage)
+                it.hurtClient(world.damageSources.shieldPiercing(world, it1), damage)
                 it.addEffect(MobEffectInstance(MobEffects.POISON, 140), this.owner)
             }
         }
@@ -150,7 +150,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
     private fun posFinder(pos: Vec3): BlockPos? {
         val above = BlockPos.containing(pos.add(VecUtils.yAxis.multiply(2.0)))
         val groundPos = world.findGroundBelow(above)
-        val up = groundPos.up()
+        val up = groundPos.above()
         return if (up.y + 8 >= above.y && isOpenBlock(up)) up else null
     }
 
@@ -160,7 +160,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
                 projectileParticles.build(point.add(pos), point.multiply(0.1))
             }
         }
-        super.handleStatus(status)
+        super.handleEntityEvent(status)
     }
 
     override fun entityHit(entityHitResult: EntityHitResult) {
@@ -171,7 +171,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
         if (owner is LivingEntity) {
             if (entity != owner) {
                 val damage = owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-                entity.damage(world.damageSources.thrown(this, owner), damage)
+                entity.hurtClient(world.damageSources.thrown(this, owner), damage)
             }
         }
     }

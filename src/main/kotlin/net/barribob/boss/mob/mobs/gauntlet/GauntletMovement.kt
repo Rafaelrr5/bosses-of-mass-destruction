@@ -44,11 +44,11 @@ class GauntletMovement(val entity: GauntletEntity) {
     }
 
     private fun moveAndLookAtTarget(velocity: Vec3) {
-        entity.addVelocity(velocity)
+        entity.push(velocity)
 
         val target = entity.target
         if (target != null) {
-            entity.lookControl.lookAt(target.eyePos())
+            entity.lookControl.setLookAt(target.eyePos())
             entity.lookAt(target, entity.headRotSpeed.toFloat(), entity.maxHeadXRot.toFloat())
         }
     }

@@ -12,10 +12,10 @@ data class ObsidilithRevivePacket(val pos: Vec3) : CustomPacketPayload {
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, ObsidilithRevivePacket> = StreamCodec.of(::encode, ::decode);
 
         private fun encode(buf: RegistryFriendlyByteBuf, packet: ObsidilithRevivePacket) {
-            buf.writeVec3d(packet.pos)
+            buf.writeVec3(packet.pos)
         }
         private fun decode(buf: RegistryFriendlyByteBuf): ObsidilithRevivePacket {
-            val pos = buf.readVec3d()
+            val pos = buf.readVec3()
             return ObsidilithRevivePacket(pos)
         }
     }

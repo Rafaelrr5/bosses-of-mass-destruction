@@ -39,11 +39,11 @@ import net.minecraft.world.level.block.RenderShape
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.shapes.CollisionContext
 
-class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<ChunkCacheBlockEntity>)?, settings: Settings) : BaseEntityBlock(settings),
+class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<ChunkCacheBlockEntity>)?, settings: properties()) : BaseEntityBlock(settings),
     EntityBlock {
 
     init {
-        defaultState = stateManager.defaultState
+        defaultState = stateDefinition.defaultState
             .with(HorizontalDirectionalBlock.FACING, Direction.NORTH)
             .with(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER)
     }
@@ -54,8 +54,8 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
         tooltip: MutableList<Component>?,
         options: TooltipFlag?
     ) {
-        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.monolith_block.tooltip_0").formatted(ChatFormatting.DARK_GRAY))
-        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.monolith_block.tooltip_1").formatted(ChatFormatting.DARK_GRAY))
+        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.monolith_block.tooltip_0").withStyle(ChatFormatting.DARK_GRAY))
+        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.monolith_block.tooltip_1").withStyle(ChatFormatting.DARK_GRAY))
     }
 
     override fun createBlockEntity(pos: BlockPos?, state: BlockState?): BlockEntity? = factory?.create(pos, state)
@@ -66,7 +66,7 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {
-        return validateTicker(type, ModBlocks.monolithEntityType, ChunkCacheBlockEntity::tick)
+        return createTickerHelper(type, ModBlocks.monolithEntityType, ChunkCacheBlockEntity::tick)
     }
 
     override fun getShape(
@@ -75,7 +75,7 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
         pos: BlockPos?,
         context: CollisionContext?
     ): VoxelShape {
-        return if (state.get(HorizontalDirectionalBlock.FACING).axis === Direction.Axis.X) xAxisShape else zAxisShape
+        return if (state.getValue(HorizontalDirectionalBlock.FACING).axis === Direction.Axis.X) xAxisShape else zAxisShape
     }
 
     override fun getCodec(): MapCodec<out BaseEntityBlock> {
@@ -90,11 +90,11 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
         pos: BlockPos?,
         posFrom: BlockPos?
     ): BlockState? {
-        val doubleBlockHalf = state.get(BlockStateProperties.DOUBLE_BLOCK_HALF)
+        val doubleBlockHalf = state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF)
         val airState = Blocks.AIR.defaultState
         return if (direction.axis === Direction.Axis.Y && doubleBlockHalf == DoubleBlockHalf.LOWER == (direction == Direction.UP)) {
-            if (newState.isOf(this) && newState.get(BlockStateProperties.DOUBLE_BLOCK_HALF) != doubleBlockHalf) {
-                state.with(HorizontalDirectionalBlock.FACING, newState.get(HorizontalDirectionalBlock.FACING))
+            if (newState.is(this) && newState.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) != doubleBlockHalf) {
+                state.setValue(HorizontalDirectionalBlock.FACING, newState.getValue(HorizontalDirectionalBlock.FACING))
             } else {
                 airState
             }
@@ -114,12 +114,12 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
         if (!world.isClientSide && player.isCreative) {
             VanillaCopies.onBreakInCreative(world, pos, state, player)
         }
-        return super.onBreak(world, pos, state, player)
+        return super.playerWillDestroy(world, pos, state, player)
     }
 
     override fun getPlacementState(ctx: BlockPlaceContext): BlockState? {
-        val blockPos = ctx.blockPos
-        return if (blockPos.y < 255 && ctx.world.getBlockState(blockPos.up()).canReplace(ctx)) {
+        val blockPos = ctx.clickedPos
+        return if (blockPos.y < 255 && ctx.level.getBlockState(blockPos.up()).canReplace(ctx)) {
             defaultState.with(HorizontalDirectionalBlock.FACING, ctx.horizontalDirection)
                 .with(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER)
         } else {
@@ -134,30 +134,30 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
         placer: LivingEntity?,
         itemStack: ItemStack?
     ) {
-        world.setBlockState(pos.up(), state.with(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER) as BlockState, 3)
+        world.setBlockState(pos.above(), state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER) as BlockState, 3)
     }
 
     override fun canPlaceAt(state: BlockState, world: LevelReader, pos: BlockPos): Boolean {
         val blockPos = pos.below()
         val blockState = world.getBlockState(blockPos)
-        return if (state.get(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER) blockState.isFaceSturdy(
+        return if (state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER) blockState.isFaceSturdy(
             world,
             blockPos,
             Direction.UP
-        ) else blockState.isOf(this)
+        ) else blockState.is(this)
     }
 
     override fun rotate(state: BlockState, rotation: Rotation): BlockState {
-        return state.with(
+        return state.setValue(
             HorizontalDirectionalBlock.FACING,
-            rotation.rotate(state.get(HorizontalDirectionalBlock.FACING) as Direction)
+            rotation.rotate(state.getValue(HorizontalDirectionalBlock.FACING) as Direction)
         )
     }
 
     override fun mirror(state: BlockState, mirror: Mirror): BlockState {
         return if (mirror == Mirror.NONE) state else state.rotate(
             mirror.getRotation(
-                state.get(
+                state.getValue(
                     HorizontalDirectionalBlock.FACING
                 )
             )

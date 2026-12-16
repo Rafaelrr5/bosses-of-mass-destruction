@@ -12,10 +12,10 @@ data class VoidBlossomPlacePacket(val pos: Vec3) : CustomPacketPayload {
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, VoidBlossomPlacePacket> = StreamCodec.of(::encode, ::decode);
 
         private fun encode(buf: RegistryFriendlyByteBuf, packet: VoidBlossomPlacePacket) {
-            buf.writeVec3d(packet.pos)
+            buf.writeVec3(packet.pos)
         }
         private fun decode(buf: RegistryFriendlyByteBuf): VoidBlossomPlacePacket {
-            return VoidBlossomPlacePacket(buf.readVec3d())
+            return VoidBlossomPlacePacket(buf.readVec3())
         }
     }
     

@@ -12,11 +12,11 @@ data class VoidLilyParticlePacket(val pos: Vec3, val dir : Vec3) : CustomPacketP
         val CODEC: StreamCodec<RegistryFriendlyByteBuf, VoidLilyParticlePacket> = StreamCodec.of(::encode, ::decode);
 
         private fun encode(buf: RegistryFriendlyByteBuf, packet: VoidLilyParticlePacket) {
-            buf.writeVec3d(packet.pos)
-            buf.writeVec3d(packet.dir)
+            buf.writeVec3(packet.pos)
+            buf.writeVec3(packet.dir)
         }
         private fun decode(buf: RegistryFriendlyByteBuf): VoidLilyParticlePacket {
-            return VoidLilyParticlePacket(buf.readVec3d(), buf.readVec3d())
+            return VoidLilyParticlePacket(buf.readVec3(), buf.readVec3())
         }
     }
     

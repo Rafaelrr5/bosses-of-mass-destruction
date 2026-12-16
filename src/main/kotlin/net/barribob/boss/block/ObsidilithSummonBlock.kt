@@ -32,9 +32,9 @@ import net.minecraft.world.level.block.EndPortalFrameBlock
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.shapes.CollisionContext
 
-open class ObsidilithSummonBlock(settings: Settings) : Block(settings) {
+open class ObsidilithSummonBlock(settings: properties()) : Block(settings) {
     init {
-        defaultState = stateManager.defaultState.with(eye, false)
+        defaultState = stateDefinition.defaultState.with(eye, false)
     }
 
     override fun useShapeForLightOcclusion(state: BlockState?): Boolean {
@@ -47,7 +47,7 @@ open class ObsidilithSummonBlock(settings: Settings) : Block(settings) {
         pos: BlockPos?,
         context: CollisionContext?
     ): VoxelShape? {
-        return if (state.get(eye)) frameWithEyeShape else frameShape
+        return if (state.getValue(eye)) frameWithEyeShape else frameShape
     }
 
     override fun getPlacementState(ctx: BlockPlaceContext): BlockState {
@@ -59,7 +59,7 @@ open class ObsidilithSummonBlock(settings: Settings) : Block(settings) {
     }
 
     override fun getComparatorOutput(state: BlockState, world: Level?, pos: BlockPos?): Int {
-        return if (state.get(eye) as Boolean) 15 else 0
+        return if (state.getValue(eye) as Boolean) 15 else 0
     }
 
     override fun appendProperties(builder: StateDefinition.Builder<Block?, BlockState?>) {
@@ -73,8 +73,8 @@ open class ObsidilithSummonBlock(settings: Settings) : Block(settings) {
         protected val frameWithEyeShape: VoxelShape = Shapes.union(frameShape, eyeShape)
 
         fun onEnderEyeUsed(context: UseOnContext, cir: CallbackInfoReturnable<InteractionResult>) {
-            val world = context.world
-            val blockPos = context.blockPos
+            val world = context.level
+            val blockPos = context.clickedPos
             val blockState = world.getBlockState(blockPos)
             if (blockState.isOf(obsidilithSummonBlock) && !blockState.get(EndPortalFrameBlock.EYE)) {
                 val eventScheduler = ModComponents.getWorldEventScheduler(world)
@@ -103,7 +103,7 @@ open class ObsidilithSummonBlock(settings: Settings) : Block(settings) {
             eventScheduler: EventScheduler,
             blockPos: BlockPos
         ) {
-            val centralPos = blockPos.up().asVec3d().add(VecUtils.unit.multiply(0.5))
+            val centralPos = blockPos.above().asVec3d().add(VecUtils.unit.multiply(0.5))
             val particleVel = VecUtils.yAxis.multiply(-0.03)
             eventScheduler.addEvent(TimedEvent({
                 activateParticleFactory.build(
@@ -124,8 +124,8 @@ open class ObsidilithSummonBlock(settings: Settings) : Block(settings) {
                 val obsidilithEntity = Entities.OBSIDILITH.create(world)
                 if (obsidilithEntity != null) {
                     obsidilithEntity.syncPacketPositionCodec(pos.x, pos.y, pos.z)
-                    obsidilithEntity.updatePosition(pos.x, pos.y, pos.z)
-                    world.spawnEntity(obsidilithEntity)
+                    obsidilithEntity.absSnapTo(pos.x, pos.y, pos.z)
+                    world.addFreshEntity(obsidilithEntity)
                 }
             }, 100))
         }

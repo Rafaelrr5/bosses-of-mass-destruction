@@ -32,7 +32,7 @@ class SporeAction(private val entity: VoidBlossomEntity, private val eventSchedu
         )
 
         eventScheduler.addEvent(TimedEvent({
-            target.serverWorld.playSound(entity.pos, Mod.sounds.sporePrepare, SoundSource.HOSTILE, 1.5f, range = 32.0)
+            target.level().playSound(entity.pos, Mod.sounds.sporePrepare, SoundSource.HOSTILE, 1.5f, range = 32.0)
         }, 26))
 
         eventScheduler.addEvent(TimedEvent({
@@ -42,9 +42,9 @@ class SporeAction(private val entity: VoidBlossomEntity, private val eventSchedu
                     entity.world,
                     ExemptEntities(listOf(Entities.VOID_BLOSSOM))
                 )
-                projectile.setPosition(entity.eyePos)
+                projectile.setPos(entity.eyePosition)
                 ProjectileData(projectile, 0.75f, 0f)
-            }.throwProjectile(target.eyePos)
+            }.throwProjectile(target.eyePosition)
         }, 45, shouldCancel = shouldCancel))
 
         return 100

@@ -32,7 +32,7 @@ class ObsidilithStructureRepair : StructureRepair {
             worldEventScheduler.addEvent(TimedEvent({
                 world.playSound(null, topCenter, SoundEvents.BLOCK_STONE_PLACE, SoundSource.BLOCKS, 1.0f, world.random.randomPitch())
                 for (pos in ObsidilithUtils.circlePos) {
-                    world.removeBlock(BlockPos(pos.x.toInt(), y, pos.z.toInt()).add(topCenter), false)
+                    world.removeBlock(BlockPos(pos.x.toInt(), y, pos.z.toInt()).offset(topCenter), false)
                 }
                 if(y == 0) {
                     world.setBlockState(topCenter, ModBlocks.obsidilithSummonBlock.defaultState)
@@ -48,7 +48,7 @@ class ObsidilithStructureRepair : StructureRepair {
 
     override fun shouldRepairStructure(world: ServerLevel, structureStart: StructureStart): Boolean {
         val topCenter = getTopCenter(structureStart)
-        val noBoss = world.getEntities(Entities.OBSIDILITH) { it.squaredDistanceTo(topCenter.asVec3d()) < 100 * 100 }.none()
+        val noBoss = world.getEntities(Entities.OBSIDILITH) { it.distanceToSqr(topCenter.asVec3d()) < 100 * 100 }.none()
         val hasAltar = world.getBlockState(topCenter).block == ModBlocks.obsidilithSummonBlock
         return noBoss && !hasAltar
     }

@@ -13,6 +13,6 @@ class MaterialItem(settings: Settings?) : Item(settings) {
         tooltip: MutableList<Component>,
         type: TooltipFlag?
     ) {
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.crafting_material.tooltip").formatted(ChatFormatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.crafting_material.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 }

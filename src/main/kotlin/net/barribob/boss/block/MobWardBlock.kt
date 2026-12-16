@@ -49,11 +49,11 @@ import net.minecraft.world.level.block.RenderShape
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.shapes.CollisionContext
 
-class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<ChunkCacheBlockEntity>)?, settings: Settings) :
+class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<ChunkCacheBlockEntity>)?, settings: properties()) :
     BaseEntityBlock(settings),
     EntityBlock {
     init {
-        defaultState = stateManager.defaultState
+        defaultState = stateDefinition.defaultState
             .with(HorizontalDirectionalBlock.FACING, Direction.NORTH)
             .with(tripleBlockPart, TripleBlockPart.BOTTOM)
     }
@@ -65,7 +65,7 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {
-        return validateTicker(type, ModBlocks.mobWardEntityType, ChunkCacheBlockEntity::tick)
+        return createTickerHelper(type, ModBlocks.mobWardEntityType, ChunkCacheBlockEntity::tick)
     }
 
     override fun appendTooltip(
@@ -74,7 +74,7 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
         tooltip: MutableList<Component>?,
         options: TooltipFlag?
     ) {
-        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.mob_ward.tooltip").formatted(ChatFormatting.DARK_GRAY))
+        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.mob_ward.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 
     override fun getCodec(): MapCodec<out BaseEntityBlock> {
@@ -89,7 +89,7 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
         pos: BlockPos?,
         posFrom: BlockPos?
     ): BlockState? {
-        val thisState = state.get(tripleBlockPart)
+        val thisState = state.getValue(tripleBlockPart)
         val superState = super.updateShape(
             state,
             direction,
@@ -99,24 +99,24 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
             posFrom
         )
         val air = Blocks.AIR.defaultState
-        val otherState = newState.isOf(this)
-        val facingState = if (otherState) state.with(
+        val otherState = newState.is(this)
+        val facingState = if (otherState) state.setValue(
             HorizontalDirectionalBlock.FACING,
-            newState.get(HorizontalDirectionalBlock.FACING)
+            newState.getValue(HorizontalDirectionalBlock.FACING)
         ) else air
 
         return when (thisState) {
             TripleBlockPart.BOTTOM -> when (direction) {
-                Direction.UP -> if (otherState && newState.get(tripleBlockPart) == TripleBlockPart.MIDDLE) facingState else air
+                Direction.UP -> if (otherState && newState.getValue(tripleBlockPart) == TripleBlockPart.MIDDLE) facingState else air
                 else -> superState
             }
             TripleBlockPart.MIDDLE -> when (direction) {
-                Direction.UP -> if (otherState && newState.get(tripleBlockPart) == TripleBlockPart.TOP) facingState else air
-                Direction.DOWN -> if (otherState && newState.get(tripleBlockPart) == TripleBlockPart.BOTTOM) facingState else air
+                Direction.UP -> if (otherState && newState.getValue(tripleBlockPart) == TripleBlockPart.TOP) facingState else air
+                Direction.DOWN -> if (otherState && newState.getValue(tripleBlockPart) == TripleBlockPart.BOTTOM) facingState else air
                 else -> superState
             }
             TripleBlockPart.TOP -> when (direction) {
-                Direction.DOWN -> if (otherState && newState.get(tripleBlockPart) == TripleBlockPart.MIDDLE) facingState else air
+                Direction.DOWN -> if (otherState && newState.getValue(tripleBlockPart) == TripleBlockPart.MIDDLE) facingState else air
                 else -> superState
             }
             else -> air
@@ -125,17 +125,17 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
 
     override fun onBreak(world: Level, pos: BlockPos, state: BlockState, player: Player): BlockState? {
         if (!world.isClientSide && player.isCreative) {
-            val part = state.get(tripleBlockPart)
+            val part = state.getValue(tripleBlockPart)
             if (part == TripleBlockPart.MIDDLE) {
                 checkBreakPart(pos.below(), world, state, player, TripleBlockPart.BOTTOM)
-                checkBreakPart(pos.up(), world, state, player, TripleBlockPart.TOP)
+                checkBreakPart(pos.above(), world, state, player, TripleBlockPart.TOP)
             } else if (part == TripleBlockPart.TOP) {
                 checkBreakPart(pos.below(2), world, state, player, TripleBlockPart.BOTTOM)
                 checkBreakPart(pos.below(), world, state, player, TripleBlockPart.MIDDLE)
             }
         }
 
-        return super.onBreak(world, pos, state, player)
+        return super.playerWillDestroy(world, pos, state, player)
     }
 
     private fun checkBreakPart(
@@ -146,19 +146,19 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
         part: TripleBlockPart
     ) {
         val blockState2 = world.getBlockState(pos)
-        if (blockState2.block === state.block && blockState2.get(tripleBlockPart) == part) {
+        if (blockState2.block === state.block && blockState2.getValue(tripleBlockPart) == part) {
             world.setBlockState(pos, Blocks.AIR.defaultState, 35)
             world.levelEvent(player, 2001, pos, getId(blockState2))
         }
     }
 
     override fun getPlacementState(ctx: BlockPlaceContext): BlockState? {
-        val blockPos = ctx.blockPos
-        return if (blockPos.y < ctx.world.topY - 2 &&
-            ctx.world.getBlockState(blockPos.up()).canReplace(ctx) &&
-            ctx.world.getBlockState(blockPos.up(2)).canReplace(ctx)
+        val blockPos = ctx.clickedPos
+        return if (blockPos.y < ctx.level.topY - 2 &&
+            ctx.level.getBlockState(blockPos.up()).canReplace(ctx) &&
+            ctx.level.getBlockState(blockPos.up(2)).canReplace(ctx)
         ) {
-            ctx.world
+            ctx.level
             defaultState.with(DoorBlock.FACING, ctx.horizontalDirection).with(tripleBlockPart, TripleBlockPart.BOTTOM)
         } else {
             null
@@ -172,30 +172,30 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
         placer: LivingEntity?,
         itemStack: ItemStack?
     ) {
-        world.setBlockState(pos.up(), state.with(tripleBlockPart, TripleBlockPart.MIDDLE) as BlockState, 3)
-        world.setBlockState(pos.up(2), state.with(tripleBlockPart, TripleBlockPart.TOP) as BlockState, 3)
+        world.setBlockState(pos.above(), state.setValue(tripleBlockPart, TripleBlockPart.MIDDLE) as BlockState, 3)
+        world.setBlockState(pos.above(2), state.setValue(tripleBlockPart, TripleBlockPart.TOP) as BlockState, 3)
     }
 
     override fun canPlaceAt(state: BlockState, world: LevelReader, pos: BlockPos): Boolean {
         val blockPos = pos.below()
         val blockState = world.getBlockState(blockPos)
-        return if (state.get(tripleBlockPart) == TripleBlockPart.BOTTOM) blockState.isFaceSturdy(
+        return if (state.getValue(tripleBlockPart) == TripleBlockPart.BOTTOM) blockState.isFaceSturdy(
             world,
             blockPos,
             Direction.UP
-        ) else blockState.isOf(this)
+        ) else blockState.is(this)
     }
 
     override fun rotate(state: BlockState, rotation: Rotation): BlockState {
-        return state.with(
+        return state.setValue(
             HorizontalDirectionalBlock.FACING, rotation.rotate(
-                state.get(HorizontalDirectionalBlock.FACING)
+                state.getValue(HorizontalDirectionalBlock.FACING)
             )
         )
     }
 
     override fun mirror(state: BlockState, mirror: Mirror): BlockState {
-        return if (mirror == Mirror.NONE) state else state.rotate(mirror.getRotation(state.get(DoorBlock.FACING)))
+        return if (mirror == Mirror.NONE) state else state.rotate(mirror.getRotation(state.getValue(DoorBlock.FACING)))
     }
 
     override fun appendProperties(builder: StateDefinition.Builder<Block, BlockState>?) {
@@ -208,7 +208,7 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
         pos: BlockPos?,
         context: CollisionContext?
     ): VoxelShape {
-        return if (state.get(tripleBlockPart) == TripleBlockPart.TOP) blockShape else thinBlockShape
+        return if (state.getValue(tripleBlockPart) == TripleBlockPart.TOP) blockShape else thinBlockShape
     }
 
     private val blueFireParticleFactory = ClientParticleBuilder(Particles.SOUL_FLAME)
@@ -218,7 +218,7 @@ class MobWardBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<Ch
         .scale { 0.15f - (it * 0.1f) }
 
     override fun animateTick(state: BlockState, world: Level?, pos: BlockPos, random: RandomSource) {
-        if (state.get(tripleBlockPart) == TripleBlockPart.TOP) {
+        if (state.getValue(tripleBlockPart) == TripleBlockPart.TOP) {
             if (random.nextInt(3) == 0) {
                 val vecPos = pos.asVec3d().add(VecUtils.unit.multiply(0.5))
                 val randomHeight = RandomUtils.double(0.25) + 0.25

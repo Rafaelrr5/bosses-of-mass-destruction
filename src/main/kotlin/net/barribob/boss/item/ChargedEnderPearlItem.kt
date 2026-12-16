@@ -34,8 +34,8 @@ class ChargedEnderPearlItem(settings: Settings?) : Item(settings) {
         if (!world.isClientSide) {
             val projectile = ChargedEnderPearlEntity(world, user)
             projectile.setItem(itemStack)
-            projectile.setVelocity(user, user.pitch, user.yaw, 0.0f, 1.5f, 1.0f)
-            world.spawnEntity(projectile)
+            projectile.setVelocity(user, user.xRot, user.yRot, 0.0f, 1.5f, 1.0f)
+            world.addFreshEntity(projectile)
         }
         user.awardStat(Stats.USED.get(this))
         return InteractionResultHolder.success(itemStack, world.isClientSide())
@@ -47,7 +47,7 @@ class ChargedEnderPearlItem(settings: Settings?) : Item(settings) {
         tooltip: MutableList<Component>,
         type: TooltipFlag?
     ) {
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip").formatted(ChatFormatting.DARK_GRAY))
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip2").formatted(ChatFormatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip").withStyle(ChatFormatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip2").withStyle(ChatFormatting.DARK_GRAY))
     }
 }

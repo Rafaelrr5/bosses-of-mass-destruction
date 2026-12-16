@@ -46,14 +46,14 @@ class VolleyRageAction(
 
     private fun performVolley(target: ServerPlayer) : Int {
         val rageMissileVolleys = getRageMissileVolleys(entity).size
-        target.serverWorld.playSound(entity.pos, Mod.sounds.missilePrepare, SoundSource.HOSTILE, 4.0f, range = 64.0)
+        target.level().playSound(entity.pos, Mod.sounds.missilePrepare, SoundSource.HOSTILE, 4.0f, range = 64.0)
         for (i in 0 until rageMissileVolleys) {
             eventScheduler.addEvent(TimedEvent({
                 val targetPos = target.boundingBox.center
                 for (offset in getRageMissileVolleys(entity)[i]) {
                     missileThrower(offset).throwProjectile(targetPos.add(offset))
                 }
-                target.serverWorld.playSound(entity.pos, Mod.sounds.missileShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
+                target.level().playSound(entity.pos, Mod.sounds.missileShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
             },
                 ragedMissileVolleyInitialDelay + (i * ragedMissileVolleyBetweenVolleyDelay),
                 shouldCancel = shouldCancel))

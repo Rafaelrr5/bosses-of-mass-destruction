@@ -96,11 +96,11 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
             val attackHelper = LichActions(this, moveLogic)
             val moveHelper = LichMovement(this)
 
-            goalSelector.add(1, FloatGoal(this))
-            goalSelector.add(3, CompositeGoal(moveHelper.buildAttackMovement(), attackHelper.buildAttackGoal()))
-            goalSelector.add(4, moveHelper.buildWanderGoal())
+            goalSelector.addGoal(1, FloatGoal(this))
+            goalSelector.addGoal(3, CompositeGoal(moveHelper.buildAttackMovement(), attackHelper.buildAttackGoal()))
+            goalSelector.addGoal(4, moveHelper.buildWanderGoal())
 
-            targetSelector.add(2, FindTargetGoal(this, Player::class.java, { this.boundingBox.expand(it) }))
+            targetSelector.addGoal(2, FindTargetGoal(this, Player::class.java, { this.boundingBox.inflate(it) }))
         }
     }
 
@@ -119,7 +119,7 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
     }
 
     override fun clientTick() {
-        velocityHistory.set(velocity)
+        velocityHistory.set(deltaMovement)
     }
 
     override fun serverTick(serverWorld: ServerLevel) {
@@ -135,7 +135,7 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
     override fun getDeathSound(): SoundEvent = Mod.sounds.lichDeath
     override fun getSoundVolume(): Float = 5.0f
     override fun onClimbable(): Boolean = false
-    private fun cancelAttackAction() = isDead || target == null
+    private fun cancelAttackAction() = isDeadOrDying || target == null
 
     override fun onDeath(source: DamageSource?) {
         val expTicks = 18
@@ -144,9 +144,9 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
             VanillaCopies.awardExperience(expPerTick, eyePos(), world)
         }, 0, expTicks))
 
-        world.getEntities(EntityType.PHANTOM, AABB(blockPos).expand(100.0, 100.0, 100.0)) { true }.forEach(Phantom::kill)
+        world.getEntities(EntityType.PHANTOM, AABB(blockPos).inflate(100.0, 100.0, 100.0)) { true }.forEach(Phantom::kill)
 
-        super.onDeath(source)
+        super.die(source)
     }
 
     override fun fall(

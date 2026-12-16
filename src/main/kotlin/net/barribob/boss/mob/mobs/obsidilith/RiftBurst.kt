@@ -47,7 +47,7 @@ class RiftBurst(
             val columnVel = VecUtils.yAxis.multiply(rand.nextDouble() + 1).multiply(0.25)
             var ticks = 0
             eventScheduler.addEvent(TimedEvent({
-                val impactPos = pos.up(ticks)
+                val impactPos = pos.above(ticks)
                 world.spawnParticle(
                     columnParticle,
                     impactPos.asVec3d().add(VecUtils.unit.multiply(0.5)).add(RandomUtils.randVec().multiply(0.25)),
@@ -75,12 +75,12 @@ private fun defaultPosFinder(
 ): (Vec3) -> BlockPos? = {
     val above = BlockPos.containing(it.add(VecUtils.yAxis.multiply(14.0)))
     val groundPos = world.findGroundBelow(above)
-    val up = groundPos.up()
+    val up = groundPos.above()
     if (up.y + 28 >= above.y && isOpenBlock(up)) up else null
 }
 
 private fun isOpenBlock(world: ServerLevel): (BlockPos) -> Boolean = {
-    world.getBlockState(it).canReplace(
+    world.getBlockState(it).canBeReplaced(
         DirectionalPlaceContext(
             world,
             it,

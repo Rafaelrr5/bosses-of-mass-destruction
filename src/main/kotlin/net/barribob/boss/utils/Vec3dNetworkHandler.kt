@@ -29,7 +29,7 @@ class Vec3dNetworkHandler {
         val pos = packet.pos
 
         client.execute {
-            val world = client.world
+            val world = client.level
             if(world != null) {
                 val vecId = VecId.fromInt(id)
                 if(vecId != null) vecId.effectHandler().clientHandler(world, pos)

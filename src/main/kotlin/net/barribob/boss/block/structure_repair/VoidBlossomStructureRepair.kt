@@ -36,7 +36,7 @@ class VoidBlossomStructureRepair : StructureRepair {
 
     override fun shouldRepairStructure(world: ServerLevel, structureStart: StructureStart): Boolean {
         val centerPos = getCenterSpawn(structureStart, world)
-        return world.getEntities(Entities.VOID_BLOSSOM) { it.squaredDistanceTo(centerPos.asVec3d()) < 100 * 100 }.none()
+        return world.getEntities(Entities.VOID_BLOSSOM) { it.distanceToSqr(centerPos.asVec3d()) < 100 * 100 }.none()
     }
 
     private fun getCenterSpawn(
@@ -44,7 +44,7 @@ class VoidBlossomStructureRepair : StructureRepair {
         world: ServerLevel
     ): BlockPos {
         val pos = structureStart.boundingBox.center
-        return BossBlockDecorator.bossBlockOffset(pos, world.bottomY)
+        return BossBlockDecorator.bossBlockOffset(pos, world.minY)
     }
 
     companion object {

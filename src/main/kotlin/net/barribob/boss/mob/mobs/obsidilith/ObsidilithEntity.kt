@@ -69,9 +69,9 @@ class ObsidilithEntity(
         ignoreCameraFrustum = true
 
         if (!world.isClientSide && world is ServerLevel) {
-            goalSelector.add(1, buildAttackGoal())
+            goalSelector.addGoal(1, buildAttackGoal())
 
-            targetSelector.add(2, FindTargetGoal(this, Player::class.java, { boundingBox.expand(it) }))
+            targetSelector.addGoal(2, FindTargetGoal(this, Player::class.java, { boundingBox.inflate(it) }))
 
             preTickEvents.addEvent(TimedEvent({
                 world.playSound(pos, Mod.sounds.waveIndicator, SoundSource.HOSTILE, 1.5f, 0.7f)
@@ -86,7 +86,7 @@ class ObsidilithEntity(
 
     override fun defineSynchedData(builder: SynchedEntityData.Builder) {
         super.defineSynchedData(builder)
-        builder.add(isShielded, false)
+        builder.define(isShielded, false)
     }
 
     private fun buildAttackGoal(): ActionGoal {
@@ -109,7 +109,7 @@ class ObsidilithEntity(
         }
         getEntityData().set(isShielded, activePillars.any())
 
-        if (this.age % 40 == 0) {
+        if (this.tickCount % 40 == 0) {
             activePillars.randomOrNull()?.let {
                 MathUtils.lineCallback(it.asVec3d().add(0.5, 0.5, 0.5), eyePos(), 15) { vec3d, i ->
                     preTickEvents.addEvent(TimedEvent({
@@ -131,7 +131,7 @@ class ObsidilithEntity(
             if (world.isClientSide) effectHandler.handleStatus(ObsidilithUtils.deathStatus)
         }
 
-        super.onDeath(source)
+        super.die(source)
     }
 
     private fun canContinueAttack() = isAlive && target != null

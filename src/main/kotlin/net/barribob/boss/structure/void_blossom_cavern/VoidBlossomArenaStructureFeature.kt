@@ -21,13 +21,13 @@ class VoidBlossomArenaStructureFeature(codec: Config) : Structure(codec) {
             collector.addPiece(
                 CodeStructurePiece(
                     Mod.structures.voidBlossomCavernPiece,
-                    BoundingBox(BlockPos(x, y, z)).expand(32),
+                    BoundingBox(BlockPos(x, y, z)).inflatedBy(32),
                     VoidBlossomCavernPieceGenerator()
                 )
             )
         }
         
-        val CODEC: MapCodec<VoidBlossomArenaStructureFeature> = createCodec(::VoidBlossomArenaStructureFeature)
+        val CODEC: MapCodec<VoidBlossomArenaStructureFeature> = simpleCodec(::VoidBlossomArenaStructureFeature)
     }
 
     override fun getStructurePosition(context: Context): Optional<StructurePosition> {

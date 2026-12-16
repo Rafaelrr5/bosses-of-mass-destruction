@@ -9,7 +9,7 @@ fun Entity.addVelocity(vec: Vec3) {
 }
 
 fun Entity.setPos(vec: Vec3) {
-    this.updatePosition(vec.x, vec.y, vec.z)
+    this.absSnapTo(vec.x, vec.y, vec.z)
 }
 
 fun Entity.eyePos(): Vec3 = this.getEyePosition(1f)

@@ -45,7 +45,7 @@ class CometAction(
     override fun perform(): Int {
         val target = entity.target
         if (target !is ServerPlayer) return cometThrowCooldown
-        performCometThrow(target.serverWorld)
+        performCometThrow(target.level())
         return cometThrowCooldown
     }
 

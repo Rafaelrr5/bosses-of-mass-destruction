@@ -12,7 +12,7 @@ class DamageMemory(hitsToRemember: Int, private val entity: LivingEntity) : IDam
     override fun afterDamage(stats: IEntityStats, damageSource: DamageSource, amount: Float, result: Boolean) {
         val minimumDamageToNotice = 4
         if(result && damageSource.attacker != null && amount > minimumDamageToNotice) {
-            historicalData.set(DamageHistory(amount, damageSource, entity.age))
+            historicalData.set(DamageHistory(amount, damageSource, entity.tickCount))
         }
     }
 

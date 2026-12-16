@@ -33,7 +33,7 @@ class SwirlPunchAction(
         val unclenchTime = 60
         val closeFistAnimationTime = 7
 
-        entity.addVelocity(0.0, 0.7, 0.0)
+        entity.push(0.0, 0.7, 0.0)
         serverWorld.playSound(
             entity.pos,
             Mod.sounds.gauntletSpinPunch,
@@ -68,7 +68,7 @@ class SwirlPunchAction(
     private fun whilePunchActive() {
         testBlockPhysicalImpact()
         testEntityImpact()
-        val speed = entity.velocity.length()
+        val speed = entity.deltaMovement.length()
         previousSpeed = speed
     }
 
@@ -102,8 +102,8 @@ class SwirlPunchAction(
     private fun testEntityImpact() {
         val collidedEntities = entity.world.getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
         for (target in collidedEntities) {
-            entity.tryAttack(target)
-            target.addVelocity(entity.velocity.multiply(0.5))
+            entity.doHurtTarget(target)
+            target.addVelocity(entity.deltaMovement.multiply(0.5))
         }
     }
 }

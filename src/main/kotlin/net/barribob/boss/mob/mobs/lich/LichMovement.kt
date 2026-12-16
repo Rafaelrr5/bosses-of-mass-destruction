@@ -47,11 +47,11 @@ class LichMovement(val entity: LichEntity) {
     }
 
     private fun moveWhileAttacking(velocity: Vec3) {
-        entity.addVelocity(velocity)
+        entity.push(velocity)
 
         val target = entity.target
         if (target != null) {
-            entity.lookControl.lookAt(target.pos)
+            entity.lookControl.setLookAt(target.pos)
             entity.lookAtTarget(target.pos, entity.headRotSpeed.toFloat(), entity.maxHeadXRot.toFloat())
         }
     }
@@ -86,10 +86,10 @@ class LichMovement(val entity: LichEntity) {
     }
 
     private fun moveTowards(velocity: Vec3) {
-        entity.addVelocity(velocity)
+        entity.push(velocity)
 
         val lookTarget = entity.pos.add(newVec3d(y = entity.eyeHeight.toDouble())).add(velocity)
-        entity.lookControl.lookAt(lookTarget)
+        entity.lookControl.setLookAt(lookTarget)
         entity.lookAtTarget(lookTarget, entity.headRotSpeed.toFloat(), entity.maxHeadXRot.toFloat())
     }
 }

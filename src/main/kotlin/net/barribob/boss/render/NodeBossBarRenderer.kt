@@ -20,7 +20,7 @@ class NodeBossBarRenderer(
      */
     fun renderBossBar(backgroundTexture: Array<Identifier>, progressTexture: Array<Identifier>, drawContext: GuiGraphics, x: Int, y: Int, bossBar: BossEvent, callbackInfo: CallbackInfo) {
         val name = bossBar.name ?: return
-        val barContent = name.content
+        val barContent = name.contents
         if (barContent is TranslatableContents && barContent.key.equals(entityTypeKey)) {
             val colorLocation = bossBar.color.ordinal;
             drawContext.blitSprite(

@@ -64,9 +64,9 @@ class WaveAction(val entity: Mob) :
 
     private fun damageEntity(entity: LivingEntity) {
         val damage = this.entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-        entity.sendVelocity(Vec3(entity.velocity.x, 0.8, entity.velocity.z))
+        entity.sendVelocity(Vec3(entity.deltaMovement.x, 0.8, entity.deltaMovement.z))
         entity.igniteForSeconds(5.0f)
-        entity.damage(entity.world.damageSources.shieldPiercing(entity.world, this.entity), damage)
+        entity.hurtClient(entity.world.damageSources.shieldPiercing(entity.world, this.entity), damage)
     }
 
     companion object {

@@ -14,8 +14,8 @@ class SimpleMobSpawner(private val serverWorld: ServerLevel) : IMobSpawner {
     override fun spawn(pos: Vec3, entity: Entity) {
         entity.setPos(pos)
         if (entity is Mob) {
-            entity.initialize(serverWorld,
-                serverWorld.getLocalDifficulty(entity.getBlockPos()),
+            entity.finalizeSpawn(serverWorld,
+                serverWorld.getCurrentDifficultyAt(entity.blockPosition()),
                 EntitySpawnReason.MOB_SUMMONED,
                 null)
         }

@@ -32,7 +32,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.LevelAccessor
 import net.minecraft.world.level.LevelReader
 
-class VoidBlossomBlock(settings: Settings?) : Block(settings) {
+class VoidBlossomBlock(settings: properties()?) : Block(settings) {
     private val shape = box(2.0, 0.0, 2.0, 14.0, 3.0, 14.0)
     private val spikeParticleFactory = ClientParticleBuilder(Particles.LINE)
         .color { MathUtils.lerpVec(it, ModColors.VOID_PURPLE, ModColors.ULTRA_DARK_PURPLE) }
@@ -42,7 +42,7 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
         .age(10, 15)
 
     private fun healNearbyEntities(world: ServerLevel, pos: BlockPos) {
-        world.getEntities(Entities.VOID_BLOSSOM, AABB(pos).expand(40.0, 20.0, 40.0)) { true }.forEach {
+        world.getEntities(Entities.VOID_BLOSSOM, AABB(pos).inflate(40.0, 20.0, 40.0)) { true }.forEach {
             ModComponents.getWorldEventScheduler(world).addEvent(TimedEvent({
                 LichUtils.cappedHeal(EntityAdapter(it), EntityStats(it), VoidBlossomEntity.hpMilestones, 10f, it::heal)
             }, healAnimationDelay))
@@ -51,7 +51,7 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
     }
 
     override fun scheduledTick(state: BlockState, world: ServerLevel, pos: BlockPos, random: RandomSource) {
-        world.scheduleBlockTick(pos, this, healDelay)
+        world.scheduleTick(pos, this, healDelay)
         healNearbyEntities(world, pos)
     }
 
@@ -62,11 +62,11 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
         oldState: BlockState,
         notify: Boolean
     ) {
-        world.scheduleBlockTick(pos, this, 1)
+        world.scheduleTick(pos, this, 1)
     }
 
     override fun canPlaceAt(state: BlockState?, world: LevelReader, pos: BlockPos): Boolean {
-        return sideCoversSmallSquare(world, pos.below(), Direction.UP) && !world.isWater(pos)
+        return canSupportCenter(world, pos.below(), Direction.UP) && !world.isWaterAt(pos)
     }
 
     override fun updateShape(
@@ -90,9 +90,9 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
             for (z in -1..1) {
                 for(y in -1..1) {
                     if((x != 0 || z != 0)) {
-                        val pos1 = pos.add(x, y, z)
+                        val pos1 = pos.offset(x, y, z)
                         if(world.getBlockState(pos1).block == ModBlocks.vineWall) {
-                            world.scheduleBlockTick(pos1, ModBlocks.vineWall, (2 - y) * 20 + RandomUtils.range(0, 19))
+                            world.scheduleTick(pos1, ModBlocks.vineWall, (2 - y) * 20 + RandomUtils.range(0, 19))
                         }
                     }
                 }
@@ -116,7 +116,7 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
                 spikeParticleFactory.build(spawnPos, vel)
             }
         }
-        return super.onBreak(world, pos, state, player)
+        return super.playerWillDestroy(world, pos, state, player)
     }
 
     companion object {

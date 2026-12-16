@@ -22,9 +22,9 @@ class PetalBladeRenderer(
         light: Int,
     ) {
         val scale = 0.5f
-        matrices.push()
+        matrices.pushPose()
         matrices.scale(scale, scale, scale)
         VanillaCopies.renderBillboard(matrices, vertexConsumers, light, dispatcher, renderLayer, Axis.POSITIVE_Z.rotationDegrees(-entity.entityData.get(PetalBladeProjectile.renderRotation)))
-        matrices.pop()
+        matrices.popPose()
     }
 }

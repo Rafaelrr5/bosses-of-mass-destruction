@@ -22,14 +22,14 @@ class VoidBlossomCompoundHitbox(
 
     override fun updatePosition() {
         val rootYaw = hitboxes.getPart(root)
-        rootYaw.setRotation(0.0, -entity.yaw.toDouble(), 0.0, true)
+        rootYaw.setRotation(0.0, -entity.yRot.toDouble(), 0.0, true)
 
         rootYaw.setX(entity.x)
         rootYaw.setY(entity.y)
         rootYaw.setZ(entity.z)
 
         val overrideBox = hitboxes.overrideBox
-        if (overrideBox != null) overrideBox.box = collisionHitbox.offset(entity.pos).offset(-1.0, 0.0, -1.0)
+        if (overrideBox != null) overrideBox.box = collisionHitbox.move(entity.pos).offset(-1.0, 0.0, -1.0)
     }
 
     override fun getBounds(): EntityBounds = hitboxes
@@ -52,6 +52,6 @@ class VoidBlossomCompoundHitbox(
 
     override fun tick(world: ServerLevel) {
         val rootYaw = hitboxes.getPart(root)
-        rootYaw.setRotation(0.0, -entity.yaw.toDouble(), 0.0, true)
+        rootYaw.setRotation(0.0, -entity.yRot.toDouble(), 0.0, true)
     }
 }

@@ -29,7 +29,7 @@ class MagicMissileProjectile : BaseThrownItemEntity {
         val entity = entityHitResult.entity
         val owner = owner
         if (owner != null && owner is LivingEntity) {
-            entity.damage(
+            entity.hurtClient(
                 entity.world.damageSources.thrown(this, owner),
                 owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
             )

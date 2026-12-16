@@ -5,7 +5,7 @@ import net.minecraft.world.entity.ai.goal.Goal
 class CompositeGoal(vararg goals: Goal) : Goal() {
     private val goals = goals.toList()
     init {
-        goals.forEach { goal: Goal -> controls.addAll(goal.flags) }
+        goals.forEach { goal: Goal -> flags.addAll(goal.flags) }
     }
 
     override fun canUse(): Boolean = goals.all { it.canUse() }

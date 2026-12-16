@@ -9,9 +9,9 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.util.RandomSource
 import net.minecraft.world.level.Level
 
-class ObsidilithRuneBlock(settings: Settings) : Block(settings) {
+class ObsidilithRuneBlock(settings: properties()) : Block(settings) {
     private fun linkToEntities(world: ServerLevel, pos: BlockPos) {
-        world.getEntities(Entities.OBSIDILITH, AABB(pos).expand(15.0, 40.0, 15.0)) { true }.forEach {
+        world.getEntities(Entities.OBSIDILITH, AABB(pos).inflate(15.0, 40.0, 15.0)) { true }.forEach {
             it.addActivePillar(pos)
         }
     }
@@ -27,6 +27,6 @@ class ObsidilithRuneBlock(settings: Settings) : Block(settings) {
         oldState: BlockState,
         notify: Boolean
     ) {
-        world.scheduleBlockTick(pos, this, 10)
+        world.scheduleTick(pos, this, 10)
     }
 }

@@ -58,7 +58,7 @@ class LichStructureRepair : StructureRepair {
     override fun shouldRepairStructure(world: ServerLevel, structureStart: StructureStart): Boolean {
         val pos = altarCenter(world, structureStart)
         val hasAltar = world.getBlockState(pos.west(6)).block == ModBlocks.chiseledStoneAltar
-        val noBoss = world.getEntities(Entities.LICH) { it.squaredDistanceTo(pos.asVec3d()) < 100 * 100 }.none()
+        val noBoss = world.getEntities(Entities.LICH) { it.distanceToSqr(pos.asVec3d()) < 100 * 100 }.none()
         return !hasAltar && noBoss
     }
 }

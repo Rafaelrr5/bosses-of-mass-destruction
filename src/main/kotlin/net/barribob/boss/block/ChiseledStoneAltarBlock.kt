@@ -16,16 +16,16 @@ import net.minecraft.core.BlockPos
 import net.minecraft.util.RandomSource
 import net.minecraft.world.level.Level
 
-open class ChiseledStoneAltarBlock(settings: Settings) : Block(settings) {
+open class ChiseledStoneAltarBlock(settings: properties()) : Block(settings) {
     init {
-        defaultState = stateManager.defaultState.with(lit, false)
+        defaultState = stateDefinition.defaultState.with(lit, false)
     }
 
     override fun getPlacementState(ctx: BlockPlaceContext) = defaultState.with(lit, false) as BlockState
 
     override fun hasAnalogOutputSignal(state: BlockState?) = true
     override fun getComparatorOutput(state: BlockState, world: Level?, pos: BlockPos?): Int {
-        return if (state.get(lit) as Boolean) 15 else 0
+        return if (state.getValue(lit) as Boolean) 15 else 0
     }
 
     override fun appendProperties(builder: StateDefinition.Builder<Block?, BlockState?>) {
@@ -33,7 +33,7 @@ open class ChiseledStoneAltarBlock(settings: Settings) : Block(settings) {
     }
 
     override fun animateTick(state: BlockState, world: Level, pos: BlockPos, random: RandomSource) {
-        if (state.get(lit)) {
+        if (state.getValue(lit)) {
             if(random.nextInt(3) == 0) {
                 blueFireParticleFactory.build(
                     pos.asVec3d().add(0.5, 1.0, 0.5)

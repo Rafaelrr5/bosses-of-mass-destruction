@@ -41,7 +41,7 @@ class SpikeWaveAction(
         val firstBurstDelay = 20
         val secondBurstDelay = 45
         val thirdBurstDelay = 70
-        val world = target.serverWorld
+        val world = target.level()
 
         eventScheduler.addEvent(
             EventSeries(

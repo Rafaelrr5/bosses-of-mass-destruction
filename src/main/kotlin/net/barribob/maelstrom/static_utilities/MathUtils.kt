@@ -24,7 +24,7 @@ fun Double.format(digits: Int) = "%.${digits}f".format(this)
 object MathUtils {
     fun withinDistance(pos1: Vec3, pos2: Vec3, distance: Double): Boolean {
         if (distance < 0) throw IllegalArgumentException("Distance cannot be negative")
-        return pos1.squaredDistanceTo(pos2) < distance.pow(2.0)
+        return pos1.distanceToSqr(pos2) < distance.pow(2.0)
     }
 
     fun movingTowards(center: Vec3, pos: Vec3, direction: Vec3): Boolean {
@@ -72,7 +72,7 @@ object MathUtils {
         var collided = false
         val points = ceil(movement.length() / box.size).toInt()
         lineCallback(Vec3.ZERO, movement, points) { vec3d, _ ->
-            if (collision(box.offset(vec3d))) {
+            if (collision(box.move(vec3d))) {
                 collided = true
             }
         }
@@ -135,7 +135,7 @@ object MathUtils {
         for (x in -intRadius..intRadius) {
             for (z in -intRadius..intRadius) {
                 val pos = Vec3(x.toDouble(), 0.0, z.toDouble())
-                if (pos.lengthSquared() <= radiusSq) {
+                if (pos.lengthSqr() <= radiusSq) {
                     points.add(pos)
                 }
             }

@@ -31,7 +31,7 @@ class Spikes(
         return (0..12 step 6).mapNotNull {
             val above = BlockPos.containing(pos.add(VecUtils.yAxis.multiply(it.toDouble())))
             val groundPos = world.findGroundBelow(above, ::isOpenBlock)
-            val up = groundPos.up()
+            val up = groundPos.above()
             if (up.y + 5 >= above.y) {
                 placeRift(up)
                 groundPos
@@ -50,7 +50,7 @@ class Spikes(
         )
 
         eventScheduler.addEvent(TimedEvent({
-            val box = AABB(pos).expand(.0, 4.0, .0)
+            val box = AABB(pos).inflate(.0, 4.0, .0)
             val entities = world.getEntitiesOfClass(LivingEntity::class.java, box) { it != entity }
 
             entities.forEach {
@@ -63,10 +63,10 @@ class Spikes(
 
     private fun damageEntity(it: LivingEntity) {
         val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-        it.damage(entity.world.damageSources.shieldPiercing(entity.world, entity), damage)
+        it.hurtClient(entity.world.damageSources.shieldPiercing(entity.world, entity), damage)
     }
 
-    private fun isOpenBlock(up: BlockPos?) = world.getBlockState(up).canReplace(
+    private fun isOpenBlock(up: BlockPos?) = world.getBlockState(up).canBeReplaced(
         DirectionalPlaceContext(
             world,
             up,

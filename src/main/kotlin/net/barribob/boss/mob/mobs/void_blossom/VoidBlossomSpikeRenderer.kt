@@ -52,7 +52,7 @@ class VoidBlossomSpikeRenderer : IRenderer<VoidBlossomEntity> {
         val spikeWidth = textureRatio * spikeHeight * 0.5f
         val upProgress = (sin((min((spike.age + tickDelta) / (spike.maxAge * 0.4), 1.0)) * Math.PI * 0.5) - 1) * spikeHeight
         val texTransformer = textureMultiplier(1 / numTextures, floor(textureProgress * numTextures) / numTextures)
-        matrixStack.push()
+        matrixStack.pushPose()
         val offset = VanillaCopies.fromLerpedPosition(actor, 0.0, tickDelta).subtract(spike.pos)
         matrixStack.translate(-offset.x, upProgress - offset.y, -offset.z)
         val bottomPos = spike.offset
@@ -73,7 +73,7 @@ class VoidBlossomSpikeRenderer : IRenderer<VoidBlossomEntity> {
         val al = Mth.cos(q + 4.712389f) * spikeWidth
         val am = Mth.sin(q + 4.712389f) * spikeWidth
         val vertexConsumer: VertexConsumer = vertexConsumerProvider.getBuffer(layer)
-        val entry: PoseStack.Pose = matrixStack.peek()
+        val entry: PoseStack.Pose = matrixStack.last()
         val matrix4f = entry.model
         val matrix3f = entry.normal
         val c0 = texTransformer(0.4999f)
@@ -87,7 +87,7 @@ class VoidBlossomSpikeRenderer : IRenderer<VoidBlossomEntity> {
         VanillaCopies.method_23173(vertexConsumer, matrix4f, entry, aj, 0.0f, ak, red, green, blue, c1, 1.0f)
         VanillaCopies.method_23173(vertexConsumer, matrix4f, entry, al, 0.0f, am, red, green, blue, c0, 1.0f)
         VanillaCopies.method_23173(vertexConsumer, matrix4f, entry, al, spikeHeight, am, red, green, blue, c0, 0.0f)
-        matrixStack.pop()
+        matrixStack.popPose()
     }
 
     private fun textureMultiplier(multiplier: Float, adjustment: Float): (Float) -> Float = fun(texCoord): Float {

@@ -158,7 +158,7 @@ class NetworkUtils {
         val open = packet.open
 
         client.execute {
-            val entity = client.world?.getEntity(entityId)
+            val entity = client.level?.getEntity(entityId)
             if (entity is GauntletEntity) {
                 if (open) entity.hitboxHelper.setOpenHandHitbox() else entity.hitboxHelper.setClosedFistHitbox()
             }
@@ -171,8 +171,8 @@ class NetworkUtils {
         val playerIds = packet.players
 
         client.execute {
-            val entity = client.world?.getEntity(entityId)
-            val players: List<Player> = playerIds.map { client.world?.getEntity(it) }.filterIsInstance<Player>()
+            val entity = client.level?.getEntity(entityId)
+            val players: List<Player> = playerIds.map { client.level?.getEntity(it) }.filterIsInstance<Player>()
             if(entity is GauntletEntity) {
                 entity.clientBlindnessHandler.handlePlayerEffects(players)
             }
@@ -185,7 +185,7 @@ class NetworkUtils {
         val spikePos = packet.pos
 
         client.execute {
-            val entity = client.world?.getEntity(entityId)
+            val entity = client.level?.getEntity(entityId)
 
             if (entity is VoidBlossomEntity) {
                 entity.clientSpikeHandler.addSpike(spikePos)
@@ -199,7 +199,7 @@ class NetworkUtils {
         val dest = packet.dest
 
         client.execute {
-            val world = client.world
+            val world = client.level
             if (world != null) {
                 VoidBlossomBlock.handleVoidBlossomHeal(world, source, dest)
             }
@@ -221,7 +221,7 @@ class NetworkUtils {
         val dir = particlePacket.dir
 
         client.execute {
-            val world = client.world
+            val world = client.level
             if(world != null) {
                 VoidLilyBlockEntity.spawnVoidLilyParticles(world, pos, dir)
             }
@@ -231,7 +231,7 @@ class NetworkUtils {
     @Environment(EnvType.CLIENT)
     private fun handlePearlImpact(client: Minecraft, packet: ChargedEnderPearlImpactPacket) {
         client.execute {
-            val world = client.world
+            val world = client.level
             if(world != null) {
                 ChargedEnderPearlEntity.handlePearlImpact(packet.pos)
             }
@@ -243,7 +243,7 @@ class NetworkUtils {
         val pos = packet.pos
 
         client.execute {
-            val world = client.world
+            val world = client.level
             if(world != null) {
                 VoidBlossomStructureRepair.handleVoidBlossomRevivePacket(pos, world)
             }
@@ -255,7 +255,7 @@ class NetworkUtils {
         val pos = packet.pos
 
         client.execute {
-            val world = client.world
+            val world = client.level
             if(world != null) {
                 ObsidilithStructureRepair.handleObsidilithRevivePacket(pos, world)
             }

@@ -53,7 +53,7 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
 
     override fun tick(world: ClientLevel) {
         if (entity.random.nextDouble() > 0.9) idleParticles.build(
-            entity.pos.subtract(VecUtils.yAxis).add(RandomUtils.randVec().multiply(2.0)), entity.velocity
+            entity.pos.subtract(VecUtils.yAxis).add(RandomUtils.randVec().multiply(2.0)), entity.deltaMovement
         )
     }
 

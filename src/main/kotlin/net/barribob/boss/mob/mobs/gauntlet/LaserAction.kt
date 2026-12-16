@@ -72,8 +72,8 @@ class LaserAction(
         )
 
         if (result.type == HitResult.Type.BLOCK) {
-            if (entity.age % 2 == 0) {
-                entity.destroyBlocks(AABB(result.pos, result.pos).expand(0.1))
+            if (entity.tickCount % 2 == 0) {
+                entity.destroyBlocks(AABB(result.pos, result.pos).inflate(0.1))
             }
             applyLaserToEntities(result.pos)
         } else {
@@ -85,9 +85,9 @@ class LaserAction(
         val entitiesHit = entity.world.findEntitiesInLine(entity.eyePos(), laserTargetPos, entity)
             .filterIsInstance<LivingEntity>()
         for (hitEntity in entitiesHit) {
-            entity.getAttributeInstance(Attributes.GENERIC_ATTACK_DAMAGE)?.addTransientModifier(AttributeModifier(laserDamageModifier, -0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE))
-            entity.tryAttack(hitEntity)
-            entity.getAttributeInstance(Attributes.GENERIC_ATTACK_DAMAGE)?.removeModifier(laserDamageModifier)
+            entity.getAttribute(Attributes.GENERIC_ATTACK_DAMAGE)?.addTransientModifier(AttributeModifier(laserDamageModifier, -0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE))
+            entity.doHurtTarget(hitEntity)
+            entity.getAttribute(Attributes.GENERIC_ATTACK_DAMAGE)?.removeModifier(laserDamageModifier)
         }
     }
 

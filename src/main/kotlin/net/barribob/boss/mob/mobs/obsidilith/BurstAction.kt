@@ -48,8 +48,8 @@ class BurstAction(val entity: LivingEntity) :
 
     private fun damageEntity(livingEntity: LivingEntity) {
         val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-        livingEntity.sendVelocity(Vec3(livingEntity.velocity.x, 1.3, livingEntity.velocity.z))
-        livingEntity.damage(
+        livingEntity.sendVelocity(Vec3(livingEntity.deltaMovement.x, 1.3, livingEntity.deltaMovement.z))
+        livingEntity.hurtClient(
             world.damageSources.shieldPiercing(world, entity),
             damage
         )

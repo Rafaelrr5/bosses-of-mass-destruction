@@ -78,7 +78,7 @@ class LevitationBlockEntity(
             val chunksToCheck = mutableListOf<ChunkPos>()
             for (x in -2..2) {
                 for (z in -2..2) {
-                    chunksToCheck.add(ChunkPos(player.blockPos.add(ChunkPos(x, z).getBlockPos(0, 0, 0))))
+                    chunksToCheck.add(ChunkPos(player.blockPos.add(ChunkPos(x, z).getBlockAt(0, 0, 0))))
                 }
             }
             val hasLevitationBlock = chunksToCheck.any { it ->
@@ -105,22 +105,22 @@ class LevitationBlockEntity(
                     if (!player.isCreative && !player.isSpectator) {
                         player.abilities.allowFlying = false
                         player.abilities.flying = false
-                        player.connection.sendPacket(ClientboundPlayerAbilitiesPacket(player.abilities))
+                        player.connection.send(ClientboundPlayerAbilitiesPacket(player.abilities))
                     }
                     flight.remove(player)
                 }
             } else if (!flight.contains(player)) {
                 flight.add(player)
-                if (!player.abilities.allowFlying) {
+                if (!player.abilities.mayfly) {
                     player.abilities.allowFlying = true
-                    player.connection.sendPacket(ClientboundPlayerAbilitiesPacket(player.abilities))
+                    player.connection.send(ClientboundPlayerAbilitiesPacket(player.abilities))
                 }
             }
         }
 
         private fun getAffectingBox(world: Level, pos: Vec3) : AABB {
-            return AABB(pos.x, world.bottomY.toDouble(), pos.z, (pos.x + 1), world.height.toDouble(), (pos.z + 1))
-                .expand(tableOfElevationRadius, 0.0, tableOfElevationRadius)
+            return AABB(pos.x, world.minY.toDouble(), pos.z, (pos.x + 1), world.height.toDouble(), (pos.z + 1))
+                .inflate(tableOfElevationRadius, 0.0, tableOfElevationRadius)
         }
     }
 }
