@@ -18,8 +18,30 @@ test {
     useJUnitPlatform()
 }
 
+// Dev-only game tests (never in the shipped jar): ./gradlew runGametest
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
 loom {
     accessWidenerPath = file("src/main/resources/bomd.accesswidener")
+    mods {
+        "bosses_of_mass_destruction" { sourceSet sourceSets.main }
+        "bosses_of_mass_destruction_gametest" { sourceSet sourceSets.gametest }
+    }
+    runs {
+        gametest {
+            server()
+            name "Game Test"
+            vmArg "-Dfabric-api.gametest"
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get()}/gametest/report.xml"
+            runDir "build/gametest"
+            source sourceSets.gametest
+        }
+    }
 }
 
 repositories {

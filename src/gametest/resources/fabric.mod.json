@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "bosses_of_mass_destruction_gametest",
+  "version": "1.0.0",
+  "name": "BOMD game tests (dev only)",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "net.barribob.boss.gametest.BossGameTests"
+    ]
+  },
+  "depends": {
+    "bosses_of_mass_destruction": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}
