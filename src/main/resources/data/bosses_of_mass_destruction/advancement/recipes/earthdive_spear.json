@@ -33,7 +33,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "bosses_of_mass_destruction:earthdive_spear"
+        "recipes": "bosses_of_mass_destruction:earthdive_spear"
       }
     }
   },

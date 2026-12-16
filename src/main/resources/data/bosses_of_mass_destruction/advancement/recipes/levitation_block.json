@@ -33,7 +33,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "bosses_of_mass_destruction:levitation_block"
+        "recipes": "bosses_of_mass_destruction:levitation_block"
       }
     }
   },

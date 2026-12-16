@@ -9,7 +9,7 @@
       "translate": "advancements.adventure.night_lich_defeat.description"
     },
     "icon": {
-      "count" : 1,
+      "count": 1,
       "id": "bosses_of_mass_destruction:soul_star"
     },
     "frame": "challenge",
@@ -23,7 +23,11 @@
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "bosses_of_mass_destruction:lich"
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "bosses_of_mass_destruction:lich"
+          }
         }
       }
     }

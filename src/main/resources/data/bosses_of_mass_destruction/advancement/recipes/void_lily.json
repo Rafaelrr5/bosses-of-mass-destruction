@@ -21,7 +21,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "bosses_of_mass_destruction:void_lily"
+        "recipes": "bosses_of_mass_destruction:void_lily"
       }
     }
   },
