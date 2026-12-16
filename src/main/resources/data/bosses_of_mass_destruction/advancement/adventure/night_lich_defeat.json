@@ -15,8 +15,7 @@
     "frame": "challenge",
     "show_toast": true,
     "announce_to_chat": true,
-    "hidden": false,
-    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png"
+    "hidden": false
   },
   "criteria": {
     "bosses_of_mass_destruction:lich": {
