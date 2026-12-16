@@ -122,6 +122,12 @@ jar {
     from "LICENSE"
 }
 
+// Dev-only: the game tests as a separate mod jar, for running them on a production server with -Dfabric-api.gametest
+tasks.register("gametestJar", Jar) {
+    from sourceSets.gametest.output
+    archiveClassifier = "gametest"
+}
+
 publishing.repositories {
     // mavenLocal()
 }
