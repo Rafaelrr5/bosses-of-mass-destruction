@@ -1,20 +1,13 @@
 package net.barribob.boss.projectile.comet
 
-import net.barribob.boss.mob.GeoModel
+import com.geckolib.renderer.base.BoneSnapshots
 import net.barribob.boss.mob.utils.animation.ICodeAnimations
 import net.minecraft.util.Mth
-import software.bernie.geckolib.animation.AnimationState
 
 class CometCodeAnimations : ICodeAnimations<CometProjectile> {
-    override fun animate(
-        animatable: CometProjectile,
-        data: AnimationState<*>,
-        geoModel: GeoModel<CometProjectile>,
-    ) {
-        val pitch = Mth.lerpAngleDegrees(data.partialTick, animatable.xRot - 5, animatable.xRot)
-
-        val model = geoModel.getBakedModel(geoModel.getModelResource(animatable))
-
-        model.getBone("root1").ifPresent { it.rotX = Math.toRadians(pitch.toDouble()).toFloat() }
+    override fun extract(animatable: CometProjectile, partialTicks: Float): (BoneSnapshots) -> Unit {
+        val pitch = animatable.xRot
+        val rotation = Math.toRadians(Mth.rotLerp(partialTicks, pitch - 5f, pitch).toDouble()).toFloat()
+        return { snapshots -> snapshots.ifPresent("root1") { it.setRotX(rotation) } }
     }
 }

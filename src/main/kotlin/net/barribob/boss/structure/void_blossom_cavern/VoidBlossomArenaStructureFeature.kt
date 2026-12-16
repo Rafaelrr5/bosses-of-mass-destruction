@@ -11,13 +11,13 @@ import net.minecraft.world.level.levelgen.structure.Structure
 import net.minecraft.world.level.levelgen.structure.StructureType
 import java.util.*
 
-class VoidBlossomArenaStructureFeature(codec: Config) : Structure(codec) {
+class VoidBlossomArenaStructureFeature(codec: StructureSettings) : Structure(codec) {
 
     companion object {
-        fun addPieces(collector : StructurePiecesBuilder, context : Context) {
-            val x = context.chunkPos().startX
-            val z = context.chunkPos().startZ
-            val y = 35 + context.chunkGenerator.minimumY
+        fun addPieces(collector : StructurePiecesBuilder, context : GenerationContext) {
+            val x = context.chunkPos().minBlockX
+            val z = context.chunkPos().minBlockZ
+            val y = 35 + context.chunkGenerator().minY
             collector.addPiece(
                 CodeStructurePiece(
                     Mod.structures.voidBlossomCavernPiece,
@@ -30,13 +30,13 @@ class VoidBlossomArenaStructureFeature(codec: Config) : Structure(codec) {
         val CODEC: MapCodec<VoidBlossomArenaStructureFeature> = simpleCodec(::VoidBlossomArenaStructureFeature)
     }
 
-    override fun getStructurePosition(context: Context): Optional<StructurePosition> {
-        return getStructurePosition(
+    override fun findGenerationPoint(context: GenerationContext): Optional<GenerationStub> {
+        return onTopOfChunkCenter(
             context, Heightmap.Types.WORLD_SURFACE_WG
-        ) { collector: StructurePiecesBuilder? -> addPieces(collector as StructurePiecesBuilder, context) }
+        ) { collector -> addPieces(collector, context) }
     }
 
-    override fun getType(): StructureType<*> {
+    override fun type(): StructureType<*> {
         return Mod.structures.voidBlossomStructureType
     }
 }

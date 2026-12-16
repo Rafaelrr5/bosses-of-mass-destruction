@@ -4,6 +4,7 @@ import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile
 import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.HitResult
@@ -15,7 +16,7 @@ abstract class BaseThrownItemEntity : ThrowableItemProjectile {
     protected open val collisionPredicate: Predicate<HitResult> = Predicate<HitResult> { !level().isClientSide }
 
     constructor(
-        entityType: EntityType<out ThrowableItemProjectile>, world: Level?
+        entityType: EntityType<out ThrowableItemProjectile>, world: Level
     ) : super(entityType, world) {
         entityCollisionPredicate = Predicate { true }
     }
@@ -29,6 +30,7 @@ abstract class BaseThrownItemEntity : ThrowableItemProjectile {
         entityType,
         livingEntity,
         world,
+        ItemStack(Items.SNOWBALL)
     ) {
         this.entityCollisionPredicate = collisionPredicate
     }

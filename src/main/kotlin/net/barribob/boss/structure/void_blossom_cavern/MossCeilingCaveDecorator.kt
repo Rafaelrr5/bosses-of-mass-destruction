@@ -25,8 +25,8 @@ class MossCeilingCaveDecorator(private val bottomOfWorld: Int, private val rando
         val spacedMossCeilingPositions =
             mossCeilingPositions.groupBy { Pair(it.x shr 3, it.z shr 3) }.map { it.value.first() }
         for (mossPos in spacedMossCeilingPositions) {
-            if (boundingBox.contains(mossPos)) {
-                world.getConfiguredFeature(CaveFeatures.MOSS_PATCH_CEILING).generate(world, chunkGenerator, random, mossPos)
+            if (boundingBox.isInside(mossPos)) {
+                world.getConfiguredFeature(CaveFeatures.MOSS_PATCH_CEILING).place(world, chunkGenerator, random, mossPos)
             }
         }
     }

@@ -29,10 +29,10 @@ class CodeStructurePiece : StructurePiece, IStructurePiece {
         setOrientation(Direction.NORTH)
     }
 
-    override fun writeNbt(context: StructurePieceSerializationContext?, nbt: CompoundTag?) {
+    override fun addAdditionalSaveData(context: StructurePieceSerializationContext, nbt: CompoundTag) {
     }
 
-    override fun generate(world: WorldGenLevel, structureAccessor: StructureManager, chunkGenerator: ChunkGenerator, random: net.minecraft.util.RandomSource?, chunkBox: BoundingBox, chunkPos: ChunkPos, pos: BlockPos) {
+    override fun postProcess(world: WorldGenLevel, structureAccessor: StructureManager, chunkGenerator: ChunkGenerator, random: net.minecraft.util.RandomSource, chunkBox: BoundingBox, chunkPos: ChunkPos, pos: BlockPos) {
         pieceGenerator.generate(
             world,
             structureAccessor,
@@ -46,10 +46,10 @@ class CodeStructurePiece : StructurePiece, IStructurePiece {
     }
 
     override fun addBlock(world: WorldGenLevel, block: BlockState, pos: BlockPos, box: BoundingBox) {
-        super.addBlock(world, block, pos.x, pos.y, pos.z, box)
+        placeBlock(world, block, pos.x, pos.y, pos.z, box)
     }
 
-    override fun getRotation(): Rotation? = null
-    override fun getMirror(): Mirror? = null
-    override fun getFacing(): Direction? = null
+    override fun getRotation(): Rotation = Rotation.NONE
+    override fun getMirror(): Mirror = Mirror.NONE
+    override fun getOrientation(): Direction? = null
 }

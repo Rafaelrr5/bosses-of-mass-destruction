@@ -1,18 +1,21 @@
 package net.barribob.boss.item
 
 import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.component.TooltipDisplay
+import java.util.function.Consumer
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.network.chat.Component
 import net.minecraft.ChatFormatting
 
-class CrystalFruitItem(settings: Settings?) : Item(settings) {
-    override fun appendTooltip(
-        stack: ItemStack?,
-        context: TooltipContext?,
-        tooltip: MutableList<Component>,
-        type: TooltipFlag?
+class CrystalFruitItem(settings: Properties) : Item(settings) {
+    override fun appendHoverText(
+        stack: ItemStack,
+        context: TooltipContext,
+        display: TooltipDisplay,
+        tooltip: Consumer<Component>,
+        type: TooltipFlag
     ) {
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.crystal_fruit.tooltip").withStyle(ChatFormatting.DARK_GRAY))
+        tooltip.accept(Component.translatable("item.bosses_of_mass_destruction.crystal_fruit.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 }

@@ -1,6 +1,8 @@
 package net.barribob.boss.item
 
 import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.component.TooltipDisplay
+import java.util.function.Consumer
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -10,44 +12,45 @@ import net.minecraft.stats.Stats
 import net.minecraft.network.chat.Component
 import net.minecraft.ChatFormatting
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.InteractionResult
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.Level
 
-class ChargedEnderPearlItem(settings: Settings?) : Item(settings) {
+class ChargedEnderPearlItem(settings: Properties) : Item(settings) {
     val itemCooldown = 180
 
-    override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
+    override fun use(world: Level, user: Player, hand: InteractionHand): InteractionResult {
         val itemStack = user.getItemInHand(hand)
         world.playSound(
             null as Player?,
             user.x,
             user.y,
             user.z,
-            SoundEvents.ENTITY_ENDER_PEARL_THROW,
+            SoundEvents.ENDER_PEARL_THROW,
             SoundSource.NEUTRAL,
             0.5f,
             0.4f / (world.getRandom().nextFloat() * 0.4f + 0.8f)
         )
 
-        user.cooldowns[this] = itemCooldown
+        user.cooldowns.addCooldown(itemStack, itemCooldown)
 
-        if (!world.isClientSide) {
-            val projectile = ChargedEnderPearlEntity(world, user)
-            projectile.setItem(itemStack)
+        if (world is ServerLevel) {
+            val projectile = ChargedEnderPearlEntity(world, user, itemStack)
             projectile.shootFromRotation(user, user.xRot, user.yRot, 0.0f, 1.5f, 1.0f)
             world.addFreshEntity(projectile)
         }
-        user.awardStat(Stats.USED.get(this))
-        return InteractionResultHolder.success(itemStack, world.isClientSide())
+        user.awardStat(Stats.ITEM_USED.get(this))
+        return if (world.isClientSide) InteractionResult.SUCCESS else InteractionResult.CONSUME
     }
 
-    override fun appendTooltip(
-        stack: ItemStack?,
-        context: TooltipContext?,
-        tooltip: MutableList<Component>,
-        type: TooltipFlag?
+    override fun appendHoverText(
+        stack: ItemStack,
+        context: TooltipContext,
+        display: TooltipDisplay,
+        tooltip: Consumer<Component>,
+        type: TooltipFlag
     ) {
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip").withStyle(ChatFormatting.DARK_GRAY))
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip2").withStyle(ChatFormatting.DARK_GRAY))
+        tooltip.accept(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip").withStyle(ChatFormatting.DARK_GRAY))
+        tooltip.accept(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip2").withStyle(ChatFormatting.DARK_GRAY))
     }
 }

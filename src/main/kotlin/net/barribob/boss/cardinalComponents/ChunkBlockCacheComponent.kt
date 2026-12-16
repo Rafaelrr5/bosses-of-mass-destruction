@@ -1,8 +1,8 @@
 package net.barribob.boss.cardinalComponents
 
 import net.minecraft.world.level.block.Block
-import net.minecraft.nbt.CompoundTag
-import net.minecraft.core.HolderLookup
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.Level
@@ -24,9 +24,9 @@ class ChunkBlockCacheComponent(val world: Level) : IChunkBlockCacheComponent {
         map[chunkPos]?.get(block)?.remove(pos)
     }
 
-    override fun readFromNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
+    override fun readData(input: ValueInput) {
     }
 
-    override fun writeToNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
+    override fun writeData(output: ValueOutput) {
     }
 }

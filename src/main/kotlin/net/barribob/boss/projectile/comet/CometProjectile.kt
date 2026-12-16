@@ -12,6 +12,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.level.Level
+import net.minecraft.server.level.ServerLevel
 import com.geckolib.animatable.GeoEntity
 import com.geckolib.animatable.instance.AnimatableInstanceCache
 import com.geckolib.animatable.manager.AnimatableManager
@@ -21,7 +22,7 @@ class CometProjectile : BaseThrownItemEntity, GeoEntity {
     private var impacted: Boolean = false
     private var impactAction: ((Vec3) -> Unit)? = null
 
-    constructor(entityType: EntityType<out ThrowableItemProjectile>, world: Level?) : super(entityType, world)
+    constructor(entityType: EntityType<out ThrowableItemProjectile>, world: Level) : super(entityType, world)
 
     constructor(livingEntity: LivingEntity, world: Level, impactAction: (Vec3) -> Unit, exemptEntities: List<EntityType<*>>) : super(
         Entities.COMET,
@@ -36,8 +37,8 @@ class CometProjectile : BaseThrownItemEntity, GeoEntity {
         if (impacted) return
 
         impacted = true
-        val owner = owner
-        if (owner != null && owner is LivingEntity) {
+        val owner = getOwner()
+        if (owner is LivingEntity) {
             impactAction?.let { it(position()) }
             discard()
         }
@@ -47,17 +48,17 @@ class CometProjectile : BaseThrownItemEntity, GeoEntity {
         onImpact()
     }
 
-    override fun onHitBlock(blockHitResult: BlockHitResult?) {
+    override fun onHitBlock(blockHitResult: BlockHitResult) {
         onImpact()
         super.onHitBlock(blockHitResult)
     }
 
-    override fun damage(source: DamageSource?, amount: Float): Boolean {
+    override fun hurtServer(world: ServerLevel, source: DamageSource, amount: Float): Boolean {
         onImpact()
-        return super.hurtClient(source, amount)
+        return super.hurtServer(world, source, amount)
     }
 
-    override fun canCollideWith(other: Entity?): Boolean {
+    override fun canCollideWith(other: Entity): Boolean {
         return true
     }
 
@@ -67,5 +68,5 @@ class CometProjectile : BaseThrownItemEntity, GeoEntity {
     private val animationFactory = GeckoLibUtil.createInstanceCache(this)
     override fun getAnimatableInstanceCache(): AnimatableInstanceCache = animationFactory
 
-    override fun getPitch() = tickCount * 5f
+    override fun getXRot() = tickCount * 5f
 }

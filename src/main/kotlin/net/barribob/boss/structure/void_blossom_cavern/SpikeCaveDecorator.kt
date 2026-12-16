@@ -22,7 +22,7 @@ class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Ran
 
     override fun onBlockPlaced(pos: BlockPos, block: Block) {
         val spikeSpacing = (random.nextInt(20) + 10).toDouble().pow(2)
-        if (pos.y == 5 + bottomOfWorld && block != Blocks.AIR && spikePositions.all { it.getSquaredDistance(pos) > spikeSpacing }) {
+        if (pos.y == 5 + bottomOfWorld && block != Blocks.AIR && spikePositions.all { it.distSqr(pos) > spikeSpacing }) {
             spikePositions.add(pos)
         }
     }
@@ -39,8 +39,8 @@ class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Ran
         for (outerPos in spacesSpikePositions) {
             val centerDirection = pos.subtract(outerPos).asVec3d().planeProject(VecUtils.yAxis).normalize()
             val tip = centerDirection
-                .multiply((5 + random.nextInt(3)).toDouble())
-                .add(VecUtils.yAxis.multiply((7 + random.nextInt(5)).toDouble()))
+                .scale((5 + random.nextInt(3)).toDouble())
+                .add(VecUtils.yAxis.scale((7 + random.nextInt(5)).toDouble()))
             generateSpike(outerPos, outerPos.offset(BlockPos.containing(tip)), structurePiece, world, boundingBox, centerDirection)
         }
     }
@@ -53,10 +53,10 @@ class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Ran
         boundingBox: BoundingBox,
         centerDirection: Vec3
     ) {
-        val centerDirectionPos = centerDirection.multiply(3.0)
+        val centerDirectionPos = centerDirection.scale(3.0)
         val blockSet = baseBlocks.map{BlockPos.containing(it)}.toSet()
-        val innerBlockSet = blockSet.filter { it.getSquaredDistance(centerDirectionPos) < 2.0.pow(2) }.toSet()
-        val middleBlockSet = blockSet.subtract(innerBlockSet).filter { it.getSquaredDistance(centerDirectionPos) < 3.7.pow(2) }.toSet()
+        val innerBlockSet = blockSet.filter { it.distToCenterSqr(centerDirectionPos.x, centerDirectionPos.y, centerDirectionPos.z) < 2.0.pow(2) }.toSet()
+        val middleBlockSet = blockSet.subtract(innerBlockSet).filter { it.distToCenterSqr(centerDirectionPos.x, centerDirectionPos.y, centerDirectionPos.z) < 3.7.pow(2) }.toSet()
         val outerBlockSet = blockSet.subtract(middleBlockSet).subtract(innerBlockSet)
 
         for (block in innerBlockSet) {

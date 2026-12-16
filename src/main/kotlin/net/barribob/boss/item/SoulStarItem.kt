@@ -16,6 +16,8 @@ import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.component.TooltipDisplay
+import java.util.function.Consumer
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.EnderEyeItem
 import net.minecraft.world.item.Item
@@ -36,24 +38,26 @@ import net.minecraft.world.level.Level
 import net.minecraft.ChatFormatting
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
-import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.item.component.SwingAnimation
+import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.level.block.Rotation
 
-class SoulStarItem(settings: Settings?) : Item(settings) {
-    override fun appendTooltip(
-        stack: ItemStack?,
-        context: TooltipContext?,
-        tooltip: MutableList<Component>,
-        type: TooltipFlag?
+class SoulStarItem(settings: Properties) : Item(settings) {
+    override fun appendHoverText(
+        stack: ItemStack,
+        context: TooltipContext,
+        display: TooltipDisplay,
+        tooltip: Consumer<Component>,
+        type: TooltipFlag
     ) {
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.soul_star.tooltip").withStyle(ChatFormatting.DARK_GRAY))
+        tooltip.accept(Component.translatable("item.bosses_of_mass_destruction.soul_star.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 
     override fun useOn(context: UseOnContext): InteractionResult {
         val world = context.level
         val blockPos = context.clickedPos
         val blockState = world.getBlockState(blockPos)
-        if (blockState.is(ModBlocks.chiseledStoneAltar) && !blockState.getValue(ChiseledStoneAltarBlock.lit)) {
+        if (blockState.block === ModBlocks.chiseledStoneAltar && !blockState.getValue(ChiseledStoneAltarBlock.lit)) {
             return if (world.isClientSide) {
                 clientSoulStartPlace(blockPos)
                 InteractionResult.SUCCESS
@@ -84,19 +88,19 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
     ) {
         val blockState2 = blockState.setValue(ChiseledStoneAltarBlock.lit, true)
         world.setBlock(blockPos, blockState2, 2)
-        context.itemStack.shrink(1)
+        context.itemInHand.shrink(1)
         val quarterAltarPosition = listOf(BlockPos(12, 0, 0), BlockPos(6, 0, 6))
         val allPotentialAltarPositions = Rotation.values().flatMap { rot -> quarterAltarPosition.map { it.rotate(rot) } }
         val numberOfAltarsFilled = allPotentialAltarPositions.count {
             val state = world.getBlockState(blockPos.offset(it))
-            state.contains(ChiseledStoneAltarBlock.lit) && state.getValue(ChiseledStoneAltarBlock.lit)
+            state.hasProperty(ChiseledStoneAltarBlock.lit) && state.getValue(ChiseledStoneAltarBlock.lit)
         }
         if (numberOfAltarsFilled == 3) {
             val eventScheduler = ModComponents.getWorldEventScheduler(world)
             eventScheduler.addEvent(TimedEvent({
                 allPotentialAltarPositions.forEach {
                     if (world.getBlockState(blockPos.offset(it))
-                            .contains(ChiseledStoneAltarBlock.lit)
+                            .hasProperty(ChiseledStoneAltarBlock.lit)
                     ) world.destroyBlock(blockPos.offset(it), false)
                 }
 
@@ -111,7 +115,7 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
     private fun clientSoulStartPlace(blockPos: BlockPos) {
         val centralPos = blockPos.asVec3d().add(Vec3(0.5, 1.2, 0.5))
         MathUtils.circleCallback(0.5, 15, VecUtils.yAxis) {
-            val particleVel = VecUtils.yAxis.multiply(0.03 + net.barribob.maelstrom.static_utilities.RandomUtils.double(0.01))
+            val particleVel = VecUtils.yAxis.scale(0.03 + net.barribob.maelstrom.static_utilities.RandomUtils.double(0.01))
             val particlePos = centralPos.add(it)
             ChiseledStoneAltarBlock.blueFireParticleFactory.build(particlePos, particleVel)
         }
@@ -120,13 +124,13 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
     /**
      * [EnderEyeItem.use]
      */
-    override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
+    override fun use(world: Level, user: Player, hand: InteractionHand): InteractionResult {
         val itemStack = user.getItemInHand(hand)
         val hitResult: HitResult = getPlayerPOVHitResult(world, user, ClipContext.Fluid.NONE)
         return if (hitResult.type == HitResult.Type.BLOCK && world.getBlockState((hitResult as BlockHitResult).blockPos)
-                .is(ModBlocks.chiseledStoneAltar)
+                .block === ModBlocks.chiseledStoneAltar
         ) {
-            InteractionResultHolder.pass(itemStack)
+            InteractionResult.PASS
         } else {
             user.startUsingItem(hand)
             if (world is ServerLevel) {
@@ -141,7 +145,7 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
                         user.x,
                         user.y,
                         user.z,
-                        SoundEvents.ENTITY_ENDER_EYE_LAUNCH,
+                        SoundEvents.ENDER_EYE_LAUNCH,
                         SoundSource.NEUTRAL,
                         0.5f,
                         0.4f / (world.random.nextFloat() * 0.4f + 0.8f)
@@ -149,13 +153,13 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
                     if (!user.abilities.instabuild) {
                         itemStack.shrink(1)
                     }
-                    user.awardStat(Stats.USED.get(this))
-                    user.swing(hand, true)
-                    return InteractionResultHolder.success(itemStack)
+                    user.awardStat(Stats.ITEM_USED.get(this))
+                    user.swing(hand, SwingAnimation.DEFAULT, true)
+                    return InteractionResult.CONSUME
                 }
-                return InteractionResultHolder.pass(itemStack)
+                return InteractionResult.PASS
             }
-            InteractionResultHolder.consume(itemStack)
+            InteractionResult.CONSUME
         }
     }
 
@@ -173,9 +177,9 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
             ).tryPlacement(200)
 
             if (!spawned) {
-                val entity = Entities.LICH.create(world)
+                val entity = Entities.LICH.create(world, EntitySpawnReason.TRIGGERED)
                 if (entity != null) {
-                    val defaultSpawnPos = spawnPos.add(VecUtils.xAxis.multiply(5.0))
+                    val defaultSpawnPos = spawnPos.add(VecUtils.xAxis.scale(5.0))
                     entity.syncPacketPositionCodec(defaultSpawnPos.x, defaultSpawnPos.y, defaultSpawnPos.z)
                     entity.absSnapTo(defaultSpawnPos.x, defaultSpawnPos.y, defaultSpawnPos.z)
                     world.addFreshEntity(entity)

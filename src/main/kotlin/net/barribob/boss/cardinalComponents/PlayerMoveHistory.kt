@@ -2,8 +2,8 @@ package net.barribob.boss.cardinalComponents
 
 import net.barribob.maelstrom.general.data.HistoricalData
 import net.minecraft.world.entity.player.Player
-import net.minecraft.nbt.CompoundTag
-import net.minecraft.core.HolderLookup
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.Vec3
 
 class PlayerMoveHistory(val player: Player) : IPlayerMoveHistoryComponent {
@@ -22,9 +22,9 @@ class PlayerMoveHistory(val player: Player) : IPlayerMoveHistoryComponent {
     }
 
     override fun getHistoricalPositions(): List<Vec3> = positionalHistory.getAll()
-    override fun readFromNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
+    override fun readData(input: ValueInput) {
     }
 
-    override fun writeToNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
+    override fun writeData(output: ValueOutput) {
     }
 }

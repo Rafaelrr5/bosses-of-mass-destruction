@@ -9,11 +9,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.util.RandomSource
 import net.minecraft.world.level.WorldGenLevel
 import net.minecraft.world.level.chunk.ChunkGenerator
-import net.minecraft.world.level.levelgen.feature.Feature
 import net.minecraft.data.worldgen.features.CaveFeatures
-import net.minecraft.world.level.levelgen.feature.configurations.VegetationPatchConfiguration
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext
-import java.util.*
 
 class MossFloorCaveDecorator(private val bottomOfWorld: Int, private val random: RandomSource) : ICaveDecorator {
     private val mossFloorPositions = mutableListOf<BlockPos>()
@@ -34,18 +30,8 @@ class MossFloorCaveDecorator(private val bottomOfWorld: Int, private val random:
     ) {
         val spacedMossPositions = mossFloorPositions.groupBy { Pair(it.x shr 3, it.z shr 3) }.map { it.value.first() }
         for (mossPos in spacedMossPositions) {
-            if (boundingBox.contains(mossPos)) {
-                val configuredFeature = world.getConfiguredFeature(CaveFeatures.MOSS_PATCH)
-                Feature.VEGETATION_PATCH.generate(
-                    FeaturePlaceContext(
-                        Optional.of(configuredFeature),
-                        world,
-                        chunkGenerator,
-                        random,
-                        mossPos,
-                        configuredFeature.config() as VegetationPatchConfiguration
-                    )
-                )
+            if (boundingBox.isInside(mossPos)) {
+                world.getConfiguredFeature(CaveFeatures.MOSS_PATCH).place(world, chunkGenerator, random, mossPos)
             }
         }
     }

@@ -19,7 +19,6 @@ import net.minecraft.util.RandomSource
 import net.minecraft.world.level.WorldGenLevel
 import net.minecraft.world.level.StructureManager
 import net.minecraft.world.level.chunk.ChunkGenerator
-import net.minecraft.world.level.levelgen.feature.Feature
 import kotlin.math.sqrt
 
 class VoidBlossomCavernPieceGenerator : IPieceGenerator {
@@ -62,8 +61,8 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
         bottomOfWorld: Int
     ) {
         val noiseMultiplier = 0.005
-        val outerWallDistance = UniformInt.create(3, 4)
-        val pointOffset = UniformInt.create(1, 2)
+        val outerWallDistance = UniformInt.of(3, 4)
+        val pointOffset = UniformInt.of(1, 2)
         val minY = bottomOfWorld - pos.y
         val maxY = minY + 32
         val minXZ = -32
@@ -73,8 +72,8 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
 
         val randoms: MutableList<Pair<BlockPos, Int>> = Lists.newLinkedList()
         val chunkRandom = WorldgenRandom(LegacyRandomSource(world.seed))
-        val doublePerlinNoiseSampler = NormalNoise.create(chunkRandom, -4, 1.0)
-        val d = distributionPoints.toDouble() / outerWallDistance.max.toDouble()
+        val doublePerlinNoiseSampler = NormalNoise.createParity(-4, 1.0).create(chunkRandom)
+        val d = distributionPoints.toDouble() / outerWallDistance.maxInclusive().toDouble()
         val airThickness = 1.0 / sqrt(25.2 + d)
         val outerLayerThickness = 1.0 / sqrt(30.2 + d)
 
@@ -82,19 +81,18 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
         var r = 0
         while (r < distributionPoints) {
             randomPos =
-                pos.offset(outerWallDistance[random], outerWallDistance[random], outerWallDistance[random])
+                pos.offset(outerWallDistance.sample(random), outerWallDistance.sample(random), outerWallDistance.sample(random))
             randoms.add(
                 Pair.of(
                     randomPos,
-                    pointOffset[random]
+                    pointOffset.sample(random)
                 )
             )
             ++r
         }
 
-        val predicate = Feature.isReplaceable(BlockTags.FEATURES_CANNOT_REPLACE)
         val positions: Iterator<BlockPos> =
-            BlockPos.iterate(pos.offset(minXZ, minY, minXZ), pos.offset(maxXZ, maxY, maxXZ)).iterator()
+            BlockPos.betweenClosed(pos.offset(minXZ, minY, minXZ), pos.offset(maxXZ, maxY, maxXZ)).iterator()
         while (true) {
             var noisedDistance: Double
             var samplePos: BlockPos
@@ -105,7 +103,7 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
 
                 samplePos = positions.next()
 
-                val noise = doublePerlinNoiseSampler.sample(
+                val noise = doublePerlinNoiseSampler.get(
                     samplePos.x.toDouble(),
                     samplePos.y.toDouble(),
                     samplePos.z.toDouble()
@@ -117,14 +115,15 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
                 while (randomsIter.hasNext()) {
                     val pair = randomsIter.next()
                     val distancePos = BlockPos(samplePos.x, (((samplePos.y - bottomOfWorld) * verticalSquish) + bottomOfWorld).toInt(), samplePos.z)
-                    noisedDistance += Mth.fastInvSqrt(distancePos.getSquaredDistance(pair.first) + (pair.second).toDouble()) + noise
+                    noisedDistance += Mth.fastInvSqrt(distancePos.distSqr(pair.first) + (pair.second).toDouble()) + noise
                 }
             } while (noisedDistance < outerLayerThickness)
 
             val canReplace = {
-                predicate.test(world.getBlockState(samplePos)) &&
-                        !world.getBlockState(samplePos).isAir &&
-                        world.getBlockState(samplePos).block != Blocks.BEDROCK &&
+                val state = world.getBlockState(samplePos)
+                !state.`is`(BlockTags.FEATURES_CANNOT_REPLACE) &&
+                        !state.isAir &&
+                        state.block != Blocks.BEDROCK &&
                         samplePos.y > 4 + bottomOfWorld
             }
 
@@ -164,7 +163,7 @@ class VoidBlossomCavernPieceGenerator : IPieceGenerator {
         if (predicate()) structurePiece.addBlock(world, blockState, samplePos, boundingBox)
 
         for (decorator in caveDecorators) {
-            decorator.onBlockPlaced(BlockPos(samplePos), blockState.block)
+            decorator.onBlockPlaced(samplePos.immutable(), blockState.block)
         }
     }
 }

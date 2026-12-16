@@ -8,11 +8,11 @@ import org.ladysnake.cca.api.v3.component.ComponentKey
 import org.ladysnake.cca.api.v3.component.ComponentRegistryV3
 import org.ladysnake.cca.api.v3.entity.EntityComponentFactoryRegistry
 import org.ladysnake.cca.api.v3.entity.EntityComponentInitializer
-import org.ladysnake.cca.api.v3.world.WorldComponentFactoryRegistry
-import org.ladysnake.cca.api.v3.world.WorldComponentInitializer
+import org.ladysnake.cca.api.v8.level.LevelComponentFactoryRegistry
+import org.ladysnake.cca.api.v8.level.LevelComponentInitializer
 import java.util.*
 
-class ModComponents : WorldComponentInitializer, EntityComponentInitializer {
+class ModComponents : LevelComponentInitializer, EntityComponentInitializer {
     companion object : IWorldEventScheduler, IPlayerMoveHistory {
         private val eventSchedulerComponentKey: ComponentKey<IWorldEventSchedulerComponent> =
             ComponentRegistryV3.INSTANCE.getOrCreate(
@@ -41,7 +41,7 @@ class ModComponents : WorldComponentInitializer, EntityComponentInitializer {
             chunkBlockCacheComponentKey.maybeGet(world)
     }
 
-    override fun registerWorldComponentFactories(registry: WorldComponentFactoryRegistry) {
+    override fun registerLevelComponentFactories(registry: LevelComponentFactoryRegistry) {
         registry.register(eventSchedulerComponentKey, WorldEventScheduler::class.java, ::WorldEventScheduler)
         registry.register(chunkBlockCacheComponentKey, ChunkBlockCacheComponent::class.java, ::ChunkBlockCacheComponent)
     }

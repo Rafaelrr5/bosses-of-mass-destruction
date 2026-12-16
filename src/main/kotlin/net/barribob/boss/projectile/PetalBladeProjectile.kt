@@ -12,11 +12,12 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableIt
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.EntityHitResult
 import net.minecraft.world.level.Level
+import net.minecraft.server.level.ServerLevel
 
 class PetalBladeProjectile : BaseThrownItemEntity {
     private var entityHit: ((LivingEntity) -> Unit)? = null
 
-    constructor(entityType: EntityType<out ThrowableItemProjectile>, world: Level?) : super(entityType, world) {
+    constructor(entityType: EntityType<out ThrowableItemProjectile>, world: Level) : super(entityType, world) {
     }
 
     override fun defineSynchedData(builder: SynchedEntityData.Builder) {
@@ -35,11 +36,13 @@ class PetalBladeProjectile : BaseThrownItemEntity {
 
     override fun entityHit(entityHitResult: EntityHitResult) {
         val entity = entityHitResult.entity
-        val owner = owner
-        if (owner != null && owner is LivingEntity) {
-            entity.hurtClient(
-                entity.level().damageSources.thrown(this, owner),
-                owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
+        val world = level() as? ServerLevel ?: return
+        val owner = getOwner()
+        if (owner is LivingEntity) {
+            entity.hurtServer(
+                world,
+                world.damageSources().thrown(this, owner),
+                owner.getAttributeValue(Attributes.ATTACK_DAMAGE).toFloat()
             )
             if (entity is LivingEntity) {
                 entityHit?.let { it(entity ) }
@@ -48,7 +51,7 @@ class PetalBladeProjectile : BaseThrownItemEntity {
         discard()
     }
 
-    override fun onHitBlock(blockHitResult: BlockHitResult?) {
+    override fun onHitBlock(blockHitResult: BlockHitResult) {
         super.onHitBlock(blockHitResult)
         discard()
     }

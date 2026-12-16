@@ -27,7 +27,7 @@
       "net.barribob.boss.MainKt::clientInit",
       "net.barribob.maelstrom.MaelstromModClientKt::clientInit"
     ],
-    "cardinal-components-world": [
+    "cardinal-components-level": [
       "net.barribob.boss.cardinalComponents.ModComponents"
     ],
     "cardinal-components-entity": [
@@ -42,16 +42,16 @@
     "maelstrom.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.15.0",
-    "fabric": "*",
-    "fabric-language-kotlin": "*",
-    "minecraft": "1.21.x",
-    "java": ">=21",
-    "cardinal-components-base": ">=6.1.0",
-    "cardinal-components-world": ">=6.1.0",
-    "cardinal-components-entity": ">=6.1.0",
-    "geckolib": ">=4.5",
-    "cloth-config": ">=15.0.0"
+    "fabricloader": ">=0.20.1",
+    "fabric-api": ">=0.169.4",
+    "fabric-language-kotlin": ">=1.14.4",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "cardinal-components-base": ">=8.1.0",
+    "cardinal-components-level": ">=8.1.0",
+    "cardinal-components-entity": ">=8.1.0",
+    "geckolib": ">=5.5",
+    "cloth-config": ">=26.3"
   },
   "custom":  {
     "cardinal-components": [

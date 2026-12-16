@@ -27,7 +27,7 @@ class WallTeleport(private val world: ServerLevel, private val entity: Entity) {
 
     private fun getTeleportStart(context: Context): BlockPos? {
         val startPos = BlockPos.containing(context.position)
-        val endPos = BlockPos.containing(context.position.add(context.direction.multiply(startRange)))
+        val endPos = BlockPos.containing(context.position.add(context.direction.scale(startRange)))
         val blocksToCheck = MathUtils.getBlocksInLine(startPos, endPos)
         for (pos in blocksToCheck) {
             if (world.getBlockState(pos).isRedstoneConductor(world, pos)) {
@@ -39,7 +39,7 @@ class WallTeleport(private val world: ServerLevel, private val entity: Entity) {
     }
 
     private fun getTeleportEnd(context: Context, startPos: BlockPos): BlockPos? {
-        val endPos = startPos.offset(BlockPos.containing(context.direction.multiply(endRange)))
+        val endPos = startPos.offset(BlockPos.containing(context.direction.scale(endRange)))
         val blocksToCheck = MathUtils.getBlocksInLine(startPos, endPos)
         for (pos in blocksToCheck) {
             val blockState = world.getBlockState(pos)

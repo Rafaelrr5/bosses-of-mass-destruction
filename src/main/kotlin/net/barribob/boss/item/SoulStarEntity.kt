@@ -17,8 +17,10 @@ import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.world.entity.projectile.Projectile
 import net.minecraft.world.item.ItemStack
-import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.Tag
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.core.particles.ParticleTypes
 import net.minecraft.core.BlockPos
 import net.minecraft.util.Mth
@@ -36,13 +38,13 @@ import net.minecraft.world.entity.projectile.ItemSupplier
 /**
  * Sourced from [EyeOfEnder]
  */
-class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?) :
+class SoulStarEntity(entityType: EntityType<out SoulStarEntity>, world: Level) :
     Entity(entityType, world), ItemSupplier {
     private var targetX = 0.0
     private var targetY = 0.0
     private var targetZ = 0.0
 
-    constructor(world: Level?, x: Double, y: Double, z: Double) : this(Entities.SOUL_STAR, world) {
+    constructor(world: Level, x: Double, y: Double, z: Double) : this(Entities.SOUL_STAR, world) {
         absSnapTo(x, y, z)
     }
 
@@ -54,9 +56,9 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
         }
     }
 
-    private fun getTrackedItem(): ItemStack = getEntityData().get(ITEM) as ItemStack
+    private fun getTrackedItem(): ItemStack = getEntityData().get(ITEM)
 
-    override fun getStack(): ItemStack {
+    override fun getItem(): ItemStack {
         val itemStack = getTrackedItem()
         return if (itemStack.isEmpty) ItemStack(Mod.items.soulStar) else itemStack
     }
@@ -66,7 +68,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
     }
 
     @Environment(EnvType.CLIENT)
-    override fun shouldRender(distance: Double): Boolean {
+    override fun shouldRenderAtSqrDistance(distance: Double): Boolean {
         var d = this.boundingBox.size * 4.0
         if (java.lang.Double.isNaN(d)) {
             d = 4.0
@@ -90,14 +92,17 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
     }
 
     @Environment(EnvType.CLIENT)
-    override fun lerpMotion(x: Double, y: Double, z: Double) {
-        this.setDeltaMovement(x, y, z)
+    override fun lerpMotion(movement: Vec3) {
+        val x = movement.x
+        val y = movement.y
+        val z = movement.z
+        this.setDeltaMovement(movement)
         if (xRotO == 0.0f && yRotO == 0.0f) {
             val f = sqrt(x * x + z * z)
-            yaw = (Mth.atan2(x, z) * 57.2957763671875).toFloat()
-            pitch = (Mth.atan2(y, f) * 57.2957763671875).toFloat()
-            prevYaw = yRot
-            prevPitch = xRot
+            yRot = (Mth.atan2(x, z) * 57.2957763671875).toFloat()
+            xRot = (Mth.atan2(y, f) * 57.2957763671875).toFloat()
+            yRotO = yRot
+            xRotO = xRot
         }
     }
 
@@ -114,13 +119,13 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
         val e = this.y + vec3d.y
         val f = this.z + vec3d.z
         val g = vec3d.horizontalDistance()
-        pitch = updateRotation(
+        xRot = updateRotation(
             xRotO, (Mth.atan2(
                 vec3d.y,
                 g
             ) * 57.2957763671875).toFloat()
         )
-        yaw = updateRotation(
+        yRot = updateRotation(
             yRotO,
             (Mth.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
         )
@@ -145,7 +150,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
                     k.toDouble()
                 ) * l
             )
-            velocity = vec3d
+            deltaMovement = vec3d
 
             absSnapTo(d, e, f)
         } else {
@@ -165,9 +170,9 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
     private fun spawnTrailParticles(rotationOffset: Double) {
         val look = deltaMovement
         val cross = look.cross(VecUtils.yAxis).normalize()
-        val rotatedOffset = cross.rotateVector(look, rotationOffset + tickCount * 30.0).multiply(0.25)
+        val rotatedOffset = cross.rotateVector(look, rotationOffset + tickCount * 30.0).scale(0.25)
         val particlePos = position().add(rotatedOffset)
-        particleBuilder.build(particlePos, deltaMovement.multiply(0.1))
+        particleBuilder.build(particlePos, deltaMovement.scale(0.1))
     }
 
     private fun spawnParticles(d: Double, vec3d: Vec3, e: Double, f: Double) {
@@ -186,18 +191,15 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
         }
     }
 
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
-        nbt.put("Item", item.save(registryAccess()))
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        output.store("Item", ItemStack.CODEC, item)
     }
 
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
-        if (nbt.contains("Item", Tag.COMPOUND_TYPE.toInt())) {
-            setItem(ItemStack.fromNbt(registryAccess(), nbt.getCompound("Item")).orElse(ItemStack(Mod.items.soulStar)))
-        }
-        else {
-            setItem(ItemStack(Mod.items.soulStar))
-        }
+    override fun readAdditionalSaveData(input: ValueInput) {
+        setItem(input.read("Item", ItemStack.CODEC).orElseGet { ItemStack(Mod.items.soulStar) })
     }
+
+    override fun hurtServer(world: ServerLevel, source: DamageSource, damage: Float) = false
 
     override fun getLightLevelDependentMagicValue(): Float = 1.0f
     override fun isAttackable(): Boolean = false
@@ -217,6 +219,6 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
     }
 
     companion object {
-        private val ITEM: EntityDataAccessor<ItemStack>? = SynchedEntityData.defineId(SoulStarEntity::class.java, EntityDataSerializers.ITEM_STACK)
+        private val ITEM: EntityDataAccessor<ItemStack> = SynchedEntityData.defineId(SoulStarEntity::class.java, EntityDataSerializers.ITEM_STACK)
     }
 }

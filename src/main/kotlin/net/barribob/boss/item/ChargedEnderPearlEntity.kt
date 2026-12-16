@@ -19,6 +19,7 @@ import net.minecraft.world.effect.MobEffects
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile
+import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Item
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.level.ServerLevel
@@ -34,14 +35,15 @@ import kotlin.random.Random
  * Sourced from [ThrownEnderpearl]
  */
 class ChargedEnderPearlEntity : ThrowableItemProjectile {
-    constructor(entityType: EntityType<out ChargedEnderPearlEntity?>?, world: Level?) : super(entityType, world)
-    constructor(world: Level, owner: LivingEntity) : super(Entities.CHARGED_ENDER_PEARL, owner, world)
+    constructor(entityType: EntityType<out ChargedEnderPearlEntity>, world: Level) : super(entityType, world)
+    constructor(world: Level, owner: LivingEntity, stack: ItemStack) : super(Entities.CHARGED_ENDER_PEARL, owner, world, stack)
 
     override fun getDefaultItem(): Item = Mod.items.chargedEnderPearl
 
     override fun onHitEntity(entityHitResult: EntityHitResult) {
         super.onHitEntity(entityHitResult)
-        entityHitResult.entity.hurtClient(entityHitResult.entity.level().damageSources.thrown(this, owner), 0.0f)
+        val world = level() as? ServerLevel ?: return
+        entityHitResult.entity.hurtServer(world, world.damageSources().thrown(this, getOwner()), 0.0f)
     }
 
     override fun onHit(hitResult: HitResult) {
@@ -52,6 +54,7 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
     }
 
     private fun serverCollision() {
+        val owner = getOwner()
         teleportEntity(owner)
         applyStatusEffects(owner)
         sendImpactPacket(level() as ServerLevel, position())
@@ -85,9 +88,10 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
             .filterIsInstance<LivingEntity>()
             .filter(::isInXzDistance)
             .filter(::isInYDistance)
+        val source = level().damageSources().generic()
         for(e in entities) {
             val direction = position().subtract(e.position())
-            e.knockback(0.4, direction.x, direction.z)
+            e.knockback(0.4, direction.x, direction.z, source, 0.0f)
         }
     }
 
@@ -98,7 +102,7 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
         if(entityCenterInRadius) return true
 
         val xzDirectionTowardEntity = xzLineToEntity.normalize()
-        val xzPointTowardEntity = xzDirectionTowardEntity.multiply(radius).add(position())
+        val xzPointTowardEntity = xzDirectionTowardEntity.scale(radius).add(position())
         return entity.boundingBox.inflate(0.0, 10.0, 0.0).contains(xzPointTowardEntity)
     }
 
@@ -109,7 +113,7 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
     }
 
     override fun tick() {
-        val entity = owner
+        val entity = getOwner()
         if (entity is Player && !entity.isAlive()) {
             discard()
         } else {
@@ -117,12 +121,12 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
         }
     }
 
-    override fun teleportTo(teleportTarget: TeleportTransition): Entity? {
-        val entity = owner
-        if (entity != null && entity.world.registryKey !== teleportTarget.newLevel.dimension()) {
+    override fun teleport(teleportTarget: TeleportTransition): Entity? {
+        val entity = getOwner()
+        if (entity != null && entity.level().dimension() != teleportTarget.newLevel.dimension()) {
             owner = null
         }
-        return super.teleportTo(teleportTarget)
+        return super.teleport(teleportTarget)
     }
 
     companion object {
@@ -161,9 +165,9 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
             radius: Double,
             rotationSpeed: Double
         ): Vec3 {
-            val yOffset = VecUtils.yAxis.multiply(i / 15.0)
+            val yOffset = VecUtils.yAxis.scale(i / 15.0)
             val xzOffset = VecUtils.xAxis.yRot(Math.toRadians(age * rotationSpeed + startingRotation).toFloat())
-            return pos.add(yOffset).add(xzOffset.multiply(radius))
+            return pos.add(yOffset).add(xzOffset.scale(radius))
         }
 
         private fun spawnVerticalRods(pos: Vec3) {
@@ -176,8 +180,8 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
             MathUtils.circleCallback(radius, 30 - (y * 3), VecUtils.yAxis) {
                 verticalRodParticle
                     .build(
-                        pos.add(it).add(VecUtils.yAxis.multiply(y + RandomUtils.range(0.0, 1.0))),
-                        VecUtils.yAxis.multiply(0.1))
+                        pos.add(it).add(VecUtils.yAxis.scale(y + RandomUtils.range(0.0, 1.0))),
+                        VecUtils.yAxis.scale(0.1))
             }
         }
     }
