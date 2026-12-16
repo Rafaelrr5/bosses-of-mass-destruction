@@ -1,15 +1,18 @@
 plugins {
-    id 'fabric-loom'
+    id 'net.fabricmc.fabric-loom'
     id 'maven-publish'
     id "org.jetbrains.kotlin.jvm"
 }
 
-sourceCompatibility = JavaVersion.VERSION_17
-targetCompatibility = JavaVersion.VERSION_17
-
-archivesBaseName = project.archives_base_name
+base { archivesName = project.archives_base_name }
 version = project.mod_version + "-" + project.minecraft_version
 group = project.maven_group
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
 
 test {
     useJUnitPlatform()
@@ -20,25 +23,26 @@ loom {
 }
 
 repositories {
-    maven { url 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
     maven {
         name = 'Ladysnake Mods'
         url = 'https://maven.ladysnake.org/releases'
     }
     mavenCentral()
     maven { url "https://maven.shedaniel.me/" }
-    maven { url "https://maven.terraformersmc.com/" }
-    maven { url 'https://jitpack.io' }
+    maven { url "https://maven.terraformersmc.com/releases/" }
+    exclusiveContent {
+        forRepository { maven { name = "Modrinth"; url = "https://api.modrinth.com/maven" } }
+        filter { includeGroup "maven.modrinth" }
+    }
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    modImplementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
+    implementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
 
     testImplementation(
             "org.assertj:assertj-core:${project.junit_core_version}",
@@ -48,24 +52,24 @@ dependencies {
     )
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${project.junit_version}")
 
-    modImplementation "com.github.miyo6032:MultipartEntities:${project.multipart_commit_hash}"
+    // Vendored MultipartEntities (MIT), bundled jar-in-jar like the upstream jitpack artifact was
+    implementation project(path: ":multipart-entities")
+    include project(":multipart-entities")
 
-    include "com.github.miyo6032:MultipartEntities:${project.multipart_commit_hash}"
+    implementation "maven.modrinth:geckolib:${project.geckolib_version}"
 
-    modImplementation "software.bernie.geckolib:geckolib-${project.geckolib_minecraft_version}:${project.geckolib_version}"
-
-    modApi("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") {
+    api("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}") {
         exclude(group: "net.fabricmc.fabric-api")
     }
 
-    modApi "dev.onyxstudios.cardinal-components-api:cardinal-components-base:${project.cardinal_components_version}"
-    modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-world:${project.cardinal_components_version}"
-    modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-entity:${project.cardinal_components_version}"
+    api "org.ladysnake.cardinal-components-api:cardinal-components-base:${project.cardinal_components_version}"
+    implementation "org.ladysnake.cardinal-components-api:cardinal-components-world:${project.cardinal_components_version}"
+    implementation "org.ladysnake.cardinal-components-api:cardinal-components-entity:${project.cardinal_components_version}"
 
-    modCompileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") {
+    compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") {
         exclude module: "fabric-api"
     }
-    modRuntimeOnly("com.terraformersmc:modmenu:${project.modmenu_version}") {
+    localRuntime("com.terraformersmc:modmenu:${project.modmenu_version}") {
         exclude module: "fabric-api"
     }
 }
@@ -79,28 +83,15 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    // ensure that the encoding is set to UTF-8, no matter what the system default is
-    // this fixes some edge cases with special characters not displaying correctly
-    // see http://yodaconditions.net/blog/fix-for-java-file-encoding-problems-with-gradle.html
-    // If Javadoc is generated, this must be specified in that task too.
     it.options.encoding = "UTF-8"
-
-    // The Minecraft launcher currently installs Java 8 for users, so your mod probably wants to target Java 8 too
-    // JDK 9 introduced a new way of specifying this that will make sure no newer classes or methods are used.
-    // We'll use that if it's available, but otherwise we'll use the older option.
-    def targetVersion = 8
-    if (JavaVersion.current().isJava9Compatible()) {
-        it.options.release = targetVersion
-    }
-    it.options.release = 17
+    it.options.release = 25
+    it.options.compilerArgs += ["-Xmaxerrs", "10000"]
 }
 
-// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-// if it is present.
-// If you remove this task, sources will not be generated.
-task sourcesJar(type: Jar, dependsOn: classes) {
-    archiveClassifier = "sources"
-    from sourceSets.main.allSource
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
+    }
 }
 
 jar {
@@ -110,6 +101,3 @@ jar {
 publishing.repositories {
     // mavenLocal()
 }
-
-compileKotlin.kotlinOptions.jvmTarget = "17"
-compileTestKotlin.kotlinOptions.jvmTarget = "17"

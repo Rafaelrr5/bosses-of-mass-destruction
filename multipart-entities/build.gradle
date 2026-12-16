@@ -1,0 +1,33 @@
+plugins {
+    id 'net.fabricmc.fabric-loom'
+}
+
+// Vendored copy of barribob/MultipartEntities (MIT, see LICENSE in this folder).
+// Upstream publishes no build for Minecraft 26.x, so it is built and bundled from source here.
+version = "1.21-port." + rootProject.minecraft_version
+group = "io.github.stuff_stuffs"
+base { archivesName = "multipart_entities" }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = "UTF-8"
+    it.options.release = 25
+    it.options.compilerArgs += ["-Xmaxerrs", "10000"]
+}
+
+jar { from("LICENSE") { rename { "${it}_multipart_entities" } } }
