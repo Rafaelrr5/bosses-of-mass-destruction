@@ -137,7 +137,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
         }
     }
 
-    private fun isOpenBlock(up: BlockPos?) = level().getBlockState(up).canReplace(
+    private fun isOpenBlock(up: BlockPos?) = level().getBlockState(up).canBeReplaced(
         DirectionalPlaceContext(
             level(),
             up,

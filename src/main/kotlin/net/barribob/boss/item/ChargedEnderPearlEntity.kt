@@ -86,7 +86,7 @@ class ChargedEnderPearlEntity : ThrowableItemProjectile {
             .filter(::isInXzDistance)
             .filter(::isInYDistance)
         for(e in entities) {
-            val direction = position().subtract(e.pos)
+            val direction = position().subtract(e.position())
             e.knockback(0.4, direction.x, direction.z)
         }
     }

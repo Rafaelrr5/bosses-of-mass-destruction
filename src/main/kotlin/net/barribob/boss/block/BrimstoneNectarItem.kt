@@ -79,7 +79,7 @@ class BrimstoneNectarItem(settings: Settings, private val structureRepairs: List
         world: ServerLevel,
         blockPos: BlockPos,
         it: StructureRepair
-    ) = world.structureManager().getStructureAt(blockPos, world.structureManager().registryManager.get(Registries.STRUCTURE).get(it.associatedStructure()))
+    ) = world.structureManager().getStructureAt(blockPos, world.structureManager().registryAccess().get(Registries.STRUCTURE).get(it.associatedStructure()))
 
     private fun playSound(world: Level, user: Player) {
         world.playSound(

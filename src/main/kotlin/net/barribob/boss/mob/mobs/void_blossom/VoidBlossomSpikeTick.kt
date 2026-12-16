@@ -13,7 +13,7 @@ class VoidBlossomSpikeTick(private val entity: VoidBlossomEntity) : IEntityTick<
         val targets = world.getEntitiesOfClass(LivingEntity::class.java, spikeHitbox) { it != entity }
         for(target in targets) {
             val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-            if(target.position().squaredDistanceTo(entity.position()) < 3.0.pow(2)) {
+            if(target.position().distanceToSqr(entity.position()) < 3.0.pow(2)) {
                 target.hurtClient(entity.level().damageSources.thorns(entity), damage)
             }
         }

@@ -78,7 +78,7 @@ class LevitationBlockEntity(
             val chunksToCheck = mutableListOf<ChunkPos>()
             for (x in -2..2) {
                 for (z in -2..2) {
-                    chunksToCheck.add(ChunkPos(player.blockPosition().add(ChunkPos(x, z).getBlockAt(0, 0, 0))))
+                    chunksToCheck.add(ChunkPos(player.blockPosition().offset(ChunkPos(x, z).getBlockAt(0, 0, 0))))
                 }
             }
             val hasLevitationBlock = chunksToCheck.any { it ->

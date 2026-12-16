@@ -84,11 +84,11 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
         fistYaw.setZ(entity.z)
 
         val overrideBox = hitboxes.overrideBox
-        if (overrideBox != null) overrideBox.box = collisionHitbox.move(entity.position()).offset(-1.0, 0.0, -1.0)
+        if (overrideBox != null) overrideBox.box = collisionHitbox.move(entity.position()).move(-1.0, 0.0, -1.0)
 
         val overrideClampedHitbox = clampedHitboxes.overrideBox
         if (overrideClampedHitbox != null) overrideClampedHitbox.box =
-            clampedCollisionHitbox.move(entity.position()).offset(-1.0, 0.0, -1.0)
+            clampedCollisionHitbox.move(entity.position()).move(-1.0, 0.0, -1.0)
     }
 
     fun setNextDamagedPart(part: String?) {

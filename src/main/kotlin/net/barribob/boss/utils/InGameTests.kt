@@ -74,7 +74,7 @@ class InGameTests() {
         if (entity is LivingEntity) {
             val projectile = SporeBallProjectile(entity, entity.level(), ExemptEntities(listOf()))
             projectile.shootFromRotation(entity, entity.xRot, entity.yRot, 0f, 1.5f, 1.0f)
-            entity.level().spawnEntity(projectile)
+            entity.level().addFreshEntity(projectile)
         }
     }
 

@@ -48,7 +48,7 @@ class TeleportAction(
         val mobPlacementLogic = buildTeleportLogic(target, target.position(), spawnPredicate)
         val success = mobPlacementLogic.tryPlacement(100)
         if(!success) {
-            val safePos = entity.level().getTopPosition(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(target.position())).asVec3d()
+            val safePos = entity.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(target.position())).asVec3d()
             buildTeleportLogic(target, safePos, backupPredicate).tryPlacement(100)
         }
     }

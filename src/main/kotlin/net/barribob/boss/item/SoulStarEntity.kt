@@ -137,7 +137,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?
 
                 playSound(Mod.sounds.soulStar, 1.0f, 1.0f)
                 discard()
-                level().spawnEntity(ItemEntity(level(), this.x, this.y, this.z, this.item))
+                level().addFreshEntity(ItemEntity(level(), this.x, this.y, this.z, this.item))
             }
             val n = if (this.y < targetY) 1 else -1
             vec3d = Vec3(

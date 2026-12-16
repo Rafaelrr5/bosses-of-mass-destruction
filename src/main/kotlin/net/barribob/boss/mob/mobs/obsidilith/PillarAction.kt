@@ -60,10 +60,10 @@ class PillarAction(val entity: LivingEntity) : IActionWithCooldown {
     private fun buildPillar(pos: BlockPos, serverWorld: ServerLevel) {
         val pillarHeight = 2
         for (i in 0 until pillarHeight) {
-            entity.level().setBlockState(pos.above(i), Blocks.OBSIDIAN.defaultBlockState())
+            entity.level().setBlockAndUpdate(pos.above(i), Blocks.OBSIDIAN.defaultBlockState())
         }
         val pillarTop = pos.above(pillarHeight)
-        entity.level().setBlockState(pillarTop, ModBlocks.obsidilithRune.defaultBlockState())
+        entity.level().setBlockAndUpdate(pillarTop, ModBlocks.obsidilithRune.defaultBlockState())
         serverWorld.playSound(pos.asVec3d(), SoundEvents.BLOCK_BASALT_PLACE, SoundSource.HOSTILE, 1.0f)
     }
 

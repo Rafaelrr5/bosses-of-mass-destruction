@@ -10,7 +10,7 @@ class ProjectileThrower(val projectileProvider: () -> ProjectileData) {
         val direction = target.subtract(projectileData.projectile.position())
         val h = sqrt(direction.x * direction.x + direction.z * direction.z) * projectileData.gravityCompensation
         projectileData.projectile.shoot(direction.x, direction.y + h, direction.z, projectileData.speed, projectileData.divergence)
-        projectileData.projectile.level().spawnEntity(projectileData.projectile)
+        projectileData.projectile.level().addFreshEntity(projectileData.projectile)
     }
 }
 

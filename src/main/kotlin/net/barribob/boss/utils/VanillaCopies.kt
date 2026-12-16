@@ -161,7 +161,7 @@ object VanillaCopies {
             .setUv(
                 textureU.toFloat(),
                 textureV.toFloat()
-            ).overlay(OverlayTexture.DEFAULT_UV).light(light)
+            ).setOverlay(OverlayTexture.DEFAULT_UV).light(light)
             .normal(normalMatrix, 0.0f, 1.0f, 0.0f)
     }
 
@@ -184,7 +184,7 @@ object VanillaCopies {
      * [EntityRenderer.getBlockLight]
      */
     fun getBlockLight(entity: Entity, blockPos: BlockPos?): Int {
-        return if (entity.isOnFire) 15 else entity.level().getLightLevel(LightLayer.BLOCK, blockPos)
+        return if (entity.isOnFire) 15 else entity.level().getMaxLocalRawBrightness(LightLayer.BLOCK, blockPos)
     }
 
     /**
@@ -311,7 +311,7 @@ object VanillaCopies {
      * [GuardianRenderer.render]
      */
     fun renderBeam(actor: LivingEntity, target: Vec3, prevTarget: Vec3, tickDelta: Float, color: Vec3, matrixStack: PoseStack, vertexConsumerProvider: MultiBufferSource, layer: RenderType) {
-            val j: Float = actor.level().time.toFloat() + tickDelta
+            val j: Float = actor.level().gameTime.toFloat() + tickDelta
             val k = j % 1.0f
             val l: Float = actor.eyeHeight
             matrixStack.pushPose()
@@ -401,7 +401,7 @@ object VanillaCopies {
         vertexConsumer.addVertex(matrix4f, f, g, h)
             .setColor(i, j, k, 255)
             .setUv(l, m)
-            .overlay(OverlayTexture.DEFAULT_UV)
+            .setOverlay(OverlayTexture.DEFAULT_UV)
             .light(15728800)
             .normal(matrix3f, 0.0f, 0.0f, -1.0f) // Changed from normal(0, 1, 0) because that brightened it for some reason that I cannot fathom with my pathetic opengl knowledge
             

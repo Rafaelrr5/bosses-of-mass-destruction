@@ -64,8 +64,8 @@ object ObsidilithUtils {
             }
 
             eventScheduler.addEvent(TimedEvent({
-                val chestPos = blockPos.up(deathPillarHeight + 1)
-                world.setBlockState(chestPos, Blocks.SHULKER_BOX.defaultBlockState(), 2)
+                val chestPos = blockPos.above(deathPillarHeight + 1)
+                world.setBlock(chestPos, Blocks.SHULKER_BOX.defaultBlockState(), 2)
                 RandomizableContainer.setLootTable(world, actor.random, chestPos, Mod.loot.obsidilith)
             }, deathPillarHeight * ticksBetweenPillarLayer))
 

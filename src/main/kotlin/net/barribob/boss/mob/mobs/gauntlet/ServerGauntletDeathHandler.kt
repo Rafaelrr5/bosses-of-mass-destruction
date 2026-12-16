@@ -46,7 +46,7 @@ class ServerGauntletDeathHandler(
                 else world.setBlockAndUpdate(blockPos, Blocks.NETHERRACK.defaultBlockState())
             }
         }
-        val chestPos = entity.blockPosition().up()
+        val chestPos = entity.blockPosition().above()
         world.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 2)
         RandomizableContainer.setLootTable(world, entity.random, chestPos, Mod.loot.gauntlet)
     }

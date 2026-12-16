@@ -58,7 +58,7 @@ class PunchAction(
                 },
                 accelerateStartTime,
                 15,
-                { entity.position().squaredDistanceTo(targetPos) < 9 || cancelAction() })
+                { entity.position().distanceToSqr(targetPos) < 9 || cancelAction() })
         )
         eventScheduler.addEvent(TimedEvent(::whilePunchActive, accelerateStartTime, unclenchTime - accelerateStartTime, cancelAction))
 
@@ -102,7 +102,7 @@ class PunchAction(
             entity.level().getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
         for (target in collidedEntities) {
             entity.doHurtTarget(target)
-            target.addVelocity(entity.deltaMovement.multiply(0.5))
+            target.push(entity.deltaMovement.multiply(0.5))
         }
     }
 
