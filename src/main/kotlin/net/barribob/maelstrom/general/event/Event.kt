@@ -8,7 +8,7 @@ class Event(
 
     override fun shouldDoEvent(): Boolean = condition()
 
-    override fun doEvent() = callback()
+    override fun doEvent() = onValueChange()
 
     override fun shouldRemoveEvent(): Boolean = shouldCancel()
 

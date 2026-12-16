@@ -1,23 +1,23 @@
 package net.barribob.boss.render
 
 import net.barribob.boss.utils.VanillaCopies
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.entity.EntityRenderDispatcher
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.Entity
+import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.Entity
 
 class BillboardRenderer<T : Entity>(
     private val dispatcher: EntityRenderDispatcher,
-    private val renderLayer: RenderLayer,
+    private val renderLayer: RenderType,
     private val scale: (T) -> Float,
 ) : IRenderer<T> {
     override fun render(
         entity: T,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
         val scale = scale(entity)

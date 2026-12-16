@@ -8,8 +8,8 @@ import net.barribob.boss.mob.damage.StagedDamageHandler
 import net.barribob.boss.mob.utils.IEntityStats
 import net.barribob.maelstrom.general.data.HistoricalData
 import net.barribob.maelstrom.general.random.WeightedRandom
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.damage.DamageSource
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.damagesource.DamageSource
 
 class ObsidilithMoveLogic(private val actions: Map<Byte, IActionWithCooldown>, val entity: ObsidilithEntity, damageMemory: DamageMemory) : IActionWithCooldown, IDamageHandler {
     private val moveHistory = HistoricalData<Byte>(0)
@@ -53,7 +53,7 @@ class ObsidilithMoveLogic(private val actions: Map<Byte, IActionWithCooldown>, v
         targetSwitcher.trySwitchTarget()
         val moveByte = chooseMove()
         val action = actions[moveByte] ?: error("$moveByte action not registered as an attack")
-        entity.world.sendEntityStatus(entity, moveByte)
+        entity.world.broadcastEntityEvent(entity, moveByte)
         return action.perform()
     }
 

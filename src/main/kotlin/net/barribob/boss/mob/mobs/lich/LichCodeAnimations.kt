@@ -3,15 +3,15 @@ package net.barribob.boss.mob.mobs.lich
 import net.barribob.boss.mob.GeoModel
 import net.barribob.boss.mob.utils.animation.ICodeAnimations
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.util.math.MathHelper
+import net.minecraft.util.Mth
 import software.bernie.geckolib.animation.AnimationState
 
 class LichCodeAnimations : ICodeAnimations<LichEntity> {
     override fun animate(animatable: LichEntity, data: AnimationState<*>, geoModel: GeoModel<LichEntity>) {
-        val bodyYaw = MathHelper.lerpAngleDegrees(data.partialTick, animatable.prevBodyYaw, animatable.bodyYaw)
-        val headYaw = MathHelper.lerpAngleDegrees(data.partialTick, animatable.prevHeadYaw, animatable.headYaw)
+        val bodyYaw = Mth.lerpAngleDegrees(data.partialTick, animatable.yBodyRotO, animatable.bodyYaw)
+        val headYaw = Mth.lerpAngleDegrees(data.partialTick, animatable.yHeadRotO, animatable.headYaw)
 
-        val headPitch = MathHelper.lerp(data.partialTick, animatable.prevPitch, animatable.pitch)
+        val headPitch = Mth.lerp(data.partialTick, animatable.xRotO, animatable.pitch)
 
         val velocity = MathUtils.lerpVec(data.partialTick, animatable.velocityHistory.get(1), animatable.velocityHistory.get())
 

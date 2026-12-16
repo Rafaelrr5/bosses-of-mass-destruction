@@ -1,28 +1,28 @@
 package net.barribob.boss.block
 
 import net.barribob.boss.mob.Entities
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.Level
 
 class ObsidilithRuneBlock(settings: Settings) : Block(settings) {
-    private fun linkToEntities(world: ServerWorld, pos: BlockPos) {
-        world.getEntitiesByType(Entities.OBSIDILITH, Box(pos).expand(15.0, 40.0, 15.0)) { true }.forEach {
+    private fun linkToEntities(world: ServerLevel, pos: BlockPos) {
+        world.getEntities(Entities.OBSIDILITH, AABB(pos).expand(15.0, 40.0, 15.0)) { true }.forEach {
             it.addActivePillar(pos)
         }
     }
 
-    override fun scheduledTick(state: BlockState, world: ServerWorld, pos: BlockPos, random: Random) {
+    override fun scheduledTick(state: BlockState, world: ServerLevel, pos: BlockPos, random: RandomSource) {
         linkToEntities(world, pos)
     }
 
-    override fun onBlockAdded(
+    override fun onPlace(
         state: BlockState,
-        world: World,
+        world: Level,
         pos: BlockPos,
         oldState: BlockState,
         notify: Boolean

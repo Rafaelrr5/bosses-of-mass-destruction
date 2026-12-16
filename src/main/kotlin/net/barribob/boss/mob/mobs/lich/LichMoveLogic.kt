@@ -9,17 +9,17 @@ import net.barribob.boss.mob.utils.IEntityStats
 import net.barribob.boss.mob.utils.IEntityTick
 import net.barribob.maelstrom.general.data.HistoricalData
 import net.barribob.maelstrom.general.random.WeightedRandom
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.phys.Vec3
 
 class LichMoveLogic(
     private val actions: Map<Byte, IActionWithCooldown>,
     private val actor: LichEntity,
     damageMemory: DamageMemory
-): IDamageHandler, IActionWithCooldown, IEntityTick<ServerWorld> {
+): IDamageHandler, IActionWithCooldown, IEntityTick<ServerLevel> {
     private val moveHistory = HistoricalData<Byte>(0, 4)
-    private val positionalHistory = HistoricalData(Vec3d.ZERO, 10)
+    private val positionalHistory = HistoricalData(Vec3.ZERO, 10)
     private val priorityMoves = mutableListOf<Byte>()
     private val stagedDamageHandler = StagedDamageHandler(LichUtils.hpPercentRageModes) {
         priorityMoves.addAll(listOf(
@@ -43,7 +43,7 @@ class LichMoveLogic(
             chooseRegularMove()
         }
         val action = actions[moveByte] ?: error("$moveByte action not registered as an attack")
-        actor.world.sendEntityStatus(actor, moveByte)
+        actor.world.broadcastEntityEvent(actor, moveByte)
         return action.perform()
     }
 
@@ -77,7 +77,7 @@ class LichMoveLogic(
                 (if (actor.pos.distanceTo(target.pos) < 6.0) 8.0 else 0.0)
     }
 
-    override fun tick(world: ServerWorld) {
+    override fun tick(world: ServerLevel) {
         positionalHistory.set(actor.pos)
     }
 }

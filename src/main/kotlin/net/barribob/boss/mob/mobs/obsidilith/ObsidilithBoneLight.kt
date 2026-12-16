@@ -3,9 +3,9 @@ package net.barribob.boss.mob.mobs.obsidilith
 import net.barribob.boss.render.IBoneLight
 import net.barribob.boss.render.IRenderer
 import net.barribob.boss.utils.ModColors
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.phys.Vec3
 import org.joml.Vector4f
 import software.bernie.geckolib.cache.`object`.GeoBone
 
@@ -38,7 +38,7 @@ class ObsidilithBoneLight : IBoneLight, IRenderer<ObsidilithEntity> {
         return super.getColorForBone(bone, rgbaColor)
     }
 
-    private fun colorToVec4(color: Vec3d): Vector4f = Vector4f(
+    private fun colorToVec4(color: Vec3): Vector4f = Vector4f(
         color.x.toFloat(),
         color.y.toFloat(),
         color.z.toFloat(),
@@ -49,8 +49,8 @@ class ObsidilithBoneLight : IBoneLight, IRenderer<ObsidilithEntity> {
         entity: ObsidilithEntity,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int
     ) {
         this.entity = entity

@@ -1,6 +1,6 @@
 package io.github.stuff_stuffs.multipart_entities.common.util;
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 public final class QuaternionD {
@@ -17,7 +17,7 @@ public final class QuaternionD {
         this.w = w;
     }
 
-    public QuaternionD(final Vec3d axis, double rotationAngle, final boolean degrees) {
+    public QuaternionD(final Vec3 axis, double rotationAngle, final boolean degrees) {
         if (degrees) {
             rotationAngle *= 0.017453292F;
         }

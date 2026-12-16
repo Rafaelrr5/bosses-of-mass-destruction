@@ -1,18 +1,18 @@
 package net.barribob.boss.item
 
-import net.minecraft.item.tooltip.TooltipType
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.text.Text
-import net.minecraft.util.Formatting
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
 
 class MaterialItem(settings: Settings?) : Item(settings) {
     override fun appendTooltip(
         stack: ItemStack?,
         context: TooltipContext?,
-        tooltip: MutableList<Text>,
-        type: TooltipType?
+        tooltip: MutableList<Component>,
+        type: TooltipFlag?
     ) {
-        tooltip.add(Text.translatable("item.bosses_of_mass_destruction.crafting_material.tooltip").formatted(Formatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.crafting_material.tooltip").formatted(ChatFormatting.DARK_GRAY))
     }
 }

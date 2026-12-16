@@ -6,33 +6,33 @@ import net.barribob.boss.render.IRenderer
 import net.barribob.boss.render.IRendererWithModel
 import net.barribob.boss.utils.ModColors
 import net.barribob.maelstrom.static_utilities.VecUtils
-import net.minecraft.client.render.OverlayTexture
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.VertexConsumer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.entity.EntityRendererFactory
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.math.ColorHelper
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.client.renderer.rendertype.RenderType
+import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.entity.EntityRendererProvider
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.util.FastColor
 import software.bernie.geckolib.cache.`object`.BakedGeoModel
 import software.bernie.geckolib.cache.`object`.GeoCube
-import software.bernie.geckolib.model.GeoModel
-import software.bernie.geckolib.renderer.GeoEntityRenderer
+import com.geckolib.model.GeoModel
+import com.geckolib.renderer.GeoEntityRenderer
 import java.awt.Color
 import kotlin.random.Random
 
-class ObsidilithArmorRenderer(val geoModel: GeoModel<ObsidilithEntity>, val context: EntityRendererFactory.Context) : IRendererWithModel, IRenderer<ObsidilithEntity> {
+class ObsidilithArmorRenderer(val geoModel: GeoModel<ObsidilithEntity>, val context: EntityRendererProvider.Context) : IRendererWithModel, IRenderer<ObsidilithEntity> {
     private val armorTexture = Mod.identifier("textures/entity/obsidilith_armor.png")
     private var geoModelProvider: RenderHelper? = null 
 
     private var energyBuffer: VertexConsumer? = null
     private var entity: ObsidilithEntity? = null
-    private var layer: RenderLayer? = null
+    private var layer: RenderType? = null
 
     override fun render(
         model: BakedGeoModel,
         partialTicks: Float,
-        matrixStackIn: MatrixStack,
-        renderTypeBuffer: VertexConsumerProvider?,
+        matrixStackIn: PoseStack,
+        renderTypeBuffer: MultiBufferSource?,
         packedLightIn: Int,
         packedOverlayIn: Int,
         red: Float,
@@ -54,7 +54,7 @@ class ObsidilithArmorRenderer(val geoModel: GeoModel<ObsidilithEntity>, val cont
                 ObsidilithUtils.pillarDefenseStatus -> ModColors.WHITE
                 else -> ModColors.WHITE
             }.add(VecUtils.unit).normalize().multiply(0.6)
-            val c = ColorHelper.Argb.fromFloats(1.0f, color.x.toFloat(), color.y.toFloat(), color.z.toFloat())
+            val c = FastColor.ARGB32.colorFromFloat(1.0f, color.x.toFloat(), color.y.toFloat(), color.z.toFloat())
             geoModelProvider?.actuallyRender(
                 matrixStackIn,
                 entity,
@@ -75,8 +75,8 @@ class ObsidilithArmorRenderer(val geoModel: GeoModel<ObsidilithEntity>, val cont
         entity: ObsidilithEntity,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int
     ) {
         val renderAge: Float = entity.age + partialTicks
@@ -84,11 +84,11 @@ class ObsidilithArmorRenderer(val geoModel: GeoModel<ObsidilithEntity>, val cont
         if (geoModelProvider == null) 
             geoModelProvider = RenderHelper(entity, geoModel, context)
         this.entity = entity
-        layer = RenderLayer.getEnergySwirl(armorTexture, textureOffset, textureOffset)
+        layer = RenderType.energySwirl(armorTexture, textureOffset, textureOffset)
     }
 
-    private class RenderHelper(val entity: ObsidilithEntity, parentModel: GeoModel<ObsidilithEntity>, context: EntityRendererFactory.Context) : GeoEntityRenderer<ObsidilithEntity>(context, parentModel) {
-        override fun renderCube(matrixStack: MatrixStack, cube: GeoCube?, buffer: VertexConsumer?, packedLight: Int, packedOverlay: Int, colour: Int) {
+    private class RenderHelper(val entity: ObsidilithEntity, parentModel: GeoModel<ObsidilithEntity>, context: EntityRendererProvider.Context) : GeoEntityRenderer<ObsidilithEntity>(context, parentModel) {
+        override fun renderCube(matrixStack: PoseStack, cube: GeoCube?, buffer: VertexConsumer?, packedLight: Int, packedOverlay: Int, colour: Int) {
             matrixStack.push()
             matrixStack.scale(1.08f, 1.05f, 1.08f)
             super.renderCube(matrixStack, cube, buffer, IBoneLight.fullbright, packedOverlay, colour)

@@ -11,21 +11,21 @@ import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.eyePos
 import net.barribob.maelstrom.static_utilities.planeProject
-import net.minecraft.entity.Entity
-import net.minecraft.entity.LivingEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 
 class PunchAction(
     val entity: GauntletEntity,
     val eventScheduler: EventScheduler,
     private val mobConfig: GauntletConfig,
     private val cancelAction: () -> Boolean,
-    private val serverWorld: ServerWorld
+    private val serverWorld: ServerLevel
 ) : IActionWithCooldown {
     private var previousSpeed = 0.0
 
@@ -35,15 +35,15 @@ class PunchAction(
         val accelerateStartTime = 16
         val unclenchTime = 56
 
-        val breakBoundCenter = BlockPos.ofFloored(entity.pos.add(entity.rotationVector))
-        val breakBounds = Box.enclosing(breakBoundCenter.subtract(BlockPos(1, 1, 1)), breakBoundCenter.add(1, 2, 1))
+        val breakBoundCenter = BlockPos.containing(entity.pos.add(entity.lookAngle))
+        val breakBounds = AABB.encapsulatingFullBlocks(breakBoundCenter.subtract(BlockPos(1, 1, 1)), breakBoundCenter.add(1, 2, 1))
         entity.destroyBlocks(breakBounds)
         entity.addVelocity(0.0, 0.7, 0.0)
         eventScheduler.addEvent(TimedEvent({
             serverWorld.playSound(
                 entity.pos,
                 Mod.sounds.gauntletClink,
-                SoundCategory.HOSTILE,
+                SoundSource.HOSTILE,
                 2.0f,
                 pitch = entity.random.randomPitch() * 0.8f
             )
@@ -66,7 +66,7 @@ class PunchAction(
         eventScheduler.addEvent(TimedEvent(entity.hitboxHelper::setClosedFistHitbox, closeFistAnimationTime, shouldCancel = cancelAction))
 
         eventScheduler.addEvent(TimedEvent({
-            entity.world.sendEntityStatus(
+            entity.world.broadcastEntityEvent(
                 entity,
                 GauntletAttacks.stopPunchAnimation
             )
@@ -85,21 +85,21 @@ class PunchAction(
 
     private fun testBlockPhysicalImpact() {
         if ((entity.horizontalCollision || entity.verticalCollision) && previousSpeed > 0.55f) {
-            val pos: Vec3d = entity.pos
-            entity.world.createExplosion(
+            val pos: Vec3 = entity.pos
+            entity.world.explode(
                 entity,
                 pos.x,
                 pos.y,
                 pos.z,
                 (previousSpeed * mobConfig.normalPunchExplosionMultiplier).toFloat(),
-                World.ExplosionSourceType.MOB
+                Level.ExplosionInteraction.MOB
             )
         }
     }
 
     private fun testEntityImpact() {
         val collidedEntities =
-            entity.world.getEntitiesByClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
+            entity.world.getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
         for (target in collidedEntities) {
             entity.tryAttack(target)
             target.addVelocity(entity.velocity.multiply(0.5))
@@ -107,9 +107,9 @@ class PunchAction(
     }
 
     companion object {
-        fun Entity.accelerateTowardsTarget(target: Vec3d, velocity: Double) {
-            val dir: Vec3d = MathUtils.unNormedDirection(this.eyePos(), target).normalize()
-            val velocityCorrection: Vec3d = this.velocity.planeProject(dir)
+        fun Entity.accelerateTowardsTarget(target: Vec3, velocity: Double) {
+            val dir: Vec3 = MathUtils.unNormedDirection(this.eyePos(), target).normalize()
+            val velocityCorrection: Vec3 = this.velocity.planeProject(dir)
             this.addVelocity(dir.subtract(velocityCorrection).multiply(velocity))
         }
     }

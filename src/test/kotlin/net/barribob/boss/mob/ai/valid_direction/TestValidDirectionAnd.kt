@@ -1,6 +1,6 @@
 package net.barribob.boss.mob.ai.valid_direction
 
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.phys.Vec3
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 
@@ -10,7 +10,7 @@ class TestValidDirectionAnd {
         val list = listOf(IValidDirection { true }, IValidDirection { false })
         val and = createValidDirection(list)
 
-        Assertions.assertFalse(and.isValidDirection(Vec3d.ZERO))
+        Assertions.assertFalse(and.isValidDirection(Vec3.ZERO))
     }
 
     @Test
@@ -18,7 +18,7 @@ class TestValidDirectionAnd {
         val list = listOf(IValidDirection { true }, IValidDirection { true })
         val and = createValidDirection(list)
 
-        Assertions.assertTrue(and.isValidDirection(Vec3d.ZERO))
+        Assertions.assertTrue(and.isValidDirection(Vec3.ZERO))
     }
 
     private fun createValidDirection(list: List<IValidDirection>): ValidDirectionAnd {

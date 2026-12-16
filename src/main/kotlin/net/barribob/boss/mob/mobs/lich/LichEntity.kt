@@ -22,26 +22,26 @@ import net.barribob.maelstrom.general.data.HistoricalData
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.eyePos
-import net.minecraft.block.BlockState
-import net.minecraft.entity.Entity
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.ai.goal.SwimGoal
-import net.minecraft.entity.boss.BossBar
-import net.minecraft.entity.boss.ServerBossBar
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.mob.PhantomEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundEvent
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
-import software.bernie.geckolib.animation.AnimatableManager
-import software.bernie.geckolib.animation.AnimationController
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.ai.goal.FloatGoal
+import net.minecraft.world.BossEvent
+import net.minecraft.server.level.ServerBossEvent
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.monster.Phantom
+import net.minecraft.world.entity.player.Player
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundEvent
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
+import com.geckolib.animatable.manager.AnimatableManager
+import com.geckolib.animation.AnimationController
 
-class LichEntity(entityType: EntityType<out LichEntity>, world: World, private val mobConfig: LichConfig) : BaseEntity(
+class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private val mobConfig: LichConfig) : BaseEntity(
     entityType,
     world
 ) {
@@ -75,32 +75,32 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: World, private v
     private val lichParticles = LichParticleHandler(this, preTickEvents)
 
     val shouldSetToNighttime = mobConfig.eternalNighttime
-    val velocityHistory = HistoricalData(Vec3d.ZERO)
+    val velocityHistory = HistoricalData(Vec3.ZERO)
     var collides = true
 
     private val cappedHeal = CappedHeal(this, hpPercentRageModes, mobConfig.idleHealingPerTick)
 
     override val statusHandler = CompositeStatusHandler(animationHolder, lichParticles)
     override val damageHandler = CompositeDamageHandler(
-        StagedDamageHandler(hpPercentRageModes) { world.sendEntityStatus(this, hpBelowThresholdStatus) },
-        DamagedAttackerNotSeen(this) { if(it is ServerPlayerEntity) teleportAction.performTeleport(it) },
+        StagedDamageHandler(hpPercentRageModes) { world.broadcastEntityEvent(this, hpBelowThresholdStatus) },
+        DamagedAttackerNotSeen(this) { if(it is ServerPlayer) teleportAction.performTeleport(it) },
         moveLogic, damageMemory )
-    override val bossBar = ServerBossBar(this.displayName, BossBar.Color.BLUE, BossBar.Style.PROGRESS)
+    override val bossBar = ServerBossEvent(this.displayName, BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS)
     override val serverTick = CompositeEntityTick(cappedHeal, moveLogic)
     override val clientTick = lichParticles
 
     init {
         ignoreCameraFrustum = true
 
-        if (!world.isClient) {
+        if (!world.isClientSide) {
             val attackHelper = LichActions(this, moveLogic)
             val moveHelper = LichMovement(this)
 
-            goalSelector.add(1, SwimGoal(this))
+            goalSelector.add(1, FloatGoal(this))
             goalSelector.add(3, CompositeGoal(moveHelper.buildAttackMovement(), attackHelper.buildAttackGoal()))
             goalSelector.add(4, moveHelper.buildWanderGoal())
 
-            targetSelector.add(2, FindTargetGoal(this, PlayerEntity::class.java, { this.boundingBox.expand(it) }))
+            targetSelector.add(2, FindTargetGoal(this, Player::class.java, { this.boundingBox.expand(it) }))
         }
     }
 
@@ -114,7 +114,7 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: World, private v
     fun inLineOfSight(target: Entity) : Boolean {
         val hasDirectLineOfSight = VanillaCopies.hasDirectLineOfSight(eyePos, target.eyePos(), world, this)
         val directionToLich = MathUtils.unNormedDirection(target.eyePos(), eyePos)
-        val facingSameDirection = MathUtils.facingSameDirection(target.rotationVector, directionToLich)
+        val facingSameDirection = MathUtils.facingSameDirection(target.lookAngle, directionToLich)
         return hasDirectLineOfSight && facingSameDirection
     }
 
@@ -122,19 +122,19 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: World, private v
         velocityHistory.set(velocity)
     }
 
-    override fun serverTick(serverWorld: ServerWorld) {
+    override fun serverTick(serverWorld: ServerLevel) {
         if (shouldSetToNighttime) {
-            serverWorld.timeOfDay = LichUtils.timeToNighttime(serverWorld.timeOfDay)
+            serverWorld.dayTime = LichUtils.timeToNighttime(serverWorld.dayTime)
         }
     }
 
-    override fun collidesWith(other: Entity?): Boolean = collides
-    override fun handleFallDamage(fallDistance: Float, damageMultiplier: Float, damageSource: DamageSource?) = false
+    override fun canCollideWith(other: Entity?): Boolean = collides
+    override fun causeFallDamage(fallDistance: Float, damageMultiplier: Float, damageSource: DamageSource?) = false
     override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, world)
     override fun getHurtSound(source: DamageSource) = Mod.sounds.lichHurt
     override fun getDeathSound(): SoundEvent = Mod.sounds.lichDeath
     override fun getSoundVolume(): Float = 5.0f
-    override fun isClimbing(): Boolean = false
+    override fun onClimbable(): Boolean = false
     private fun cancelAttackAction() = isDead || target == null
 
     override fun onDeath(source: DamageSource?) {
@@ -144,7 +144,7 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: World, private v
             VanillaCopies.awardExperience(expPerTick, eyePos(), world)
         }, 0, expTicks))
 
-        world.getEntitiesByType(EntityType.PHANTOM, Box(blockPos).expand(100.0, 100.0, 100.0)) { true }.forEach(PhantomEntity::kill)
+        world.getEntities(EntityType.PHANTOM, AABB(blockPos).expand(100.0, 100.0, 100.0)) { true }.forEach(Phantom::kill)
 
         super.onDeath(source)
     }
@@ -157,7 +157,7 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: World, private v
     ) {
     }
 
-    override fun travel(movementInput: Vec3d) {
+    override fun travel(movementInput: Vec3) {
         VanillaCopies.travel(movementInput, this)
     }
 }

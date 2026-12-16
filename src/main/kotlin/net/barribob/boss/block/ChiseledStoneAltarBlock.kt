@@ -6,33 +6,33 @@ import net.barribob.boss.particle.ParticleFactories
 import net.barribob.boss.particle.Particles
 import net.barribob.boss.utils.ModColors
 import net.barribob.maelstrom.static_utilities.*
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.item.ItemPlacementContext
-import net.minecraft.state.StateManager
-import net.minecraft.state.property.BooleanProperty
-import net.minecraft.state.property.Properties
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.BooleanProperty
+import net.minecraft.world.level.block.state.properties.BlockStateProperties
+import net.minecraft.core.BlockPos
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.Level
 
 open class ChiseledStoneAltarBlock(settings: Settings) : Block(settings) {
     init {
         defaultState = stateManager.defaultState.with(lit, false)
     }
 
-    override fun getPlacementState(ctx: ItemPlacementContext) = defaultState.with(lit, false) as BlockState
+    override fun getPlacementState(ctx: BlockPlaceContext) = defaultState.with(lit, false) as BlockState
 
-    override fun hasComparatorOutput(state: BlockState?) = true
-    override fun getComparatorOutput(state: BlockState, world: World?, pos: BlockPos?): Int {
+    override fun hasAnalogOutputSignal(state: BlockState?) = true
+    override fun getComparatorOutput(state: BlockState, world: Level?, pos: BlockPos?): Int {
         return if (state.get(lit) as Boolean) 15 else 0
     }
 
-    override fun appendProperties(builder: StateManager.Builder<Block?, BlockState?>) {
+    override fun appendProperties(builder: StateDefinition.Builder<Block?, BlockState?>) {
         builder.add(lit)
     }
 
-    override fun randomDisplayTick(state: BlockState, world: World, pos: BlockPos, random: Random) {
+    override fun animateTick(state: BlockState, world: Level, pos: BlockPos, random: RandomSource) {
         if (state.get(lit)) {
             if(random.nextInt(3) == 0) {
                 blueFireParticleFactory.build(
@@ -50,7 +50,7 @@ open class ChiseledStoneAltarBlock(settings: Settings) : Block(settings) {
     }
 
     companion object {
-        val lit: BooleanProperty = Properties.LIT
+        val lit: BooleanProperty = BlockStateProperties.LIT
 
         private val paleSparkleParticleFactory = ClientParticleBuilder(Particles.DOWNSPARKLE)
             .color { MathUtils.lerpVec(it, ModColors.WHITE, ModColors.GREY) }

@@ -7,15 +7,15 @@ import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.planeProject
-import net.minecraft.entity.LivingEntity
-import net.minecraft.server.world.ServerWorld
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.server.level.ServerLevel
 
 class VoidBlossomDropExpDeathTick(
     private val entity: LivingEntity,
     private val eventScheduler: EventScheduler,
     private val exp: Int,
-) : IEntityTick<ServerWorld> {
-    override fun tick(world: ServerWorld) {
+) : IEntityTick<ServerLevel> {
+    override fun tick(world: ServerLevel) {
         if(entity.deathTime == 1) {
             scheduleExp()
         }
@@ -24,7 +24,7 @@ class VoidBlossomDropExpDeathTick(
     private fun scheduleExp() {
         val expTicks = 20
         val expPerTick = (exp / expTicks.toFloat()).toInt()
-        val fallDirection = entity.rotationVecClient.planeProject(VecUtils.yAxis).rotateY(180f)
+        val fallDirection = entity.forward.planeProject(VecUtils.yAxis).yRot(180f)
         val originPos = entity.pos.add(VecUtils.yAxis.multiply(2.0))
 
         eventScheduler.addEvent(TimedEvent({

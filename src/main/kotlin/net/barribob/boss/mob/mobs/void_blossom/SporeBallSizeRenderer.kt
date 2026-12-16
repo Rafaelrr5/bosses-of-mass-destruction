@@ -2,8 +2,8 @@ package net.barribob.boss.mob.mobs.void_blossom
 
 import net.barribob.boss.projectile.SporeBallProjectile
 import net.barribob.boss.render.IRenderer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
 import kotlin.math.pow
 
 class SporeBallSizeRenderer : IRenderer<SporeBallProjectile> {
@@ -11,8 +11,8 @@ class SporeBallSizeRenderer : IRenderer<SporeBallProjectile> {
         entity: SporeBallProjectile,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int
     ) {
         val deathProgress: Float = if (!entity.impacted || entity.isRemoved) {

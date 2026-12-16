@@ -6,10 +6,10 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.client.MinecraftClient
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.Minecraft
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
 
 class Vec3dNetworkHandler {
 
@@ -24,7 +24,7 @@ class Vec3dNetworkHandler {
         PayloadTypeRegistry.playS2C().register(Vec3dPacket.ID, Vec3dPacket.CODEC);
     }
 
-    private fun handleVec3dPacket(client: MinecraftClient, packet: Vec3dPacket) {
+    private fun handleVec3dPacket(client: Minecraft, packet: Vec3dPacket) {
         val id = packet.id
         val pos = packet.pos
 
@@ -37,15 +37,15 @@ class Vec3dNetworkHandler {
         }
     }
 
-    fun sendVec3dPacket(world: ServerWorld, pos: Vec3d, id: VecId) {
+    fun sendVec3dPacket(world: ServerLevel, pos: Vec3, id: VecId) {
         val packet = Vec3dPacket(id.ordinal, pos)
-        for (player in PlayerLookup.tracking(world, BlockPos.ofFloored(pos))) {
+        for (player in PlayerLookup.tracking(world, BlockPos.containing(pos))) {
             ServerPlayNetworking.send(player, packet)
         }
     }
 
     companion object {
-        fun ServerWorld.sendVec3dPacket(pos: Vec3d, id: VecId){
+        fun ServerLevel.sendVec3dPacket(pos: Vec3, id: VecId){
             Mod.vec3dNetwork.sendVec3dPacket(this, pos, id)
         }
     }

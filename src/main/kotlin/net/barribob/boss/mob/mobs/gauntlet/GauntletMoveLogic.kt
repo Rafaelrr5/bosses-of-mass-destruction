@@ -5,7 +5,7 @@ import net.barribob.boss.mob.ai.action.IActionWithCooldown
 import net.barribob.boss.mob.damage.DamageMemory
 import net.barribob.maelstrom.general.data.HistoricalData
 import net.barribob.maelstrom.general.random.WeightedRandom
-import net.minecraft.entity.LivingEntity
+import net.minecraft.world.entity.LivingEntity
 
 class GauntletMoveLogic(private val actions: Map<Byte, IActionWithCooldown>, val entity: GauntletEntity, damageMemory: DamageMemory) :
     IActionWithCooldown {
@@ -39,7 +39,7 @@ class GauntletMoveLogic(private val actions: Map<Byte, IActionWithCooldown>, val
         targetSwitcher.trySwitchTarget()
         val moveByte = chooseMove()
         val action = actions[moveByte] ?: error("$moveByte action not registered as an attack")
-        entity.world.sendEntityStatus(entity, moveByte)
+        entity.world.broadcastEntityEvent(entity, moveByte)
         return action.perform()
     }
 

@@ -8,26 +8,26 @@ import net.barribob.boss.utils.ModUtils.playSound
 import net.barribob.boss.utils.ModUtils.shieldPiercing
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.entity.effect.StatusEffectInstance
-import net.minecraft.entity.effect.StatusEffects
-import net.minecraft.entity.mob.MobEntity
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.sound.SoundCategory
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.entity.Mob
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundSource
 
-class SpikeAction(val entity: MobEntity) : IActionWithCooldown {
+class SpikeAction(val entity: Mob) : IActionWithCooldown {
     private val eventScheduler = ModComponents.getWorldEventScheduler(entity.world)
     private val circlePoints = MathUtils.buildBlockCircle(2.0)
 
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return 80
+        if (target !is ServerPlayer) return 80
         placeSpikes(target)
         return 100
     }
 
-    private fun placeSpikes(target: ServerPlayerEntity) {
+    private fun placeSpikes(target: ServerPlayer) {
         val riftTime = 20
         val riftBurst = RiftBurst(
             entity,
@@ -39,7 +39,7 @@ class SpikeAction(val entity: MobEntity) : IActionWithCooldown {
             ::damageEntity
         )
 
-        target.serverWorld.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundCategory.HOSTILE, 3.0f, 1.2f, 64.0)
+        target.serverWorld.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 1.2f, 64.0)
 
         for (i in 0 until 3) {
             val timeBetweenRifts = 30
@@ -47,13 +47,13 @@ class SpikeAction(val entity: MobEntity) : IActionWithCooldown {
             eventScheduler.addEvent(TimedEvent({
                 val placement =
                     ObsidilithUtils.approximatePlayerNextPosition(ModComponents.getPlayerPositions(target), target.pos)
-                target.serverWorld.playSound(placement, Mod.sounds.spikeIndicator, SoundCategory.HOSTILE, 1.0f, range = 32.0)
+                target.serverWorld.playSound(placement, Mod.sounds.spikeIndicator, SoundSource.HOSTILE, 1.0f, range = 32.0)
 
                 eventScheduler.addEvent(TimedEvent({
                     target.serverWorld.playSound(
                         placement,
                         Mod.sounds.spike,
-                        SoundCategory.HOSTILE,
+                        SoundSource.HOSTILE,
                         1.2f,
                         range = 32.0
                     )
@@ -67,8 +67,8 @@ class SpikeAction(val entity: MobEntity) : IActionWithCooldown {
     }
 
     private fun damageEntity(entity: LivingEntity) {
-        val damage = this.entity.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE).toFloat()
+        val damage = this.entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
         entity.damage(entity.world.damageSources.shieldPiercing(entity.world, this.entity), damage)
-        entity.addStatusEffect(StatusEffectInstance(StatusEffects.SLOWNESS, 120, 2))
+        entity.addEffect(MobEffectInstance(MobEffects.SLOWNESS, 120, 2))
     }
 }

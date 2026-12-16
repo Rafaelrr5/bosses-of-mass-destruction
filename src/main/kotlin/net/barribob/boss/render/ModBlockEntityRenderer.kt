@@ -1,17 +1,17 @@
 package net.barribob.boss.render
 
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.VertexConsumer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.ColorHelper
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.client.renderer.rendertype.RenderType
+import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.resources.Identifier
+import net.minecraft.util.FastColor
 import org.joml.Vector4f
-import software.bernie.geckolib.animatable.GeoAnimatable
+import com.geckolib.animatable.GeoAnimatable
 import software.bernie.geckolib.cache.`object`.GeoBone
-import software.bernie.geckolib.model.GeoModel
-import software.bernie.geckolib.renderer.GeoBlockRenderer
+import com.geckolib.model.GeoModel
+import com.geckolib.renderer.GeoBlockRenderer
 
 class ModBlockEntityRenderer<T>(
     modelProvider: GeoModel<T>?,
@@ -19,16 +19,16 @@ class ModBlockEntityRenderer<T>(
 ) : GeoBlockRenderer<T>(
     modelProvider
 ) where T : BlockEntity, T : GeoAnimatable {
-    override fun getRenderType(animatable: T, texture: Identifier?, bufferSource: VertexConsumerProvider?, partialTick: Float): RenderLayer {
-        return RenderLayer.getEntityCutoutNoCull(model.getTextureResource(animatable))
+    override fun getRenderType(animatable: T, texture: Identifier?, bufferSource: MultiBufferSource?, partialTick: Float): RenderType {
+        return RenderType.entityCutoutNoCull(model.getTextureResource(animatable))
     }
 
     override fun renderRecursively(
-        poseStack: MatrixStack?,
+        poseStack: PoseStack?,
         animatable: T,
         bone: GeoBone,
-        renderType: RenderLayer?,
-        bufferSource: VertexConsumerProvider?,
+        renderType: RenderType?,
+        bufferSource: MultiBufferSource?,
         buffer: VertexConsumer?,
         isReRender: Boolean,
         partialTick: Float,
@@ -37,10 +37,10 @@ class ModBlockEntityRenderer<T>(
         colour: Int
     ) {
         val packedLight = iBoneLight?.getLightForBone(bone, packedLight) ?: packedLight
-        val r = ColorHelper.Argb.getRed(colour)
-        val g = ColorHelper.Argb.getGreen(colour)
-        val b = ColorHelper.Argb.getBlue(colour)
-        val a = ColorHelper.Argb.getAlpha(colour)
+        val r = FastColor.ARGB32.getRed(colour)
+        val g = FastColor.ARGB32.getGreen(colour)
+        val b = FastColor.ARGB32.getBlue(colour)
+        val a = FastColor.ARGB32.getAlpha(colour)
         val color = Vector4f(r.toFloat(), g.toFloat(), b.toFloat(), a.toFloat())
         val newColor = iBoneLight?.getColorForBone(bone, color) ?: color
         super.renderRecursively(
@@ -54,7 +54,7 @@ class ModBlockEntityRenderer<T>(
             partialTick,
             packedLight,
             packedOverlay,
-            ColorHelper.Argb.getArgb(newColor.w.toInt(), newColor.x.toInt(), newColor.y.toInt(), newColor.z.toInt())
+            FastColor.ARGB32.color(newColor.w.toInt(), newColor.x.toInt(), newColor.y.toInt(), newColor.z.toInt())
         )
     }
 }

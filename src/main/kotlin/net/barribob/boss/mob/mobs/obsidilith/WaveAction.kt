@@ -9,14 +9,14 @@ import net.barribob.boss.utils.ModUtils.shieldPiercing
 import net.barribob.boss.utils.NetworkUtils.Companion.sendVelocity
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.entity.mob.MobEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.entity.Mob
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.phys.Vec3
 
-class WaveAction(val entity: MobEntity) :
+class WaveAction(val entity: Mob) :
     IActionWithCooldown {
     private val riftRadius = 4.0
     private val circlePoints = MathUtils.buildBlockCircle(riftRadius)
@@ -33,7 +33,7 @@ class WaveAction(val entity: MobEntity) :
     private fun placeRifts(target: LivingEntity) {
         val riftBurst = RiftBurst(
             entity,
-            world as ServerWorld,
+            world as ServerLevel,
             Particles.OBSIDILITH_WAVE_INDICATOR,
             Particles.OBSIDILITH_WAVE,
             waveDelay,
@@ -41,7 +41,7 @@ class WaveAction(val entity: MobEntity) :
             ::damageEntity
         )
 
-        world.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundCategory.HOSTILE, 3.0f, 0.8f, 64.0)
+        world.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 0.8f, 64.0)
         eventScheduler.addEvent(TimedEvent({
             val direction = MathUtils.unNormedDirection(entity.pos, target.pos).normalize().multiply(riftRadius)
             val numRifts = 5
@@ -49,9 +49,9 @@ class WaveAction(val entity: MobEntity) :
             val endRiftPos = startRiftPos.add(direction.multiply(numRifts.toDouble() * 1.5))
             MathUtils.lineCallback(startRiftPos, endRiftPos, numRifts) { linePos, i ->
                 eventScheduler.addEvent(TimedEvent({
-                    world.playSound(linePos, Mod.sounds.waveIndicator, SoundCategory.HOSTILE, 0.7f, range = 32.0)
+                    world.playSound(linePos, Mod.sounds.waveIndicator, SoundSource.HOSTILE, 0.7f, range = 32.0)
                     eventScheduler.addEvent(TimedEvent({
-                        world.playSound(linePos, Mod.sounds.obsidilithWave, SoundCategory.HOSTILE, 1.2f, range = 32.0)
+                        world.playSound(linePos, Mod.sounds.obsidilithWave, SoundSource.HOSTILE, 1.2f, range = 32.0)
                     }, waveDelay, shouldCancel = { !entity.isAlive }))
 
                     for (point in circlePoints) {
@@ -63,9 +63,9 @@ class WaveAction(val entity: MobEntity) :
     }
 
     private fun damageEntity(entity: LivingEntity) {
-        val damage = this.entity.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE).toFloat()
-        entity.sendVelocity(Vec3d(entity.velocity.x, 0.8, entity.velocity.z))
-        entity.setOnFireFor(5.0f)
+        val damage = this.entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
+        entity.sendVelocity(Vec3(entity.velocity.x, 0.8, entity.velocity.z))
+        entity.igniteForSeconds(5.0f)
         entity.damage(entity.world.damageSources.shieldPiercing(entity.world, this.entity), damage)
     }
 

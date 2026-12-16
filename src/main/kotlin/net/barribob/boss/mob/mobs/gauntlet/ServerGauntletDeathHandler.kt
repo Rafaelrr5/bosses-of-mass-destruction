@@ -10,45 +10,45 @@ import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.planeProject
-import net.minecraft.block.Blocks
-import net.minecraft.entity.Entity
-import net.minecraft.inventory.LootableInventory
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.RandomizableContainer
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 
 class ServerGauntletDeathHandler(
     val entity: GauntletEntity,
     private val eventScheduler: EventScheduler,
     private val mobConfig: GauntletConfig
-) : IEntityTick<ServerWorld> {
-    override fun tick(world: ServerWorld) {
+) : IEntityTick<ServerLevel> {
+    override fun tick(world: ServerLevel) {
         ++entity.deathTime
         if (entity.deathTime == deathAnimationTime) {
-            world.createExplosion(null, entity.pos.x, entity.pos.y, entity.pos.z, 4.0f, World.ExplosionSourceType.MOB)
+            world.explode(null, entity.pos.x, entity.pos.y, entity.pos.z, 4.0f, Level.ExplosionInteraction.MOB)
             if (mobConfig.spawnAncientDebrisOnDeath) createLoot(world)
             dropExp()
             entity.remove(Entity.RemovalReason.KILLED)
         }
     }
 
-    private fun createLoot(world: ServerWorld) {
+    private fun createLoot(world: ServerLevel) {
         for (i in 0..4) {
             val randomDir = RandomUtils.randVec().normalize()
             val length = 8 - i
             val start = entity.pos
             val end = entity.pos.add(randomDir.multiply(length.toDouble()))
             val points = length * 2
-            MathUtils.lineCallback(start, end, points) { vec3d: Vec3d, point: Int ->
-                val blockPos = BlockPos.ofFloored(vec3d)
+            MathUtils.lineCallback(start, end, points) { vec3d: Vec3, point: Int ->
+                val blockPos = BlockPos.containing(vec3d)
                 if (point == points - 1) world.setBlockState(blockPos, Blocks.ANCIENT_DEBRIS.defaultState)
                 else world.setBlockState(blockPos, Blocks.NETHERRACK.defaultState)
             }
         }
         val chestPos = entity.blockPos.up()
         world.setBlockState(chestPos, Blocks.CHEST.defaultState, 2)
-        LootableInventory.setLootTable(world, entity.random, chestPos, Mod.loot.gauntlet)
+        RandomizableContainer.setLootTable(world, entity.random, chestPos, Mod.loot.gauntlet)
     }
 
     private fun dropExp() {

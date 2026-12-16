@@ -12,10 +12,10 @@ import net.barribob.maelstrom.general.event.EventSeries
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.block.Blocks
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.BlockPos
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.core.BlockPos
 
 class BlossomAction(
     val entity: VoidBlossomEntity,
@@ -35,15 +35,15 @@ class BlossomAction(
 
     override fun perform(): Int {
         val serverWorld = entity.world
-        if (serverWorld !is ServerWorld) return 80
+        if (serverWorld !is ServerLevel) return 80
 
         eventScheduler.addEvent(
             EventSeries(
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.SpikeWave3.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.SpikeWave3.id)
                 }, 20, shouldCancel = shouldCancel),
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
                 }, 80)
             )
         )
@@ -52,12 +52,12 @@ class BlossomAction(
         return 120
     }
 
-    private fun placeBlossoms(world: ServerWorld) {
-        val positions = blossomPositions.map { BlockPos.ofFloored(it.add(entity.pos)) }.shuffled()
+    private fun placeBlossoms(world: ServerLevel) {
+        val positions = blossomPositions.map { BlockPos.containing(it.add(entity.pos)) }.shuffled()
         val hpRatio = entity.health / entity.maxHealth
         val protectedPositions = if(hpRatio < VoidBlossomEntity.hpMilestones[1]) 6 else if (hpRatio < VoidBlossomEntity.hpMilestones[2]) 3 else 0
 
-        world.playSound(entity.pos, Mod.sounds.spikeWaveIndicator, SoundCategory.HOSTILE, 2.0f, 0.7f, 64.0)
+        world.playSound(entity.pos, Mod.sounds.spikeWaveIndicator, SoundSource.HOSTILE, 2.0f, 0.7f, 64.0)
 
         for(i in 0 until 8) {
             eventScheduler.addEvent(TimedEvent({
@@ -65,7 +65,7 @@ class BlossomAction(
                 world.setBlockState(blossomPos, Blocks.MOSS_BLOCK.defaultState)
                 world.setBlockState(blossomPos.up(), ModBlocks.voidBlossom.defaultState)
                 entity.sendPlacePacket(blossomPos.asVec3d().add(VecUtils.unit.multiply(0.5)))
-                world.playSound(blossomPos.asVec3d(), Mod.sounds.petalBlade, SoundCategory.HOSTILE, 1.0f, entity.random.randomPitch(), 64.0)
+                world.playSound(blossomPos.asVec3d(), Mod.sounds.petalBlade, SoundSource.HOSTILE, 1.0f, entity.random.randomPitch(), 64.0)
 
                 if(i < protectedPositions) {
                     for (x in -1..1) {

@@ -1,18 +1,18 @@
 package net.barribob.boss.mixin;
 
 import net.barribob.boss.Mod;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.IceBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.IceBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,12 +21,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(IceBlock.class)
 public abstract class IceBlockMixin {
-    @Inject(method = "afterBreak", at = @At("TAIL"))
-    private void onAfterBreak(World world, PlayerEntity player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack stack, CallbackInfo ci) {
-        var registry = world.getRegistryManager().get(RegistryKeys.ENCHANTMENT);
+    @Inject(method = "playerDestroy", at = @At("TAIL"))
+    private void onAfterBreak(Level world, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack stack, CallbackInfo ci) {
+        var registry = world.getRegistryManager().get(Registries.ENCHANTMENT);
         if (EnchantmentHelper.getLevel(registry.entryOf(Enchantments.SILK_TOUCH), stack) == 0
-                && world instanceof ServerWorld serverWorld
-                && serverWorld.getStructureAccessor().getStructureAt(pos, serverWorld.getStructureAccessor().getRegistryManager().get(RegistryKeys.STRUCTURE).get(Mod.INSTANCE.getStructures().getLichStructureRegistry().getConfiguredStructureKey())).hasChildren()) {
+                && world instanceof ServerLevel serverWorld
+                && serverWorld.structureManager().getStructureAt(pos, serverWorld.structureManager().getRegistryManager().get(Registries.STRUCTURE).get(Mod.INSTANCE.getStructures().getLichStructureRegistry().getConfiguredStructureKey())).isValid()) {
             world.setBlockState(pos, Blocks.AIR.getDefaultState());
         }
     }

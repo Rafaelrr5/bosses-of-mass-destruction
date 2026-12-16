@@ -3,7 +3,7 @@ package net.barribob.boss.mob.mobs.void_blossom
 import net.barribob.boss.mob.ai.TargetSwitcher
 import net.barribob.boss.mob.ai.action.IActionWithCooldown
 import net.barribob.maelstrom.general.random.WeightedRandom
-import net.minecraft.entity.LivingEntity
+import net.minecraft.world.entity.LivingEntity
 
 class VoidBlossomMoveLogic(private val actions: Map<Byte, IActionWithCooldown>, val entity: VoidBlossomEntity, private val doBlossom: () -> Boolean, private val targetSwitcher: TargetSwitcher) : IActionWithCooldown {
     override fun perform(): Int {
@@ -29,7 +29,7 @@ class VoidBlossomMoveLogic(private val actions: Map<Byte, IActionWithCooldown>, 
         }
 
         val action = actions[moveByte] ?: error("$moveByte action not registered as an attack")
-        entity.world.sendEntityStatus(entity, moveByte)
+        entity.world.broadcastEntityEvent(entity, moveByte)
         return action.perform()
     }
 }

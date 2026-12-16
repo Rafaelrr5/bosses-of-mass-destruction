@@ -7,29 +7,29 @@ import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.block.Blocks
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.item.AutomaticItemPlacementContext
-import net.minecraft.item.ItemStack
-import net.minecraft.particle.ParticleEffect
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.item.context.DirectionalPlaceContext
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.particles.ParticleOptions
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.Vec3
 
 class Spikes(
     val entity: LivingEntity,
-    val world: ServerWorld,
-    private val indicatorParticle: ParticleEffect,
+    val world: ServerLevel,
+    private val indicatorParticle: ParticleOptions,
     private val riftTime: Int,
     val eventScheduler: EventScheduler,
     private val shouldCancel: () -> Boolean
 ) {
-    fun tryPlaceRift(pos: Vec3d): List<BlockPos> {
+    fun tryPlaceRift(pos: Vec3): List<BlockPos> {
         return (0..12 step 6).mapNotNull {
-            val above = BlockPos.ofFloored(pos.add(VecUtils.yAxis.multiply(it.toDouble())))
+            val above = BlockPos.containing(pos.add(VecUtils.yAxis.multiply(it.toDouble())))
             val groundPos = world.findGroundBelow(above, ::isOpenBlock)
             val up = groundPos.up()
             if (up.y + 5 >= above.y) {
@@ -45,13 +45,13 @@ class Spikes(
     private fun placeRift(pos: BlockPos) {
         world.spawnParticle(
             indicatorParticle,
-            pos.asVec3d().add(Vec3d(0.5, 0.1, 0.5)),
-            Vec3d.ZERO
+            pos.asVec3d().add(Vec3(0.5, 0.1, 0.5)),
+            Vec3.ZERO
         )
 
         eventScheduler.addEvent(TimedEvent({
-            val box = Box(pos).expand(.0, 4.0, .0)
-            val entities = world.getEntitiesByClass(LivingEntity::class.java, box) { it != entity }
+            val box = AABB(pos).expand(.0, 4.0, .0)
+            val entities = world.getEntitiesOfClass(LivingEntity::class.java, box) { it != entity }
 
             entities.forEach {
                 if (it != entity) {
@@ -62,12 +62,12 @@ class Spikes(
     }
 
     private fun damageEntity(it: LivingEntity) {
-        val damage = entity.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE).toFloat()
+        val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
         it.damage(entity.world.damageSources.shieldPiercing(entity.world, entity), damage)
     }
 
     private fun isOpenBlock(up: BlockPos?) = world.getBlockState(up).canReplace(
-        AutomaticItemPlacementContext(
+        DirectionalPlaceContext(
             world,
             up,
             Direction.DOWN,

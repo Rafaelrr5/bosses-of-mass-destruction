@@ -11,8 +11,8 @@ import net.barribob.boss.utils.VanillaCopies.lookAtTarget
 import net.barribob.maelstrom.general.random.ModRandom
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.newVec3d
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.phys.Vec3
 
 class LichMovement(val entity: LichEntity) {
     private val reactionDistance = 4.0
@@ -22,11 +22,11 @@ class LichMovement(val entity: LichEntity) {
     private val tooCloseToTargetDistance = 15.0
 
     fun buildAttackMovement(): VelocityGoal {
-        val tooCloseToTarget: (Vec3d) -> Boolean =
+        val tooCloseToTarget: (Vec3) -> Boolean =
             getWithinDistancePredicate(tooCloseToTargetDistance) { entity.safeGetTargetPos() }
-        val tooFarFromTarget: (Vec3d) -> Boolean =
+        val tooFarFromTarget: (Vec3) -> Boolean =
             { !getWithinDistancePredicate(tooFarFromTargetDistance) { entity.safeGetTargetPos()}(it) }
-        val movingToTarget: (Vec3d) -> Boolean = { MathUtils.movingTowards(entity.safeGetTargetPos(), entity.pos, it) }
+        val movingToTarget: (Vec3) -> Boolean = { MathUtils.movingTowards(entity.safeGetTargetPos(), entity.pos, it) }
 
         val canMoveTowardsPositionValidator = ValidDirectionAnd(
             listOf(
@@ -46,19 +46,19 @@ class LichMovement(val entity: LichEntity) {
         )
     }
 
-    private fun moveWhileAttacking(velocity: Vec3d) {
+    private fun moveWhileAttacking(velocity: Vec3) {
         entity.addVelocity(velocity)
 
         val target = entity.target
         if (target != null) {
             entity.lookControl.lookAt(target.pos)
-            entity.lookAtTarget(target.pos, entity.maxLookYawChange.toFloat(), entity.maxLookPitchChange.toFloat())
+            entity.lookAtTarget(target.pos, entity.headRotSpeed.toFloat(), entity.maxHeadXRot.toFloat())
         }
     }
 
     fun buildWanderGoal(): VelocityGoal {
-        val tooFarFromTarget: (Vec3d) -> Boolean = getWithinDistancePredicate(idleWanderDistance) { entity.idlePosition }
-        val movingTowardsIdleCenter: (Vec3d) -> Boolean = { MathUtils.movingTowards(entity.idlePosition, entity.pos, it) }
+        val tooFarFromTarget: (Vec3) -> Boolean = getWithinDistancePredicate(idleWanderDistance) { entity.idlePosition }
+        val movingTowardsIdleCenter: (Vec3) -> Boolean = { MathUtils.movingTowards(entity.idlePosition, entity.pos, it) }
         val canMoveTowardsPositionValidator = ValidDirectionAnd(
             listOf(
                 CanMoveThrough(entity, reactionDistance),
@@ -78,18 +78,18 @@ class LichMovement(val entity: LichEntity) {
     }
 
     private fun createSteering() =
-        VelocitySteering(iEntity, entity.getAttributeValue(EntityAttributes.GENERIC_FLYING_SPEED), 120.0)
+        VelocitySteering(iEntity, entity.getAttributeValue(Attributes.GENERIC_FLYING_SPEED), 120.0)
 
-    private fun getWithinDistancePredicate(distance: Double, targetPos: () -> Vec3d): (Vec3d) -> Boolean = {
+    private fun getWithinDistancePredicate(distance: Double, targetPos: () -> Vec3): (Vec3) -> Boolean = {
         val target = entity.pos.add(it.multiply(reactionDistance))
         MathUtils.withinDistance(target, targetPos(), distance)
     }
 
-    private fun moveTowards(velocity: Vec3d) {
+    private fun moveTowards(velocity: Vec3) {
         entity.addVelocity(velocity)
 
-        val lookTarget = entity.pos.add(newVec3d(y = entity.standingEyeHeight.toDouble())).add(velocity)
+        val lookTarget = entity.pos.add(newVec3d(y = entity.eyeHeight.toDouble())).add(velocity)
         entity.lookControl.lookAt(lookTarget)
-        entity.lookAtTarget(lookTarget, entity.maxLookYawChange.toFloat(), entity.maxLookPitchChange.toFloat())
+        entity.lookAtTarget(lookTarget, entity.headRotSpeed.toFloat(), entity.maxHeadXRot.toFloat())
     }
 }

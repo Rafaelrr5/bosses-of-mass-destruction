@@ -2,12 +2,12 @@ package net.barribob.boss.mob.ai.goals
 
 import net.barribob.boss.mob.ai.ISteering
 import net.barribob.boss.mob.ai.ITargetSelector
-import net.minecraft.entity.ai.goal.Goal
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.ai.goal.Goal
+import net.minecraft.world.phys.Vec3
 import java.util.*
 
 class VelocityGoal(
-    private val onTargetSelected: (Vec3d) -> Unit,
+    private val onTargetSelected: (Vec3) -> Unit,
     private val steering: ISteering,
     private val targetSelector: ITargetSelector
 ) : Goal() {
@@ -15,7 +15,7 @@ class VelocityGoal(
         controls = EnumSet.of(Control.MOVE, Control.LOOK)
     }
 
-    override fun canStart(): Boolean = true
+    override fun canUse(): Boolean = true
 
     override fun tick() {
         val target = targetSelector.getTarget()

@@ -1,10 +1,10 @@
 package net.barribob.boss.loot
 
 import net.barribob.boss.Mod
-import net.minecraft.registry.RegistryKey
-import net.minecraft.registry.RegistryKeys
+import net.minecraft.resources.ResourceKey
+import net.minecraft.core.registries.Registries
 
 class ModLoot {
-    val gauntlet = RegistryKey.of(RegistryKeys.LOOT_TABLE, Mod.identifier("chests/gauntlet"))
-    val obsidilith = RegistryKey.of(RegistryKeys.LOOT_TABLE, Mod.identifier("chests/obsidilith"))
+    val gauntlet = ResourceKey.of(Registries.LOOT_TABLE, Mod.identifier("chests/gauntlet"))
+    val obsidilith = ResourceKey.of(Registries.LOOT_TABLE, Mod.identifier("chests/obsidilith"))
 }

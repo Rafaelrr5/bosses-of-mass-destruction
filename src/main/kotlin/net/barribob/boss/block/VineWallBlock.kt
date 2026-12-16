@@ -1,13 +1,13 @@
 package net.barribob.boss.block
 
-import net.minecraft.block.BlockState
-import net.minecraft.block.PaneBlock
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.random.Random
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.IronBarsBlock
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.util.RandomSource
 
-class VineWallBlock(settings: Settings?) : PaneBlock(settings) {
-    override fun scheduledTick(state: BlockState?, world: ServerWorld, pos: BlockPos, random: Random?) {
-        world.breakBlock(pos, false)
+class VineWallBlock(settings: Settings?) : IronBarsBlock(settings) {
+    override fun scheduledTick(state: BlockState?, world: ServerLevel, pos: BlockPos, random: RandomSource?) {
+        world.destroyBlock(pos, false)
     }
 }

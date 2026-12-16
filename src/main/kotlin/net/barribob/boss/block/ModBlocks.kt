@@ -8,38 +8,38 @@ import net.barribob.boss.utils.ModUtils
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap
 import net.fabricmc.fabric.api.`object`.builder.v1.block.FabricBlockSettings
 import net.fabricmc.fabric.api.`object`.builder.v1.block.entity.FabricBlockEntityTypeBuilder
-import net.minecraft.block.Block
-import net.minecraft.block.Blocks
-import net.minecraft.block.MapColor
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactories
-import net.minecraft.item.BlockItem
-import net.minecraft.item.Item
-import net.minecraft.registry.Registries
-import net.minecraft.registry.Registry
-import net.minecraft.sound.BlockSoundGroup
-import net.minecraft.state.property.Properties
-import net.minecraft.util.Identifier
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.material.MapColor
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers
+import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.Item
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.Registry
+import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.state.properties.BlockStateProperties
+import net.minecraft.resources.Identifier
 
 object ModBlocks {
-    val obsidilithRune = ObsidilithRuneBlock(FabricBlockSettings.create().mapColor(MapColor.BLACK).requiresTool().strength(50.0F, 1200.0F))
-    val voidBlossom = VoidBlossomBlock(FabricBlockSettings.create().mapColor(MapColor.BLACK).breakInstantly().noCollision().luminance { 11 }.sounds(BlockSoundGroup.SPORE_BLOSSOM))
-    val vineWall = VineWallBlock(FabricBlockSettings.create().mapColor(MapColor.GREEN).sounds(BlockSoundGroup.WOOD).strength(2.0f, 6.0f))
+    val obsidilithRune = ObsidilithRuneBlock(FabricBlockSettings.create().mapColor(MapColor.BLACK).requiresCorrectToolForDrops().strength(50.0F, 1200.0F))
+    val voidBlossom = VoidBlossomBlock(FabricBlockSettings.create().mapColor(MapColor.BLACK).instabreak().noCollision().luminance { 11 }.sound(SoundType.SPORE_BLOSSOM))
+    val vineWall = VineWallBlock(FabricBlockSettings.create().mapColor(MapColor.GREEN).sound(SoundType.WOOD).strength(2.0f, 6.0f))
     val obsidilithSummonBlock = ObsidilithSummonBlock(FabricBlockSettings.copy(Blocks.END_PORTAL_FRAME))
-    val gauntletBlackstone = GauntletBlackstoneBlock(FabricBlockSettings.create().mapColor(MapColor.BLACK).requiresTool().strength(50.0F, 1200.0F))
+    val gauntletBlackstone = GauntletBlackstoneBlock(FabricBlockSettings.create().mapColor(MapColor.BLACK).requiresCorrectToolForDrops().strength(50.0F, 1200.0F))
     val sealedBlackstone = Block(FabricBlockSettings.copy(Blocks.BEDROCK))
     val chiseledStoneAltar = ChiseledStoneAltarBlock(
         FabricBlockSettings.copy(Blocks.BEDROCK)
-            .luminance { if (it.get(Properties.LIT)) 11 else 0 })
+            .luminance { if (it.get(BlockStateProperties.LIT)) 11 else 0 })
 
     var mobWardEntityType: BlockEntityType<ChunkCacheBlockEntity>? = null
     private val mobWardBlockEntityFactory = FabricBlockEntityTypeBuilder.Factory { pos, state ->
         ChunkCacheBlockEntity(mobWard, mobWardEntityType, pos, state)
     }
-    val mobWard: MobWardBlock = MobWardBlock(mobWardBlockEntityFactory, FabricBlockSettings.create().mapColor(MapColor.BLACK).requiresTool()
-        .nonOpaque()
+    val mobWard: MobWardBlock = MobWardBlock(mobWardBlockEntityFactory, FabricBlockSettings.create().mapColor(MapColor.BLACK).requiresCorrectToolForDrops()
+        .noOcclusion()
         .luminance { 15 }
         .strength(10.0F, 1200.0F))
 
@@ -47,8 +47,8 @@ object ModBlocks {
     private val monolithBlockEntityFactory = FabricBlockEntityTypeBuilder.Factory { pos, state ->
         ChunkCacheBlockEntity(monolithBlock, monolithEntityType, pos, state)
     }
-    val monolithBlock: MonolithBlock = MonolithBlock(monolithBlockEntityFactory, FabricBlockSettings.create().mapColor(MapColor.BLACK).requiresTool()
-        .nonOpaque()
+    val monolithBlock: MonolithBlock = MonolithBlock(monolithBlockEntityFactory, FabricBlockSettings.create().mapColor(MapColor.BLACK).requiresCorrectToolForDrops()
+        .noOcclusion()
         .luminance { 4 }
         .strength(10.0F, 1200.0F))
 
@@ -56,8 +56,8 @@ object ModBlocks {
     private val levitationBlockEntityFactory = FabricBlockEntityTypeBuilder.Factory { pos, state ->
         LevitationBlockEntity(levitationBlock, levitationBlockEntityType, pos, state)
     }
-    val levitationBlock: LevitationBlock = LevitationBlock(levitationBlockEntityFactory, FabricBlockSettings.create().mapColor(MapColor.BLUE).requiresTool()
-        .nonOpaque()
+    val levitationBlock: LevitationBlock = LevitationBlock(levitationBlockEntityFactory, FabricBlockSettings.create().mapColor(MapColor.BLUE).requiresCorrectToolForDrops()
+        .noOcclusion()
         .luminance { 4 }
         .strength(10.0F, 1200.0F))
 
@@ -72,8 +72,8 @@ object ModBlocks {
         VoidLilyBlockEntity(voidLilyBlockEntityType, pos, state)
     }
     private val voidLilyBlock = VoidLilyBlock(voidLilyBlockEntityFactory,
-        FabricBlockSettings.create().noCollision().ticksRandomly().breakInstantly()
-            .sounds(BlockSoundGroup.GRASS).luminance { 8 })
+        FabricBlockSettings.create().noCollision().randomTicks().instabreak()
+            .sound(SoundType.GRASS).luminance { 8 })
 
     fun init() {
         registerBlockAndItem(Mod.identifier("obsidilith_rune"), obsidilithRune)
@@ -104,12 +104,12 @@ object ModBlocks {
     }
 
     fun clientInit() {
-        BlockRenderLayerMap.INSTANCE.putBlock(mobWard, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(voidBlossom, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(vineWall, RenderLayer.getCutout())
-        BlockRenderLayerMap.INSTANCE.putBlock(voidLilyBlock, RenderLayer.getCutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(mobWard, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(voidBlossom, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(vineWall, RenderType.cutout())
+        BlockRenderLayerMap.INSTANCE.putBlock(voidLilyBlock, RenderType.cutout())
 
-        BlockEntityRendererFactories.register(levitationBlockEntityType) {
+        BlockEntityRenderers.register(levitationBlockEntityType) {
             ModBlockEntityRenderer(
                 GeoModel<LevitationBlockEntity>(
                     { Mod.identifier("geo/levitation_block.geo.json") },
@@ -122,16 +122,16 @@ object ModBlocks {
     
     private fun <T : BlockEntity> registerBlockEntityType(identifier: Identifier, factory: FabricBlockEntityTypeBuilder.Factory<T>, block: Block): BlockEntityType<T>{
         return Registry.register(
-            Registries.BLOCK_ENTITY_TYPE,
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
             identifier,
             FabricBlockEntityTypeBuilder.create(factory, block).build(null)
         )
     }
 
     private fun registerBlockAndItem(identifier: Identifier, block: Block, addToItemGroup: Boolean = false) {
-        Registry.register(Registries.BLOCK, identifier, block)
-        val blockItem = BlockItem(block, Item.Settings())
-        Registry.register(Registries.ITEM, identifier, blockItem)
+        Registry.register(BuiltInRegistries.BLOCK, identifier, block)
+        val blockItem = BlockItem(block, Item.Properties())
+        Registry.register(BuiltInRegistries.ITEM, identifier, blockItem)
         if (addToItemGroup)
             ModUtils.addItemToGroup(blockItem)   
     }

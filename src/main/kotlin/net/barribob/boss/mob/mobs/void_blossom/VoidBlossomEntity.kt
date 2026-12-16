@@ -23,24 +23,24 @@ import net.barribob.boss.utils.ModUtils
 import net.barribob.maelstrom.general.data.BooleanFlag
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.eyePos
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.MovementType
-import net.minecraft.entity.boss.BossBar
-import net.minecraft.entity.boss.ServerBossBar
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.data.DataTracker
-import net.minecraft.entity.data.TrackedData
-import net.minecraft.entity.data.TrackedDataHandlerRegistry
-import net.minecraft.entity.mob.PathAwareEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundEvent
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
-import software.bernie.geckolib.animation.AnimatableManager
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.MoverType
+import net.minecraft.world.BossEvent
+import net.minecraft.server.level.ServerBossEvent
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.network.syncher.EntityDataAccessor
+import net.minecraft.network.syncher.EntityDataSerializers
+import net.minecraft.world.entity.PathfinderMob
+import net.minecraft.world.entity.player.Player
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundEvent
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
+import com.geckolib.animatable.manager.AnimatableManager
 
-class VoidBlossomEntity(entityType: EntityType<out PathAwareEntity>, world: World, config: VoidBlossomConfig) : BaseEntity(entityType, world),
+class VoidBlossomEntity(entityType: EntityType<out PathfinderMob>, world: Level, config: VoidBlossomConfig) : BaseEntity(entityType, world),
     MultipartAwareEntity {
     private val animationHolder = AnimationHolder(
         this, mapOf(
@@ -66,7 +66,7 @@ class VoidBlossomEntity(entityType: EntityType<out PathAwareEntity>, world: Worl
     private val targetSwitcher = TargetSwitcher(this, damageMemory)
     private var shouldSpawnBlossoms = BooleanFlag()
     private val hpDetector = StagedDamageHandler(hpMilestones) { shouldSpawnBlossoms.flag() }
-    override val bossBar = ServerBossBar(this.displayName, BossBar.Color.GREEN, BossBar.Style.NOTCHED_12)
+    override val bossBar = ServerBossEvent(this.displayName, BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.NOTCHED_12)
     val clientSpikeHandler = VoidBlossomClientSpikeHandler()
     override val clientTick = clientSpikeHandler
     override val serverTick = CompositeEntityTick(
@@ -82,23 +82,23 @@ class VoidBlossomEntity(entityType: EntityType<out PathAwareEntity>, world: Worl
     init {
         ignoreCameraFrustum = true
 
-        if (!world.isClient && world is ServerWorld) {
+        if (!world.isClientSide && world is ServerLevel) {
             val attackHandler = VoidBlossomAttacks(this, preTickEvents, { shouldSpawnBlossoms.getAndReset() }, targetSwitcher)
             goalSelector.add(2, CompositeGoal()) // Idle goal
             goalSelector.add(1, CompositeGoal(attackHandler.buildAttackGoal(), ActionGoal(::canContinueAttack, tickAction = ::lookAtTarget)))
-            targetSelector.add(2, FindTargetGoal(this, PlayerEntity::class.java, { boundingBox.expand(it) }))
+            targetSelector.add(2, FindTargetGoal(this, Player::class.java, { boundingBox.expand(it) }))
             preTickEvents.addEvent(TimedEvent({
                 playSound(Mod.sounds.spikeWaveIndicator, 2.0f, 0.7f)
             }, 1))
         }
-        else if(world.isClient)
+        else if(world.isClientSide)
         {
             animationHolder.handleClientStatus(VoidBlossomAttacks.spawnAction)
         }
     }
 
-    override fun initDataTracker(builder: DataTracker.Builder) {
-        super.initDataTracker(builder)
+    override fun defineSynchedData(builder: SynchedEntityData.Builder) {
+        super.defineSynchedData(builder)
         builder.add(hitboxTrackedData, HitboxId.Idle.id)
     }
 
@@ -106,7 +106,7 @@ class VoidBlossomEntity(entityType: EntityType<out PathAwareEntity>, world: Worl
         val target = target
         if (target != null) {
             lookControl.lookAt(target.eyePos())
-            lookAtEntity(target, maxLookYawChange.toFloat(), maxLookPitchChange.toFloat())
+            lookAt(target, maxLookYawChange.toFloat(), maxLookPitchChange.toFloat())
         }
     }
 
@@ -114,20 +114,20 @@ class VoidBlossomEntity(entityType: EntityType<out PathAwareEntity>, world: Worl
         animationHolder.registerControllers(data)
     }
 
-    override fun move(type: MovementType, movement: Vec3d) {
-        super.move(type, Vec3d(0.0, movement.y, 0.0))
+    override fun move(type: MoverType, movement: Vec3) {
+        super.move(type, Vec3(0.0, movement.y, 0.0))
     }
 
     private fun canContinueAttack() = isAlive && target != null
     override fun isOnFire() = false
-    override fun getCompoundBoundingBox(bounds: Box?): CompoundOrientedBox = hitboxHelper.getBounds().getBox(bounds)
+    override fun getCompoundBoundingBox(bounds: AABB?): CompoundOrientedBox = hitboxHelper.getBounds().getBox(bounds)
     override fun getBounds(): EntityBounds = hitboxHelper.getBounds()
-    override fun isInsideWall(): Boolean = false
+    override fun isInWall(): Boolean = false
     override fun getHurtSound(source: DamageSource?): SoundEvent = Mod.sounds.voidBlossomHurt
     override fun getDeathSound(): SoundEvent = Mod.sounds.voidBlossomHurt
     override fun getSoundVolume(): Float = 1.5f
     override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, world)
-    override fun getArmor(): Int = if (target != null) super.getArmor() else 20
+    override fun getArmorValue(): Int = if (target != null) super.getArmorValue() else 20
 
     override fun onSetPos(x: Double, y: Double, z: Double) {
         if (hitboxHelper != null) hitboxHelper.updatePosition()
@@ -139,6 +139,6 @@ class VoidBlossomEntity(entityType: EntityType<out PathAwareEntity>, world: Worl
 
     companion object {
         val hpMilestones = listOf(0.0f, 0.25f, 0.5f, 0.75f, 1.0f)
-        val hitboxTrackedData: TrackedData<Byte> = DataTracker.registerData(VoidBlossomEntity::class.java, TrackedDataHandlerRegistry.BYTE)
+        val hitboxTrackedData: EntityDataAccessor<Byte> = SynchedEntityData.defineId(VoidBlossomEntity::class.java, EntityDataSerializers.BYTE)
     }
 }

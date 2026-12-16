@@ -1,8 +1,8 @@
 package net.barribob.boss.mob.spawn
 
-import net.minecraft.entity.Entity
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.phys.Vec3
 
 fun interface ISpawnPredicate {
-    fun canSpawn(pos: Vec3d, entity: Entity): Boolean
+    fun canSpawn(pos: Vec3, entity: Entity): Boolean
 }

@@ -11,11 +11,11 @@ import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.general.random.ModRandom
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.Heightmap
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundSource
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.levelgen.Heightmap
 
 class TeleportAction(
     private val entity: LichEntity,
@@ -27,12 +27,12 @@ class TeleportAction(
 
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return teleportCooldown
+        if (target !is ServerPlayer) return teleportCooldown
         performTeleport(target)
         return teleportCooldown
     }
 
-    fun performTeleport(target: ServerPlayerEntity) {
+    fun performTeleport(target: ServerPlayer) {
         val spawnPredicate = MobEntitySpawnPredicate(target.world)
         val entitySpawnPredicate = ISpawnPredicate { pos, e ->
             spawnPredicate.canSpawn(pos, e) && entity.inLineOfSight(target)
@@ -41,21 +41,21 @@ class TeleportAction(
     }
 
     private fun teleport(
-        target: ServerPlayerEntity,
+        target: ServerPlayer,
         spawnPredicate: ISpawnPredicate,
         backupPredicate: ISpawnPredicate,
     ) {
         val mobPlacementLogic = buildTeleportLogic(target, target.pos, spawnPredicate)
         val success = mobPlacementLogic.tryPlacement(100)
         if(!success) {
-            val safePos = entity.world.getTopPosition(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, BlockPos.ofFloored(target.pos)).asVec3d()
+            val safePos = entity.world.getTopPosition(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(target.pos)).asVec3d()
             buildTeleportLogic(target, safePos, backupPredicate).tryPlacement(100)
         }
     }
 
     private fun buildTeleportLogic(
-        target: ServerPlayerEntity,
-        spawnPos: Vec3d,
+        target: ServerPlayer,
+        spawnPos: Vec3,
         spawnPredicate: ISpawnPredicate
     ) = MobPlacementLogic(
         RangedSpawnPosition(spawnPos, tooCloseToTargetDistance,  tooFarFromTargetDistance, ModRandom()),
@@ -63,12 +63,12 @@ class TeleportAction(
         spawnPredicate,
         { pos, e ->
             eventScheduler.addEvent(TimedEvent({
-                target.serverWorld.playSound(entity.pos, Mod.sounds.teleportPrepare, SoundCategory.HOSTILE, 3.0f, range = 64.0)
+                target.serverWorld.playSound(entity.pos, Mod.sounds.teleportPrepare, SoundSource.HOSTILE, 3.0f, range = 64.0)
                 entity.collides = false
                 eventScheduler.addEvent(TimedEvent({
                     e.requestTeleport(pos.x, pos.y, pos.z)
-                    e.world.sendEntityStatus(e, LichActions.endTeleport)
-                    target.serverWorld.playSound(entity.pos, Mod.sounds.lichTeleport, SoundCategory.HOSTILE, 2.0f, range = 64.0)
+                    e.world.broadcastEntityEvent(e, LichActions.endTeleport)
+                    target.serverWorld.playSound(entity.pos, Mod.sounds.lichTeleport, SoundSource.HOSTILE, 2.0f, range = 64.0)
                     entity.collides = true
                 }, teleportDelay - teleportStartSoundDelay))
             }, teleportStartSoundDelay, shouldCancel = shouldCancel))

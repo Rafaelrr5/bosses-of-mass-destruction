@@ -3,9 +3,9 @@ package net.barribob.boss.mob.mobs.void_blossom
 import net.barribob.boss.projectile.SporeBallProjectile
 import net.barribob.boss.render.IOverlayOverride
 import net.barribob.boss.render.IRenderer
-import net.minecraft.client.render.OverlayTexture
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
 import kotlin.math.pow
 
 class SporeBallOverlay : IRenderer<SporeBallProjectile>, IOverlayOverride {
@@ -16,8 +16,8 @@ class SporeBallOverlay : IRenderer<SporeBallProjectile>, IOverlayOverride {
         entity: SporeBallProjectile,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int
     ) {
         this.entity = entity
@@ -25,7 +25,7 @@ class SporeBallOverlay : IRenderer<SporeBallProjectile>, IOverlayOverride {
     }
 
     override fun getOverlay(): Int {
-        val entity = entity ?: return OverlayTexture.packUv(OverlayTexture.getU(0f), OverlayTexture.getV(false))
+        val entity = entity ?: return OverlayTexture.pack(OverlayTexture.getU(0f), OverlayTexture.getV(false))
         val partialTicks = partialTicks ?: 0f
         val deathProgress: Float = if (!entity.impacted || entity.isRemoved) {
             0f
@@ -33,6 +33,6 @@ class SporeBallOverlay : IRenderer<SporeBallProjectile>, IOverlayOverride {
             (entity.impactedTicks + partialTicks) / SporeBallProjectile.explosionDelay
         }
         val scaledDeathProgress = deathProgress.pow(2f)
-        return OverlayTexture.packUv(OverlayTexture.getU(scaledDeathProgress), OverlayTexture.getV(false))
+        return OverlayTexture.pack(OverlayTexture.getU(scaledDeathProgress), OverlayTexture.getV(false))
     }
 }

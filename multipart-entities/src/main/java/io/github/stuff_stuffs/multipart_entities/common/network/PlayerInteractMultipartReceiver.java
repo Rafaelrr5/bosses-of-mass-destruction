@@ -4,24 +4,24 @@ import io.github.stuff_stuffs.multipart_entities.client.network.PlayerInteractMu
 import io.github.stuff_stuffs.multipart_entities.common.entity.MultipartAwareEntity;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.Hand;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 
 public class PlayerInteractMultipartReceiver {
 
-    private static void receive(final MinecraftServer minecraftServer, final ServerPlayerEntity serverPlayerEntity, final InteractPacket interactPacket) {
+    private static void receive(final MinecraftServer minecraftServer, final ServerPlayer serverPlayerEntity, final InteractPacket interactPacket) {
         final int entityId = interactPacket.id();
         final String part = interactPacket.part();
         final PlayerInteractMultipartEntity.InteractionType interactionType = interactPacket.interactionType();
-        final Hand hand = interactPacket.hand();
+        final InteractionHand hand = interactPacket.hand();
         final boolean isSneaking = interactPacket.isSneaking();
         minecraftServer.execute(() -> {
-            serverPlayerEntity.setSneaking(isSneaking);
-            final ServerWorld world = serverPlayerEntity.getServerWorld();
-            final Entity entity = world.getEntityById(entityId);
+            serverPlayerEntity.setShiftKeyDown(isSneaking);
+            final ServerLevel world = serverPlayerEntity.getServerWorld();
+            final Entity entity = world.getEntity(entityId);
             assert entity != null;
             if (interactionType == PlayerInteractMultipartEntity.InteractionType.INTERACT) {
                 entity.interact(serverPlayerEntity, hand);

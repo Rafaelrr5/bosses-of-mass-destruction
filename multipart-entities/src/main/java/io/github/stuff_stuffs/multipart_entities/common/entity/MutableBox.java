@@ -1,19 +1,19 @@
 package io.github.stuff_stuffs.multipart_entities.common.entity;
 
-import net.minecraft.util.math.Box;
+import net.minecraft.world.phys.AABB;
 
 public final class MutableBox {
-    private Box box;
+    private AABB box;
 
-    public MutableBox(Box box) {
+    public MutableBox(AABB box) {
         this.box = box;
     }
 
-    public Box getBox() {
+    public AABB getBox() {
         return box;
     }
 
-    public void setBox(Box box) {
+    public void setBox(AABB box) {
         this.box = box;
     }
 }

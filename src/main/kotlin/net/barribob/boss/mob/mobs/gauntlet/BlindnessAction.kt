@@ -6,25 +6,25 @@ import net.barribob.boss.utils.ModUtils.playSound
 import net.barribob.boss.utils.NetworkUtils.Companion.sendBlindnessPacket
 import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.TimedEvent
-import net.minecraft.entity.ai.TargetPredicate
-import net.minecraft.entity.effect.StatusEffectInstance
-import net.minecraft.entity.effect.StatusEffects
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.Box
+import net.minecraft.world.entity.ai.targeting.TargetingConditions
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.entity.player.Player
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.phys.AABB
 
 class BlindnessAction(
     val entity: GauntletEntity,
     val eventScheduler: EventScheduler,
     private val cancelAction: () -> Boolean,
-    private val serverWorld: ServerWorld
+    private val serverWorld: ServerLevel
 ) : IActionWithCooldown {
     override fun perform(): Int {
         serverWorld.playSound(
             entity.pos,
             Mod.sounds.gauntletCast,
-            SoundCategory.HOSTILE,
+            SoundSource.HOSTILE,
             3.0f,
             1.0f,
             64.0
@@ -34,10 +34,10 @@ class BlindnessAction(
         eventScheduler.addEvent(TimedEvent(entity.hitboxHelper::setOpenHandHitbox, 43))
 
         eventScheduler.addEvent(TimedEvent({
-            val players: List<PlayerEntity> = entity.world.getPlayers(
-                TargetPredicate.createAttackable().setBaseMaxDistance(64.0),
+            val players: List<Player> = entity.world.getPlayers(
+                TargetingConditions.forCombat().range(64.0),
                 entity,
-                Box(entity.pos, entity.pos).expand(64.0, 32.0, 64.0)
+                AABB(entity.pos, entity.pos).expand(64.0, 32.0, 64.0)
             )
 
             if (players.any()) {
@@ -45,9 +45,9 @@ class BlindnessAction(
                 eventScheduler.addEvent(
                     TimedEvent({
                         players.forEach {
-                            it.addStatusEffect(
-                                StatusEffectInstance(
-                                    StatusEffects.BLINDNESS,
+                            it.addEffect(
+                                MobEffectInstance(
+                                    MobEffects.BLINDNESS,
                                     140
                                 )
                             )

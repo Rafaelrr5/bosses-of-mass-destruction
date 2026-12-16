@@ -14,26 +14,26 @@ import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.*
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.block.Blocks
-import net.minecraft.block.ShapeContext
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.Vec3d
-import net.minecraft.util.math.random.Random
-import net.minecraft.util.shape.VoxelShape
-import net.minecraft.world.BlockView
-import net.minecraft.world.World
-import net.minecraft.world.WorldAccess
-import net.minecraft.world.WorldView
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.phys.shapes.CollisionContext
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.world.entity.player.Player
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.Vec3
+import net.minecraft.util.RandomSource
+import net.minecraft.world.phys.shapes.VoxelShape
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.LevelAccessor
+import net.minecraft.world.level.LevelReader
 
 class VoidBlossomBlock(settings: Settings?) : Block(settings) {
-    private val shape = createCuboidShape(2.0, 0.0, 2.0, 14.0, 3.0, 14.0)
+    private val shape = box(2.0, 0.0, 2.0, 14.0, 3.0, 14.0)
     private val spikeParticleFactory = ClientParticleBuilder(Particles.LINE)
         .color { MathUtils.lerpVec(it, ModColors.VOID_PURPLE, ModColors.ULTRA_DARK_PURPLE) }
         .colorVariation(0.15)
@@ -41,8 +41,8 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
         .scale(0.25f)
         .age(10, 15)
 
-    private fun healNearbyEntities(world: ServerWorld, pos: BlockPos) {
-        world.getEntitiesByType(Entities.VOID_BLOSSOM, Box(pos).expand(40.0, 20.0, 40.0)) { true }.forEach {
+    private fun healNearbyEntities(world: ServerLevel, pos: BlockPos) {
+        world.getEntities(Entities.VOID_BLOSSOM, AABB(pos).expand(40.0, 20.0, 40.0)) { true }.forEach {
             ModComponents.getWorldEventScheduler(world).addEvent(TimedEvent({
                 LichUtils.cappedHeal(EntityAdapter(it), EntityStats(it), VoidBlossomEntity.hpMilestones, 10f, it::heal)
             }, healAnimationDelay))
@@ -50,14 +50,14 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
         }
     }
 
-    override fun scheduledTick(state: BlockState, world: ServerWorld, pos: BlockPos, random: Random) {
+    override fun scheduledTick(state: BlockState, world: ServerLevel, pos: BlockPos, random: RandomSource) {
         world.scheduleBlockTick(pos, this, healDelay)
         healNearbyEntities(world, pos)
     }
 
-    override fun onBlockAdded(
+    override fun onPlace(
         state: BlockState,
-        world: World,
+        world: Level,
         pos: BlockPos,
         oldState: BlockState,
         notify: Boolean
@@ -65,15 +65,15 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
         world.scheduleBlockTick(pos, this, 1)
     }
 
-    override fun canPlaceAt(state: BlockState?, world: WorldView, pos: BlockPos): Boolean {
-        return sideCoversSmallSquare(world, pos.down(), Direction.UP) && !world.isWater(pos)
+    override fun canPlaceAt(state: BlockState?, world: LevelReader, pos: BlockPos): Boolean {
+        return sideCoversSmallSquare(world, pos.below(), Direction.UP) && !world.isWater(pos)
     }
 
-    override fun getStateForNeighborUpdate(
+    override fun updateShape(
         state: BlockState,
         direction: Direction,
         neighborState: BlockState?,
-        world: WorldAccess,
+        world: LevelAccessor,
         pos: BlockPos,
         neighborPos: BlockPos?
     ): BlockState? {
@@ -81,11 +81,11 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
             onBroken(world, pos, state)
             Blocks.AIR.defaultState
         } else {
-            super.getStateForNeighborUpdate(state, direction, neighborState, world, pos, neighborPos)
+            super.updateShape(state, direction, neighborState, world, pos, neighborPos)
         }
     }
 
-    override fun onBroken(world: WorldAccess, pos: BlockPos, state: BlockState) {
+    override fun onBroken(world: LevelAccessor, pos: BlockPos, state: BlockState) {
         for(x in -1..1) {
             for (z in -1..1) {
                 for(y in -1..1) {
@@ -100,15 +100,15 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
         }
     }
 
-    override fun getOutlineShape(
+    override fun getShape(
         state: BlockState?,
-        world: BlockView?,
+        world: BlockGetter?,
         pos: BlockPos?,
-        context: ShapeContext?
+        context: CollisionContext?
     ): VoxelShape = shape
 
-    override fun onBreak(world: World, pos: BlockPos, state: BlockState?, player: PlayerEntity): BlockState? {
-        if (world.isClient) {
+    override fun onBreak(world: Level, pos: BlockPos, state: BlockState?, player: Player): BlockState? {
+        if (world.isClientSide) {
             for (i in 0 until 12) {
                 val vel = VecUtils.yAxis.multiply(RandomUtils.range(0.1, 0.2))
                 val spawnPos =
@@ -137,13 +137,13 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
             .age(30)
 
         @Environment(EnvType.CLIENT)
-        fun handleVoidBlossomHeal(world: ClientWorld, source: Vec3d, dest: Vec3d) {
+        fun handleVoidBlossomHeal(world: ClientLevel, source: Vec3, dest: Vec3) {
             spawnHealParticle(dest, source, world)
             spawnChargeParticle(source, world)
         }
 
         @Environment(EnvType.CLIENT)
-        private fun spawnChargeParticle(source: Vec3d, world: ClientWorld) {
+        private fun spawnChargeParticle(source: Vec3, world: ClientLevel) {
             val particlePos = source.add(VecUtils.yAxis.multiply(0.25))
             ModComponents.getWorldEventScheduler(world).addEvent(TimedEvent({
                 healParticleFactory.build(particlePos.add(RandomUtils.randVec().multiply(0.2)))
@@ -152,11 +152,11 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
 
         @Environment(EnvType.CLIENT)
         private fun spawnHealParticle(
-            dest: Vec3d,
-            source: Vec3d,
-            world: ClientWorld
+            dest: Vec3,
+            source: Vec3,
+            world: ClientLevel
         ) {
-            val particlePositions = mutableListOf<Vec3d>()
+            val particlePositions = mutableListOf<Vec3>()
             val numCirclePoints = healAnimationDelay
             val circlePoints = MathUtils.circlePoints(0.5, numCirclePoints, dest.subtract(source).normalize()).toList()
             MathUtils.lineCallback(source, dest, 32) { pos, i ->
@@ -171,7 +171,7 @@ class VoidBlossomBlock(settings: Settings?) : Block(settings) {
             }, 0, healAnimationDelay))
         }
 
-        fun handleVoidBlossomPlace(pos: Vec3d) {
+        fun handleVoidBlossomPlace(pos: Vec3) {
             for (i in 0..12) {
                 val spawnPos = pos.add(RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().multiply(0.5))
                 val vel = VecUtils.yAxis.multiply(RandomUtils.range(0.1, 0.3))

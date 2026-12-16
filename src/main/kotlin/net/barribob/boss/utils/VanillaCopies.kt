@@ -3,71 +3,86 @@ package net.barribob.boss.utils
 import net.barribob.boss.utils.ModUtils.model
 import net.barribob.boss.utils.ModUtils.normal
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.block.*
-import net.minecraft.block.enums.DoubleBlockHalf
-import net.minecraft.client.particle.BillboardParticle
-import net.minecraft.client.render.*
-import net.minecraft.client.render.entity.DragonFireballEntityRenderer
-import net.minecraft.client.render.entity.EntityRenderDispatcher
-import net.minecraft.client.render.entity.EntityRenderer
-import net.minecraft.client.render.entity.GuardianEntityRenderer
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.Entity
-import net.minecraft.entity.ExperienceOrbEntity
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.MovementType
-import net.minecraft.entity.boss.dragon.EnderDragonEntity
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.damage.DamageType
-import net.minecraft.entity.mob.FlyingEntity
-import net.minecraft.entity.mob.MobEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.registry.RegistryKey
-import net.minecraft.registry.RegistryKeys
-import net.minecraft.registry.tag.BlockTags
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.*
-import net.minecraft.world.*
-import net.minecraft.world.RaycastContext.FluidHandling
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf
+import net.minecraft.client.particle.SingleQuadParticle
+import net.minecraft.client.renderer.entity.DragonFireballRenderer
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher
+import net.minecraft.client.renderer.entity.EntityRenderer
+import net.minecraft.client.renderer.entity.GuardianRenderer
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.ExperienceOrb
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.MoverType
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.damagesource.DamageType
+import net.minecraft.world.entity.FlyingMob
+import net.minecraft.world.entity.Mob
+import net.minecraft.world.entity.player.Player
+import net.minecraft.resources.ResourceKey
+import net.minecraft.core.registries.Registries
+import net.minecraft.tags.BlockTags
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.level.ClipContext.Fluid
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.sqrt
+import com.mojang.blaze3d.vertex.VertexConsumer
+import com.mojang.math.Axis
+import net.minecraft.client.Camera
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.core.BlockPos
+import net.minecraft.util.Mth
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.ClipContext
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.LightLayer
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.DoublePlantBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.gamerules.GameRules
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
 
 object VanillaCopies {
 
-    fun create(world: World, key: RegistryKey<DamageType>, attacker: Entity?): DamageSource {
-        return DamageSource(world.registryManager.get(RegistryKeys.DAMAGE_TYPE).getEntry(key).get(), attacker)
+    fun create(world: Level, key: ResourceKey<DamageType>, attacker: Entity?): DamageSource {
+        return DamageSource(world.registryManager.get(Registries.DAMAGE_TYPE).getEntry(key).get(), attacker)
     }
 
     /**
-     * [FlyingEntity.travel]
+     * [FlyingMob.travel]
      */
-    fun travel(movementInput: Vec3d, entity: LivingEntity, baseFrictionCoefficient: Float = 0.91f) {
+    fun travel(movementInput: Vec3, entity: LivingEntity, baseFrictionCoefficient: Float = 0.91f) {
         when {
-            entity.isTouchingWater -> {
+            entity.isInWater -> {
                 entity.updateVelocity(0.02f, movementInput)
-                entity.move(MovementType.SELF, entity.velocity)
+                entity.move(MoverType.SELF, entity.velocity)
                 entity.velocity = entity.velocity.multiply(0.800000011920929)
             }
             entity.isInLava -> {
                 entity.updateVelocity(0.02f, movementInput)
-                entity.move(MovementType.SELF, entity.velocity)
+                entity.move(MoverType.SELF, entity.velocity)
                 entity.velocity = entity.velocity.multiply(0.5)
             }
             else -> {
                 val friction = if (entity.isOnGround) {
-                    entity.world.getBlockState(BlockPos.ofFloored(entity.x, entity.y - 1.0, entity.z)).block
-                        .slipperiness * baseFrictionCoefficient
+                    entity.world.getBlockState(BlockPos.containing(entity.x, entity.y - 1.0, entity.z)).block
+                        .friction * baseFrictionCoefficient
                 } else {
                     baseFrictionCoefficient
                 }
                 val g = 0.16277137f / (friction * friction * friction)
 
                 entity.updateVelocity(if (entity.isOnGround) 0.1f * g else 0.02f, movementInput)
-                entity.move(MovementType.SELF, entity.velocity)
+                entity.move(MoverType.SELF, entity.velocity)
                 entity.velocity = entity.velocity.multiply(friction.toDouble())
             }
         }
@@ -75,25 +90,25 @@ object VanillaCopies {
     }
 
     /**
-     * Adapted from [MobEntity.lookAtEntity]
+     * Adapted from [Mob.atEntity]
      */
-    fun MobEntity.lookAtTarget(target: Vec3d, maxYawChange: Float, maxPitchChange: Float) {
+    fun Mob.lookAtTarget(target: Vec3, maxYawChange: Float, maxPitchChange: Float) {
         val d: Double = target.x - this.x
         val e: Double = target.z - this.z
         val g: Double = target.y - this.eyeY
 
         val h = sqrt(d * d + e * e)
-        val i = (MathHelper.atan2(e, d) * 57.2957763671875).toFloat() - 90.0f
-        val j = (-(MathHelper.atan2(g, h) * 57.2957763671875)).toFloat()
+        val i = (Mth.atan2(e, d) * 57.2957763671875).toFloat() - 90.0f
+        val j = (-(Mth.atan2(g, h) * 57.2957763671875)).toFloat()
         this.pitch = changeAngle(this.pitch, j, maxPitchChange)
         this.yaw = changeAngle(this.yaw, i, maxYawChange)
     }
 
     /**
-     * [MobEntity.changeAngle]
+     * [Mob.changeAngle]
      */
     private fun changeAngle(oldAngle: Float, newAngle: Float, maxChangeInAngle: Float): Float {
-        var f = MathHelper.wrapDegrees(newAngle - oldAngle)
+        var f = Mth.wrapDegrees(newAngle - oldAngle)
         if (f > maxChangeInAngle) {
             f = maxChangeInAngle
         }
@@ -104,19 +119,19 @@ object VanillaCopies {
     }
 
     /**
-     * [DragonFireballEntityRenderer.render]
+     * [DragonFireballRenderer.render]
      */
     fun renderBillboard(
-        matrixStack: MatrixStack,
-        vertexConsumerProvider: VertexConsumerProvider,
+        matrixStack: PoseStack,
+        vertexConsumerProvider: MultiBufferSource,
         i: Int,
         dispatcher: EntityRenderDispatcher,
-        layer: RenderLayer,
+        layer: RenderType,
         rotation: Quaternionf = Quaternionf()
     ) {
         matrixStack.push()
         matrixStack.multiply(dispatcher.rotation)
-        matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0f))
+        matrixStack.multiply(Axis.POSITIVE_Y.rotationDegrees(180.0f))
         matrixStack.multiply(rotation)
         val entry = matrixStack.peek()
         val matrix4f = entry.model
@@ -130,12 +145,12 @@ object VanillaCopies {
     }
 
     /**
-     * [DragonFireballEntityRenderer.produceVertex]
+     * [DragonFireballRenderer.produceVertex]
      */
     private fun produceVertex(
         vertexConsumer: VertexConsumer,
         modelMatrix: Matrix4f,
-        normalMatrix: MatrixStack.Entry,
+        normalMatrix: PoseStack.Pose,
         light: Int,
         x: Float,
         y: Int,
@@ -153,13 +168,13 @@ object VanillaCopies {
     /**
      * [LivingEntity.canSee]
      */
-    fun hasDirectLineOfSight(to: Vec3d, from: Vec3d, world: BlockView, entity: Entity): Boolean {
+    fun hasDirectLineOfSight(to: Vec3, from: Vec3, world: BlockGetter, entity: Entity): Boolean {
         return world.raycast(
-            RaycastContext(
+            ClipContext(
                 to,
                 from,
-                RaycastContext.ShapeType.COLLIDER,
-                FluidHandling.NONE,
+                ClipContext.Block.COLLIDER,
+                Fluid.NONE,
                 entity
             )
         ).type == HitResult.Type.MISS
@@ -169,25 +184,25 @@ object VanillaCopies {
      * [EntityRenderer.getBlockLight]
      */
     fun getBlockLight(entity: Entity, blockPos: BlockPos?): Int {
-        return if (entity.isOnFire) 15 else entity.world.getLightLevel(LightType.BLOCK, blockPos)
+        return if (entity.isOnFire) 15 else entity.world.getLightLevel(LightLayer.BLOCK, blockPos)
     }
 
     /**
-     * Adapted from [EnderDragonEntity.awardExperience]
+     * Adapted from [EnderDragon.awardExperience]
      *
-     * No longer is present perhaps changed to [EnderDragonEntity.updatePostDeath]?
+     * No longer is present perhaps changed to [EnderDragon.updatePostDeath]?
      */
-    fun awardExperience(amount: Int, pos: Vec3d, world: World) {
+    fun awardExperience(amount: Int, pos: Vec3, world: Level) {
         var amt = amount
         while (amt > 0) {
-            val i = ExperienceOrbEntity.roundToOrbSize(amt)
+            val i = ExperienceOrb.getExperienceValue(amt)
             amt -= i
-            world.spawnEntity(ExperienceOrbEntity(world, pos.x, pos.y, pos.z, i))
+            world.spawnEntity(ExperienceOrb(world, pos.x, pos.y, pos.z, i))
         }
     }
 
     /**
-     * [BillboardParticle.buildGeometry] without rotation
+     * [SingleQuadParticle.buildGeometry] without rotation
      */
     fun buildFlatGeometry(
         camera: Camera, tickDelta: Float,
@@ -201,9 +216,9 @@ object VanillaCopies {
         rotation: Float
     ): Array<Vector3f> {
         val vec3d = camera.pos
-        val f = (MathHelper.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.getX()).toFloat()
-        val g = (MathHelper.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.getY()).toFloat()
-        val h = (MathHelper.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.getZ()).toFloat()
+        val f = (Mth.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.getX()).toFloat()
+        val g = (Mth.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.getY()).toFloat()
+        val h = (Mth.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.getZ()).toFloat()
 
         val vector3fs = arrayOf(
             Vector3f(-1.0f, 0.0f, -1.0f),
@@ -214,7 +229,7 @@ object VanillaCopies {
 
         for (k in 0..3) {
             val vector3f2 = vector3fs[k]
-            vector3f2.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(rotation))
+            vector3f2.rotate(Axis.POSITIVE_Y.rotationDegrees(rotation))
             vector3f2.mul(scale)
             vector3f2.add(f, g, h)
         }
@@ -223,7 +238,7 @@ object VanillaCopies {
     }
 
     /**
-     * [BillboardParticle.buildGeometry]
+     * [SingleQuadParticle.buildGeometry]
      */
     fun buildBillboardGeometry(
         camera: Camera, tickDelta: Float,
@@ -237,9 +252,9 @@ object VanillaCopies {
         rotation: Float
     ): Array<Vector3f> {
         val vec3d = camera.pos
-        val f = (MathHelper.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.getX()).toFloat()
-        val g = (MathHelper.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.getY()).toFloat()
-        val h = (MathHelper.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.getZ()).toFloat()
+        val f = (Mth.lerp(tickDelta.toDouble(), prevPosX, x) - vec3d.getX()).toFloat()
+        val g = (Mth.lerp(tickDelta.toDouble(), prevPosY, y) - vec3d.getY()).toFloat()
+        val h = (Mth.lerp(tickDelta.toDouble(), prevPosZ, z) - vec3d.getZ()).toFloat()
         val quaternion2: Quaternionf = camera.rotation
 
         val vector3fs = arrayOf(
@@ -251,7 +266,7 @@ object VanillaCopies {
 
         for (k in 0..3) {
             val vector3f2 = vector3fs[k]
-            vector3f2.rotate(RotationAxis.POSITIVE_Z.rotationDegrees(rotation))
+            vector3f2.rotate(Axis.POSITIVE_Z.rotationDegrees(rotation))
             vector3f2.rotate(quaternion2)
             vector3f2.mul(scale)
             vector3f2.add(f, g, h)
@@ -261,15 +276,15 @@ object VanillaCopies {
     }
 
     /**
-     * [EnderDragonEntity.destroyBlocks]
+     * [EnderDragon.destroyBlocks]
      */
-    fun Entity.destroyBlocks(box: Box): Boolean {
-        val i = MathHelper.floor(box.minX)
-        val j = MathHelper.floor(box.minY)
-        val k = MathHelper.floor(box.minZ)
-        val l = MathHelper.floor(box.maxX)
-        val m = MathHelper.floor(box.maxY)
-        val n = MathHelper.floor(box.maxZ)
+    fun Entity.destroyBlocks(box: AABB): Boolean {
+        val i = Mth.floor(box.minX)
+        val j = Mth.floor(box.minY)
+        val k = Mth.floor(box.minZ)
+        val l = Mth.floor(box.maxX)
+        val m = Mth.floor(box.maxY)
+        val n = Mth.floor(box.maxZ)
         var bl = false
         var bl2 = false
         for (o in i..l) {
@@ -279,9 +294,9 @@ object VanillaCopies {
                     val blockState: BlockState = this.world.getBlockState(blockPos)
                     if (!blockState.isAir && blockState.block != Blocks.FIRE) {
                         if (this.world.gameRules.getBoolean(GameRules.DO_MOB_GRIEFING)
-                            && !blockState.isIn(BlockTags.WITHER_IMMUNE)
+                            && !blockState.is(BlockTags.WITHER_IMMUNE)
                         ) {
-                            bl2 = this.world.breakBlock(blockPos, false) || bl2
+                            bl2 = this.world.destroyBlock(blockPos, false) || bl2
                         } else {
                             bl = true
                         }
@@ -293,47 +308,47 @@ object VanillaCopies {
     }
 
     /**
-     * [GuardianEntityRenderer.render]
+     * [GuardianRenderer.render]
      */
-    fun renderBeam(actor: LivingEntity, target: Vec3d, prevTarget: Vec3d, tickDelta: Float, color: Vec3d, matrixStack: MatrixStack, vertexConsumerProvider: VertexConsumerProvider, layer: RenderLayer) {
+    fun renderBeam(actor: LivingEntity, target: Vec3, prevTarget: Vec3, tickDelta: Float, color: Vec3, matrixStack: PoseStack, vertexConsumerProvider: MultiBufferSource, layer: RenderType) {
             val j: Float = actor.world.time.toFloat() + tickDelta
             val k = j % 1.0f
             val l: Float = actor.standingEyeHeight
             matrixStack.push()
             matrixStack.translate(0.0, l.toDouble(), 0.0)
-            val vec3d: Vec3d = MathUtils.lerpVec(tickDelta, prevTarget, target)
-            val vec3d2: Vec3d = this.fromLerpedPosition(actor, l.toDouble(), tickDelta)
+            val vec3d: Vec3 = MathUtils.lerpVec(tickDelta, prevTarget, target)
+            val vec3d2: Vec3 = this.fromLerpedPosition(actor, l.toDouble(), tickDelta)
             var vec3d3 = vec3d.subtract(vec3d2)
             val m = vec3d3.length().toFloat()
             vec3d3 = vec3d3.normalize()
             val n = acos(vec3d3.y).toFloat()
             val o = atan2(vec3d3.z, vec3d3.x).toFloat()
-            matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((1.5707964f - o) * 57.295776f))
-            matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(n * 57.295776f))
+            matrixStack.multiply(Axis.POSITIVE_Y.rotationDegrees((1.5707964f - o) * 57.295776f))
+            matrixStack.multiply(Axis.POSITIVE_X.rotationDegrees(n * 57.295776f))
             val q = j * 0.05f * -1.5f
             val red = (color.x * 255).toInt()
             val green = (color.y * 255).toInt()
             val blue = (color.z * 255).toInt()
-            val x = MathHelper.cos(q + 2.3561945f) * 0.282f
-            val y = MathHelper.sin(q + 2.3561945f) * 0.282f
-            val z = MathHelper.cos(q + 0.7853982f) * 0.282f
-            val aa = MathHelper.sin(q + 0.7853982f) * 0.282f
-            val ab = MathHelper.cos(q + 3.926991f) * 0.282f
-            val ac = MathHelper.sin(q + 3.926991f) * 0.282f
-            val ad = MathHelper.cos(q + 5.4977875f) * 0.282f
-            val ae = MathHelper.sin(q + 5.4977875f) * 0.282f
-            val af = MathHelper.cos(q + 3.1415927f) * 0.2f
-            val ag = MathHelper.sin(q + 3.1415927f) * 0.2f
-            val ah = MathHelper.cos(q + 0.0f) * 0.2f
-            val ai = MathHelper.sin(q + 0.0f) * 0.2f
-            val aj = MathHelper.cos(q + 1.5707964f) * 0.2f
-            val ak = MathHelper.sin(q + 1.5707964f) * 0.2f
-            val al = MathHelper.cos(q + 4.712389f) * 0.2f
-            val am = MathHelper.sin(q + 4.712389f) * 0.2f
+            val x = Mth.cos(q + 2.3561945f) * 0.282f
+            val y = Mth.sin(q + 2.3561945f) * 0.282f
+            val z = Mth.cos(q + 0.7853982f) * 0.282f
+            val aa = Mth.sin(q + 0.7853982f) * 0.282f
+            val ab = Mth.cos(q + 3.926991f) * 0.282f
+            val ac = Mth.sin(q + 3.926991f) * 0.282f
+            val ad = Mth.cos(q + 5.4977875f) * 0.282f
+            val ae = Mth.sin(q + 5.4977875f) * 0.282f
+            val af = Mth.cos(q + 3.1415927f) * 0.2f
+            val ag = Mth.sin(q + 3.1415927f) * 0.2f
+            val ah = Mth.cos(q + 0.0f) * 0.2f
+            val ai = Mth.sin(q + 0.0f) * 0.2f
+            val aj = Mth.cos(q + 1.5707964f) * 0.2f
+            val ak = Mth.sin(q + 1.5707964f) * 0.2f
+            val al = Mth.cos(q + 4.712389f) * 0.2f
+            val am = Mth.sin(q + 4.712389f) * 0.2f
             val aq = -1.0f - k // Negated K to reverse direction of laser movement
             val ar = m * 2.5f + aq
             val vertexConsumer: VertexConsumer = vertexConsumerProvider.getBuffer(layer)
-            val entry: MatrixStack.Entry = matrixStack.peek()
+            val entry: PoseStack.Pose = matrixStack.peek()
             val matrix4f = entry.model
             val matrix3f = entry.normal
             method_23173(vertexConsumer, matrix4f, entry, af, m, ag, red, green, blue, 0.4999f, ar)
@@ -368,12 +383,12 @@ object VanillaCopies {
     }
 
     /**
-     * [GuardianEntityRenderer.method_23173]
+     * [GuardianRenderer.method_23173]
      */
     fun method_23173(
         vertexConsumer: VertexConsumer,
         matrix4f: Matrix4f,
-        matrix3f: MatrixStack.Entry,
+        matrix3f: PoseStack.Pose,
         f: Float,
         g: Float,
         h: Float,
@@ -393,26 +408,26 @@ object VanillaCopies {
     }
 
     /**
-     * [GuardianEntityRenderer.fromLerpedPosition]
+     * [GuardianRenderer.fromLerpedPosition]
      */
-    fun fromLerpedPosition(entity: LivingEntity, yOffset: Double, delta: Float): Vec3d {
-        val d = MathHelper.lerp(delta.toDouble(), entity.lastRenderX, entity.x)
-        val e = MathHelper.lerp(delta.toDouble(), entity.lastRenderY, entity.y) + yOffset
-        val f = MathHelper.lerp(delta.toDouble(), entity.lastRenderZ, entity.z)
-        return Vec3d(d, e, f)
+    fun fromLerpedPosition(entity: LivingEntity, yOffset: Double, delta: Float): Vec3 {
+        val d = Mth.lerp(delta.toDouble(), entity.xOld, entity.x)
+        val e = Mth.lerp(delta.toDouble(), entity.yOld, entity.y) + yOffset
+        val f = Mth.lerp(delta.toDouble(), entity.zOld, entity.z)
+        return Vec3(d, e, f)
     }
 
     /**
-     * [TallPlantBlock.onBreakInCreative]
+     * [DoublePlantBlock.onBreakInCreative]
      */
-    fun onBreakInCreative(world: World, pos: BlockPos, state: BlockState, player: PlayerEntity?) {
-        val doubleBlockHalf = state.get(TallPlantBlock.HALF) as DoubleBlockHalf
+    fun onBreakInCreative(world: Level, pos: BlockPos, state: BlockState, player: Player?) {
+        val doubleBlockHalf = state.get(DoublePlantBlock.HALF) as DoubleBlockHalf
         if (doubleBlockHalf == DoubleBlockHalf.UPPER) {
-            val blockPos = pos.down()
+            val blockPos = pos.below()
             val blockState = world.getBlockState(blockPos)
-            if (blockState.block === state.block && blockState.get(TallPlantBlock.HALF) == DoubleBlockHalf.LOWER) {
+            if (blockState.block === state.block && blockState.get(DoublePlantBlock.HALF) == DoubleBlockHalf.LOWER) {
                 world.setBlockState(blockPos, Blocks.AIR.defaultState, 35)
-                world.syncWorldEvent(player, 2001, blockPos, Block.getRawIdFromState(blockState))
+                world.levelEvent(player, 2001, blockPos, Block.getId(blockState))
             }
         }
     }

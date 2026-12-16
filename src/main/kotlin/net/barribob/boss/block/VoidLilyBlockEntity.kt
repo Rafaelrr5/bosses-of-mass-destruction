@@ -9,29 +9,29 @@ import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.registry.RegistryWrapper
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.HolderLookup
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 import kotlin.math.sin
 
 class VoidLilyBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, state: BlockState?) :
     BlockEntity(type, pos, state) {
-    private var structureDirection: Vec3d? = null
+    private var structureDirection: Vec3? = null
 
-    override fun readNbt(nbt: NbtCompound, registryLookup: RegistryWrapper.WrapperLookup?) {
+    override fun readNbt(nbt: CompoundTag, registryLookup: HolderLookup.Provider?) {
         if (nbt.contains("dirX")) {
-            structureDirection = Vec3d(nbt.getDouble("dirX"), nbt.getDouble("dirY"), nbt.getDouble("dirZ"))
+            structureDirection = Vec3(nbt.getDouble("dirX"), nbt.getDouble("dirY"), nbt.getDouble("dirZ"))
         }
         super.readNbt(nbt, registryLookup)
     }
 
-    override fun writeNbt(nbt: NbtCompound, registryLookup: RegistryWrapper.WrapperLookup?) {
+    override fun writeNbt(nbt: CompoundTag, registryLookup: HolderLookup.Provider?) {
         val dir = structureDirection
         if (dir != null) {
             nbt.putDouble("dirX", dir.x)
@@ -42,8 +42,8 @@ class VoidLilyBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, state: Bloc
     }
 
     companion object {
-        fun tick(world: World, pos: BlockPos, state: BlockState, entity: VoidLilyBlockEntity) {
-            if (RandomUtils.range(0, 30) == 0 && world is ServerWorld) {
+        fun tick(world: Level, pos: BlockPos, state: BlockState, entity: VoidLilyBlockEntity) {
+            if (RandomUtils.range(0, 30) == 0 && world is ServerLevel) {
                 val direction = entity.structureDirection
                 if (direction == null) {
                     setNearestStructureDirection(world, pos, entity)
@@ -56,7 +56,7 @@ class VoidLilyBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, state: Bloc
         }
 
         private fun setNearestStructureDirection(
-            world: ServerWorld,
+            world: ServerLevel,
             pos: BlockPos,
             entity: VoidLilyBlockEntity
         ) {
@@ -72,9 +72,9 @@ class VoidLilyBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, state: Bloc
             .scale { age -> sin(age * Math.PI.toFloat()) * 0.04f }
             .age(30)
 
-        fun spawnVoidLilyParticles(world: World, pos: Vec3d, dir: Vec3d) {
-            val streakPos = pos.add(Vec3d(0.5, 0.7, 0.5)).add(RandomUtils.randVec().multiply(0.5))
-            val right = dir.crossProduct(VecUtils.yAxis).normalize()
+        fun spawnVoidLilyParticles(world: Level, pos: Vec3, dir: Vec3) {
+            val streakPos = pos.add(Vec3(0.5, 0.7, 0.5)).add(RandomUtils.randVec().multiply(0.5))
+            val right = dir.cross(VecUtils.yAxis).normalize()
             val sinCurve = RandomUtils.range(8.0, 11.0) * RandomUtils.randSign()
             val curveLength = RandomUtils.range(1.2, 1.6)
             val particleAmount = RandomUtils.range(7, 10)

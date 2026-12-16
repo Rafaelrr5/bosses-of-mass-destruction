@@ -15,21 +15,21 @@ import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.rotateVector
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.sound.SoundCategory
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundSource
 
 class BladeAction(private val entity: VoidBlossomEntity, private val eventScheduler: EventScheduler, private val shouldCancel: () -> Boolean) : IActionWithCooldown {
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return 80
+        if (target !is ServerPlayer) return 80
 
         eventScheduler.addEvent(
             EventSeries(
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Petal.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Petal.id)
                 }, 10, shouldCancel = shouldCancel),
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
                 }, 90)
             )
         )
@@ -37,7 +37,7 @@ class BladeAction(private val entity: VoidBlossomEntity, private val eventSchedu
         val thrower = {
             val eyePos = target.boundingBox.center
             val dir = entity.eyePos.subtract(eyePos)
-            val left = dir.crossProduct(VecUtils.yAxis).normalize()
+            val left = dir.cross(VecUtils.yAxis).normalize()
             val rotation = RandomUtils.randSign() * 20.0
             val angled = left.rotateVector(dir, rotation)
             val lineStart = eyePos.add(angled.multiply(7.0))
@@ -49,7 +49,7 @@ class BladeAction(private val entity: VoidBlossomEntity, private val eventSchedu
                 ProjectileData(projectile, 0.9f, 0f, 0.0)
             }
 
-            target.serverWorld.playSound(entity.pos, Mod.sounds.petalBlade, SoundCategory.HOSTILE, 3.0f, target.random.randomPitch(), 64.0)
+            target.serverWorld.playSound(entity.pos, Mod.sounds.petalBlade, SoundSource.HOSTILE, 3.0f, target.random.randomPitch(), 64.0)
 
             MathUtils.lineCallback(lineStart, lineEnd, 11) { vec3d, _ ->
                 projectileThrower.throwProjectile(vec3d)

@@ -2,23 +2,23 @@ package net.barribob.boss.block
 
 import com.mojang.serialization.MapCodec
 import net.fabricmc.fabric.api.`object`.builder.v1.block.entity.FabricBlockEntityTypeBuilder
-import net.minecraft.block.BlockState
-import net.minecraft.block.BlockWithEntity
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityTicker
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.BaseEntityBlock
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityTicker
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 import java.lang.UnsupportedOperationException
 
-class VoidBlossomSummonBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<VoidBlossomSummonBlockEntity>)?, settings: Settings?) : BlockWithEntity(settings) {
-    override fun getCodec(): MapCodec<out BlockWithEntity> {
+class VoidBlossomSummonBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<VoidBlossomSummonBlockEntity>)?, settings: Settings?) : BaseEntityBlock(settings) {
+    override fun getCodec(): MapCodec<out BaseEntityBlock> {
         throw UnsupportedOperationException()
     }
 
     override fun createBlockEntity(pos: BlockPos?, state: BlockState?): BlockEntity? = factory?.create(pos, state)
     override fun <T : BlockEntity?> getTicker(
-        world: World?,
+        world: Level?,
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {

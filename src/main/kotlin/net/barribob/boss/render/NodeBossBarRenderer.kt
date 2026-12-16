@@ -1,12 +1,12 @@
 package net.barribob.boss.render
 
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.client.gui.DrawContext
-import net.minecraft.client.gui.hud.BossBarHud
-import net.minecraft.entity.boss.BossBar
-import net.minecraft.text.TranslatableTextContent
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.MathHelper
+import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.components.BossHealthOverlay
+import net.minecraft.world.BossEvent
+import net.minecraft.network.chat.contents.TranslatableContents
+import net.minecraft.resources.Identifier
+import net.minecraft.util.Mth
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo
 
 class NodeBossBarRenderer(
@@ -16,21 +16,21 @@ class NodeBossBarRenderer(
     private val textureSize: Int
 ) {
     /**
-     * Sourced from [BossBarHud.renderBossBar]
+     * Sourced from [BossHealthOverlay.renderBossBar]
      */
-    fun renderBossBar(backgroundTexture: Array<Identifier>, progressTexture: Array<Identifier>, drawContext: DrawContext, x: Int, y: Int, bossBar: BossBar, callbackInfo: CallbackInfo) {
+    fun renderBossBar(backgroundTexture: Array<Identifier>, progressTexture: Array<Identifier>, drawContext: GuiGraphics, x: Int, y: Int, bossBar: BossEvent, callbackInfo: CallbackInfo) {
         val name = bossBar.name ?: return
         val barContent = name.content
-        if (barContent is TranslatableTextContent && barContent.key.equals(entityTypeKey)) {
+        if (barContent is TranslatableContents && barContent.key.equals(entityTypeKey)) {
             val colorLocation = bossBar.color.ordinal;
-            drawContext.drawGuiTexture(
+            drawContext.blitSprite(
                 backgroundTexture[colorLocation], 182, 5, 0, 0, x, y, 182, 5,
             )
 
-            val i = MathHelper.lerpPositive(bossBar.percent, 0, 182);
+            val i = Mth.lerpDiscrete(bossBar.progress, 0, 182);
             if (i > 0) {
                 val progressLocation = bossBar.color.ordinal
-                drawContext.drawGuiTexture(
+                drawContext.blitSprite(
                     progressTexture[progressLocation], 182, 5, 0, 0, x, y, i, 5
                 )
             }
@@ -42,20 +42,20 @@ class NodeBossBarRenderer(
     }
 
     private fun renderBossNodes(
-        bossBar: BossBar,
-        drawContext: DrawContext,
+        bossBar: BossEvent,
+        drawContext: GuiGraphics,
         x: Int,
         y: Int,
     ) {
-        val steppedPercentage = (192 * MathUtils.roundedStep(bossBar.percent, hpPercentages, true)).toInt() + 7
-        drawContext.drawTexture(
+        val steppedPercentage = (192 * MathUtils.roundedStep(bossBar.progress, hpPercentages, true)).toInt() + 7
+        drawContext.blit(
             noteTexture, x - 3, y - 1, 0f, 0f, steppedPercentage, 7,
             textureSize,
             textureSize
         )
 
         val steppedPercentageReverse = 192 - steppedPercentage
-        drawContext.drawTexture(
+        drawContext.blit(
             noteTexture,
             x - 3 + steppedPercentage,
             y - 1,

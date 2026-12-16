@@ -10,27 +10,27 @@ import net.barribob.boss.utils.ModUtils.randomPitch
 import net.barribob.boss.utils.NetworkUtils
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.registry.RegistryKey
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.sound.SoundEvents
-import net.minecraft.structure.StructureStart
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.gen.structure.Structure
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.resources.ResourceKey
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.world.level.levelgen.structure.StructureStart
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.levelgen.structure.Structure
 
 class ObsidilithStructureRepair : StructureRepair {
-    override fun associatedStructure(): RegistryKey<Structure> = Mod.structures.obsidilithStructureRegistry.configuredStructureKey
+    override fun associatedStructure(): ResourceKey<Structure> = Mod.structures.obsidilithStructureRegistry.configuredStructureKey
 
-    override fun repairStructure(world: ServerWorld, structureStart: StructureStart) {
+    override fun repairStructure(world: ServerLevel, structureStart: StructureStart) {
         val topCenter = getTopCenter(structureStart)
         val worldEventScheduler = ModComponents.getWorldEventScheduler(world)
         NetworkUtils.sendObsidilithRevivePacket(world, topCenter.asVec3d().add(0.5, 0.5, 0.5))
 
         for (y in 0..ObsidilithUtils.deathPillarHeight) {
             worldEventScheduler.addEvent(TimedEvent({
-                world.playSound(null, topCenter, SoundEvents.BLOCK_STONE_PLACE, SoundCategory.BLOCKS, 1.0f, world.random.randomPitch())
+                world.playSound(null, topCenter, SoundEvents.BLOCK_STONE_PLACE, SoundSource.BLOCKS, 1.0f, world.random.randomPitch())
                 for (pos in ObsidilithUtils.circlePos) {
                     world.removeBlock(BlockPos(pos.x.toInt(), y, pos.z.toInt()).add(topCenter), false)
                 }
@@ -46,15 +46,15 @@ class ObsidilithStructureRepair : StructureRepair {
         return BlockPos(centerPos.x, structureStart.boundingBox.maxY, centerPos.z)
     }
 
-    override fun shouldRepairStructure(world: ServerWorld, structureStart: StructureStart): Boolean {
+    override fun shouldRepairStructure(world: ServerLevel, structureStart: StructureStart): Boolean {
         val topCenter = getTopCenter(structureStart)
-        val noBoss = world.getEntitiesByType(Entities.OBSIDILITH) { it.squaredDistanceTo(topCenter.asVec3d()) < 100 * 100 }.none()
+        val noBoss = world.getEntities(Entities.OBSIDILITH) { it.squaredDistanceTo(topCenter.asVec3d()) < 100 * 100 }.none()
         val hasAltar = world.getBlockState(topCenter).block == ModBlocks.obsidilithSummonBlock
         return noBoss && !hasAltar
     }
 
     companion object {
-        fun handleObsidilithRevivePacket(pos: Vec3d, world: ClientWorld) {
+        fun handleObsidilithRevivePacket(pos: Vec3, world: ClientLevel) {
             ObsidilithEffectHandler.spawnPillarParticles(pos, ModComponents.getWorldEventScheduler(world))
         }
     }

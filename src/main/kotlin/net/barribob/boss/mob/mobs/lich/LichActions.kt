@@ -6,12 +6,12 @@ import net.barribob.boss.mob.ai.goals.ActionGoal
 import net.barribob.boss.mob.mobs.gauntlet.GauntletAttacks
 
 class LichActions(val entity: LichEntity, private val attackAction: IActionWithCooldown) {
-    private val cancelAttackAction: () -> Boolean = { entity.isDead || entity.target == null }
+    private val cancelAttackAction: () -> Boolean = { entity.isDeadOrDying || entity.target == null }
 
     fun buildAttackGoal(): ActionGoal {
         val attackAction = CooldownAction(attackAction, 80)
         val onCancel = {
-            entity.world.sendEntityStatus(entity, GauntletAttacks.stopAttackAnimation)
+            entity.world.broadcastEntityEvent(entity, GauntletAttacks.stopAttackAnimation)
             attackAction.stop()
         }
         return ActionGoal(

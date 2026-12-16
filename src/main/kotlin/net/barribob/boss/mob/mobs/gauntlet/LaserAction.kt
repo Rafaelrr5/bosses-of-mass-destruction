@@ -12,32 +12,32 @@ import net.barribob.maelstrom.general.event.EventSeries
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.eyePos
-import net.minecraft.entity.Entity
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributeModifier
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.RaycastContext
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.AttributeModifier
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.ClipContext
 
 class LaserAction(
     val entity: GauntletEntity,
     val eventScheduler: EventScheduler,
     private val cancelAction: () -> Boolean,
-    private val serverWorld: ServerWorld
+    private val serverWorld: ServerLevel
 ) : IActionWithCooldown {
     override fun perform(): Int {
         val target = entity.target ?: return 40
 
-        val laserRenderPositions = HistoricalData<Vec3d>(Vec3d.ZERO, laserLagTicks)
+        val laserRenderPositions = HistoricalData<Vec3>(Vec3.ZERO, laserLagTicks)
 
-        serverWorld.playSound(entity.pos, Mod.sounds.gauntletLaserCharge, SoundCategory.HOSTILE, 3.0f, 1.0f, 64.0)
+        serverWorld.playSound(entity.pos, Mod.sounds.gauntletLaserCharge, SoundSource.HOSTILE, 3.0f, 1.0f, 64.0)
 
         val sendStartToClient = TimedEvent({
-            entity.dataTracker.set(laserTarget, target.id)
+            entity.entityData.set(laserTarget, target.id)
         }, 25, shouldCancel = cancelAction)
 
         val applyLaser = TimedEvent({
@@ -49,8 +49,8 @@ class LaserAction(
 
         val stop = TimedEvent({
             laserRenderPositions.clear()
-            entity.dataTracker.set(laserTarget, 0)
-            entity.world.sendEntityStatus(entity, GauntletAttacks.laserAttackStop)
+            entity.entityData.set(laserTarget, 0)
+            entity.world.broadcastEntityEvent(entity, GauntletAttacks.laserAttackStop)
         }, 0)
 
         eventScheduler.addEvent(EventSeries(sendStartToClient, applyLaser, stop))
@@ -58,22 +58,22 @@ class LaserAction(
         return 120
     }
 
-    private fun applyLaser(laserRenderPositions: HistoricalData<Vec3d>) {
+    private fun applyLaser(laserRenderPositions: HistoricalData<Vec3>) {
         val targetLaserPos = laserRenderPositions.getAll().first()
         val extendedLaserPos = extendLaser(entity, targetLaserPos)
         val result = entity.world.raycast(
-            RaycastContext(
+            ClipContext(
                 entity.eyePos(),
                 extendedLaserPos,
-                RaycastContext.ShapeType.COLLIDER,
-                RaycastContext.FluidHandling.NONE,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
                 entity
             )
         )
 
         if (result.type == HitResult.Type.BLOCK) {
             if (entity.age % 2 == 0) {
-                entity.destroyBlocks(Box(result.pos, result.pos).expand(0.1))
+                entity.destroyBlocks(AABB(result.pos, result.pos).expand(0.1))
             }
             applyLaserToEntities(result.pos)
         } else {
@@ -81,19 +81,19 @@ class LaserAction(
         }
     }
 
-    private fun applyLaserToEntities(laserTargetPos: Vec3d) {
+    private fun applyLaserToEntities(laserTargetPos: Vec3) {
         val entitiesHit = entity.world.findEntitiesInLine(entity.eyePos(), laserTargetPos, entity)
             .filterIsInstance<LivingEntity>()
         for (hitEntity in entitiesHit) {
-            entity.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE)?.addTemporaryModifier(EntityAttributeModifier(laserDamageModifier, -0.25, EntityAttributeModifier.Operation.ADD_MULTIPLIED_BASE))
+            entity.getAttributeInstance(Attributes.GENERIC_ATTACK_DAMAGE)?.addTransientModifier(AttributeModifier(laserDamageModifier, -0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE))
             entity.tryAttack(hitEntity)
-            entity.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE)?.removeModifier(laserDamageModifier)
+            entity.getAttributeInstance(Attributes.GENERIC_ATTACK_DAMAGE)?.removeModifier(laserDamageModifier)
         }
     }
 
     companion object {
         const val laserLagTicks = 8
-        fun extendLaser(entity: Entity, laserTargetPos: Vec3d): Vec3d =
+        fun extendLaser(entity: Entity, laserTargetPos: Vec3): Vec3 =
             MathUtils.unNormedDirection(entity.eyePos(), laserTargetPos).normalize().multiply(30.0).add(entity.eyePos())
         val laserDamageModifier = Mod.identifier("laser")
     }

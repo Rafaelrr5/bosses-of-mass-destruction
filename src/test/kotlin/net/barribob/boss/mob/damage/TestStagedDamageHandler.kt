@@ -1,7 +1,7 @@
 package net.barribob.boss.mob.damage
 
 import net.barribob.boss.mob.utils.IEntityStats
-import net.minecraft.entity.damage.DamageSource
+import net.minecraft.world.damagesource.DamageSource
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 

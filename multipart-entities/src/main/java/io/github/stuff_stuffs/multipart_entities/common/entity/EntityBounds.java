@@ -5,8 +5,8 @@ import io.github.stuff_stuffs.multipart_entities.common.util.OrientedBox;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public final class EntityBounds {
     private final Map<String, EntityPart> partMap;
     private @Nullable final MutableBox overrideBox;
 
-    EntityBounds(final Map<String, EntityPart> partMap, @Nullable Box overrideBox) {
+    EntityBounds(final Map<String, EntityPart> partMap, @Nullable AABB overrideBox) {
         this.partMap = partMap;
         this.overrideBox = new MutableBox(overrideBox);
     }
@@ -46,7 +46,7 @@ public final class EntityBounds {
      * @param end   Ending position of raycast
      * @return Part name the ray first intersects, or null if no part was intersected
      */
-    public @Nullable String raycast(final Vec3d start, final Vec3d end) {
+    public @Nullable String raycast(final Vec3 start, final Vec3 end) {
         double t = 1.00001;
         String result = null;
         for (final Map.Entry<String, EntityPart> entry : partMap.entrySet()) {
@@ -61,9 +61,9 @@ public final class EntityBounds {
 
     /**
      * @param bounds Bounding box outside of which no collisions will be processed, should be the normal bounding box of the entity
-     * @return Box compatible hierarchy of all the EntityParts
+     * @return AABB compatible hierarchy of all the EntityParts
      */
-    public CompoundOrientedBox getBox(final Box bounds) {
+    public CompoundOrientedBox getBox(final AABB bounds) {
         boolean changed = cache == null;
         for (final EntityPart value : partMap.values()) {
             if (value.isChanged()) {
@@ -97,7 +97,7 @@ public final class EntityBounds {
 
     public static final class EntityBoundsBuilder {
         private final Map<String, EntityPartInfo> partInfos = new Object2ObjectLinkedOpenHashMap<>();
-        private Box overrideBox = null;
+        private AABB overrideBox = null;
 
         EntityBoundsBuilder() {
         }
@@ -110,7 +110,7 @@ public final class EntityBounds {
             return this;
         }
 
-        public EntityBoundsBuilder overrideCollisionBox(Box box) {
+        public EntityBoundsBuilder overrideCollisionBox(AABB box) {
             this.overrideBox = box;
             return this;
         }
@@ -128,7 +128,7 @@ public final class EntityBounds {
             return new EntityPartInfoBuilder(this, name);
         }
 
-        public Factory getFactory() {
+        public Factory asProvider() {
             //defensive copy
             final Map<String, EntityPartInfo> copy = new Object2ObjectLinkedOpenHashMap<>(partInfos);
             return () -> {
@@ -152,7 +152,7 @@ public final class EntityBounds {
         final String name;
         double x, y, z;
         double px, py, pz;
-        Box bounds;
+        AABB bounds;
 
         EntityPartInfoBuilder(final EntityBoundsBuilder builder, final String name) {
             this.builder = builder;
@@ -168,7 +168,7 @@ public final class EntityBounds {
          * @param z Z pos
          * @return this
          */
-        public EntityPartInfoBuilder setOffset(final double x, final double y, final double z) {
+        public EntityPartInfoBuilder setStructurePos(final double x, final double y, final double z) {
             this.x = x;
             this.y = y;
             this.z = z;
@@ -183,7 +183,7 @@ public final class EntityBounds {
          * @param z Z pivot pos
          * @return this
          */
-        public EntityPartInfoBuilder setPivot(final double x, final double y, final double z) {
+        public EntityPartInfoBuilder setPos(final double x, final double y, final double z) {
             px = x;
             py = y;
             pz = z;
@@ -205,21 +205,21 @@ public final class EntityBounds {
          * @param bounds Bounding box
          * @return this
          */
-        public EntityPartInfoBuilder setBounds(final Box bounds) {
+        public EntityPartInfoBuilder setBoundOrigin(final AABB bounds) {
             this.bounds = bounds;
             return this;
         }
 
         /**
-         * Set dimensions of the box, you should prefer this to {@link #setBounds(Box)}
+         * Set dimensions of the box, you should prefer this to {@link #setBounds(AABB)}
          *
          * @param xLength width
          * @param yLength height
          * @param zLength depth
          * @return this
          */
-        public EntityPartInfoBuilder setBounds(final double xLength, final double yLength, final double zLength) {
-            bounds = new Box(-xLength / 2, -yLength / 2, -zLength / 2, xLength / 2, yLength / 2, zLength / 2);
+        public EntityPartInfoBuilder setBoundOrigin(final double xLength, final double yLength, final double zLength) {
+            bounds = new AABB(-xLength / 2, -yLength / 2, -zLength / 2, xLength / 2, yLength / 2, zLength / 2);
             return this;
         }
 
@@ -236,9 +236,9 @@ public final class EntityBounds {
         private final String name;
         private final double x, y, z;
         private final double px, py, pz;
-        private final Box bounds;
+        private final AABB bounds;
 
-        private EntityPartInfo(final @Nullable String parent, final String name, final double x, final double y, final double z, final double px, final double py, final double pz, final Box bounds) {
+        private EntityPartInfo(final @Nullable String parent, final String name, final double x, final double y, final double z, final double px, final double py, final double pz, final AABB bounds) {
             this.parent = parent;
             this.name = name;
             this.x = x;

@@ -1,18 +1,18 @@
 package net.barribob.boss.cardinalComponents
 
 import net.barribob.maelstrom.general.event.EventScheduler
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.registry.RegistryWrapper
-import net.minecraft.world.World
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.HolderLookup
+import net.minecraft.world.level.Level
 
-class WorldEventScheduler(val world: World): IWorldEventSchedulerComponent {
+class WorldEventScheduler(val world: Level): IWorldEventSchedulerComponent {
     private val eventScheduler = EventScheduler()
 
     override fun get(): EventScheduler = eventScheduler
-    override fun readFromNbt(tag: NbtCompound, registryLookup: RegistryWrapper.WrapperLookup) {
+    override fun readFromNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
     }
 
-    override fun writeToNbt(tag: NbtCompound, registryLookup: RegistryWrapper.WrapperLookup) {
+    override fun writeToNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
     }
 
     override fun serverTick() {

@@ -1,19 +1,19 @@
 package net.barribob.boss.mob.utils
 
 import net.barribob.maelstrom.static_utilities.eyePos
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.mob.MobEntity
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.Mob
+import net.minecraft.world.phys.Vec3
 
 class EntityAdapter(val entity: LivingEntity): IEntity {
-    override fun getVel(): Vec3d = entity.velocity
-    override fun getPos(): Vec3d = entity.pos
+    override fun getVel(): Vec3 = entity.velocity
+    override fun getPos(): Vec3 = entity.pos
     override fun getEyePos() = entity.eyePos()
-    override fun getRotationVector(): Vec3d = entity.rotationVector
+    override fun getRotationVector(): Vec3 = entity.rotationVector
     override fun getAge(): Int = entity.age
     override fun isAlive(): Boolean = entity.isAlive
     override fun target(): IEntity? {
-        if(entity is MobEntity) {
+        if(entity is Mob) {
             val target = entity.target
             if(target != null) {
                 return EntityAdapter(target)

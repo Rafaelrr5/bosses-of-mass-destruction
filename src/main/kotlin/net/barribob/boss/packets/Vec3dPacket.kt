@@ -1,26 +1,26 @@
 package net.barribob.boss.packets
 
 import net.barribob.boss.Mod
-import net.minecraft.network.RegistryByteBuf
-import net.minecraft.network.codec.PacketCodec
-import net.minecraft.network.packet.CustomPayload
-import net.minecraft.util.math.Vec3d
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.world.phys.Vec3
 
-data class Vec3dPacket(var id: Int, val pos: Vec3d) : CustomPayload {
+data class Vec3dPacket(var id: Int, val pos: Vec3) : CustomPacketPayload {
     companion object {
-        val ID: CustomPayload.Id<Vec3dPacket> = CustomPayload.Id(Mod.identifier("client_vec3d"))
-        val CODEC: PacketCodec<RegistryByteBuf, Vec3dPacket> = PacketCodec.ofStatic(::encode, ::decode);
+        val ID: CustomPacketPayload.Type<Vec3dPacket> = CustomPacketPayload.Type(Mod.identifier("client_vec3d"))
+        val CODEC: StreamCodec<RegistryFriendlyByteBuf, Vec3dPacket> = StreamCodec.of(::encode, ::decode);
 
-        private fun encode(buf: RegistryByteBuf, packet: Vec3dPacket) {
+        private fun encode(buf: RegistryFriendlyByteBuf, packet: Vec3dPacket) {
             buf.writeInt(packet.id)
             buf.writeVec3d(packet.pos)
         }
-        private fun decode(buf: RegistryByteBuf): Vec3dPacket {
-            return Vec3dPacket(buf.readInt(), buf.readVec3d())
+        private fun decode(buf: RegistryFriendlyByteBuf): Vec3dPacket {
+            return Vec3dPacket(buf.readAccounted(), buf.readVec3d())
         }
     }
     
-    override fun getId(): CustomPayload.Id<out CustomPayload> {
+    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
         return ID
     }
 }

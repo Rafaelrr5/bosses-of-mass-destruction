@@ -6,17 +6,17 @@ import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
 import net.barribob.maelstrom.static_utilities.planeProject
-import net.minecraft.block.Block
-import net.minecraft.block.Blocks
-import net.minecraft.util.math.BlockBox
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.StructureWorldAccess
-import net.minecraft.world.gen.chunk.ChunkGenerator
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.levelgen.structure.BoundingBox
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.WorldGenLevel
+import net.minecraft.world.level.chunk.ChunkGenerator
 import kotlin.math.pow
 
-class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Random) : ICaveDecorator {
+class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: RandomSource) : ICaveDecorator {
     private val spikePositions = mutableListOf<BlockPos>()
     private val baseBlocks = MathUtils.buildBlockCircle(4.2)
 
@@ -28,10 +28,10 @@ class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Ran
     }
 
     override fun generate(
-        world: StructureWorldAccess,
+        world: WorldGenLevel,
         chunkGenerator: ChunkGenerator,
-        random: Random,
-        boundingBox: BlockBox,
+        random: RandomSource,
+        boundingBox: BoundingBox,
         pos: BlockPos,
         structurePiece: IStructurePiece
     ) {
@@ -41,7 +41,7 @@ class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Ran
             val tip = centerDirection
                 .multiply((5 + random.nextInt(3)).toDouble())
                 .add(VecUtils.yAxis.multiply((7 + random.nextInt(5)).toDouble()))
-            generateSpike(outerPos, outerPos.add(BlockPos.ofFloored(tip)), structurePiece, world, boundingBox, centerDirection)
+            generateSpike(outerPos, outerPos.add(BlockPos.containing(tip)), structurePiece, world, boundingBox, centerDirection)
         }
     }
 
@@ -49,12 +49,12 @@ class SpikeCaveDecorator(private val bottomOfWorld: Int, private val random: Ran
         origin: BlockPos,
         tip: BlockPos,
         structurePiece: IStructurePiece,
-        world: StructureWorldAccess,
-        boundingBox: BlockBox,
-        centerDirection: Vec3d
+        world: WorldGenLevel,
+        boundingBox: BoundingBox,
+        centerDirection: Vec3
     ) {
         val centerDirectionPos = centerDirection.multiply(3.0)
-        val blockSet = baseBlocks.map{BlockPos.ofFloored(it)}.toSet()
+        val blockSet = baseBlocks.map{BlockPos.containing(it)}.toSet()
         val innerBlockSet = blockSet.filter { it.getSquaredDistance(centerDirectionPos) < 2.0.pow(2) }.toSet()
         val middleBlockSet = blockSet.subtract(innerBlockSet).filter { it.getSquaredDistance(centerDirectionPos) < 3.7.pow(2) }.toSet()
         val outerBlockSet = blockSet.subtract(middleBlockSet).subtract(innerBlockSet)

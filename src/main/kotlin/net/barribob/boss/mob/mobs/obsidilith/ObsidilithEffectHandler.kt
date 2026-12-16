@@ -6,8 +6,8 @@ import net.barribob.boss.utils.ModColors
 import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.*
-import net.minecraft.entity.LivingEntity
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.phys.Vec3
 import kotlin.math.sin
 
 class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: EventScheduler) {
@@ -47,7 +47,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
         val entityPos = entity.eyePos()
         for (i in 0..50) {
             val pos = entityPos.add(RandomUtils.randVec().normalize().multiply(3.0))
-            val vel = MathUtils.unNormedDirection(pos, entityPos).crossProduct(VecUtils.yAxis).multiply(0.1)
+            val vel = MathUtils.unNormedDirection(pos, entityPos).cross(VecUtils.yAxis).multiply(0.1)
             burstParticleFactory.build(pos, vel)
         }
     }
@@ -66,7 +66,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
 
             waveParticleFactory.continuousVelocity {
                 MathUtils.unNormedDirection(it.getPos(), entityPos)
-                    .crossProduct(VecUtils.yAxis).negate()
+                    .cross(VecUtils.yAxis).negate()
                     .add(randomYVel).multiply(0.1)
             }.build(pos)
         }
@@ -86,7 +86,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
 
             spikeParticleFactory.continuousVelocity {
                 MathUtils.unNormedDirection(it.getPos(), entityPos)
-                    .crossProduct(VecUtils.yAxis)
+                    .cross(VecUtils.yAxis)
                     .add(randomYVel).multiply(0.1)
             }.build(pos)
         }
@@ -103,7 +103,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
 
             anvilParticleFactory.continuousVelocity {
                 MathUtils.unNormedDirection(it.getPos(), entityPos)
-                    .crossProduct(VecUtils.yAxis)
+                    .cross(VecUtils.yAxis)
                     .add(VecUtils.yAxis.multiply(0.4)).multiply(0.1)
             }.build(pos)
         }
@@ -128,7 +128,7 @@ class ObsidilithEffectHandler(val entity: LivingEntity, val eventScheduler: Even
             .age { RandomUtils.range(35, 40) }
             .scale { (sin(it.toDouble() * Math.PI * 0.5) + 1f).toFloat() * 0.1f }
 
-        fun spawnPillarParticles(entityPos: Vec3d, eventScheduler: EventScheduler) {
+        fun spawnPillarParticles(entityPos: Vec3, eventScheduler: EventScheduler) {
             for (i in 0..ObsidilithUtils.deathPillarHeight) {
                 eventScheduler.addEvent(TimedEvent({
                     MathUtils.circleCallback(3.0, 30, VecUtils.yAxis) {

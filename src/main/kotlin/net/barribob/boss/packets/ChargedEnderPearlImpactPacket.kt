@@ -1,26 +1,26 @@
 package net.barribob.boss.packets
 
 import net.barribob.boss.Mod
-import net.minecraft.network.RegistryByteBuf
-import net.minecraft.network.codec.PacketCodec
-import net.minecraft.network.packet.CustomPayload
-import net.minecraft.util.math.Vec3d
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
+import net.minecraft.world.phys.Vec3
 
-data class ChargedEnderPearlImpactPacket(val pos: Vec3d) : CustomPayload {
+data class ChargedEnderPearlImpactPacket(val pos: Vec3) : CustomPacketPayload {
     companion object {
-        val ID: CustomPayload.Id<ChargedEnderPearlImpactPacket> = CustomPayload.Id(Mod.identifier("charged_ender_pearl_impact"))
-        val CODEC: PacketCodec<RegistryByteBuf, ChargedEnderPearlImpactPacket> = PacketCodec.ofStatic(::encode, ::decode);
+        val ID: CustomPacketPayload.Type<ChargedEnderPearlImpactPacket> = CustomPacketPayload.Type(Mod.identifier("charged_ender_pearl_impact"))
+        val CODEC: StreamCodec<RegistryFriendlyByteBuf, ChargedEnderPearlImpactPacket> = StreamCodec.of(::encode, ::decode);
 
-        private fun encode(buf: RegistryByteBuf, packet: ChargedEnderPearlImpactPacket) {
+        private fun encode(buf: RegistryFriendlyByteBuf, packet: ChargedEnderPearlImpactPacket) {
             buf.writeVec3d(packet.pos)
         }
-        private fun decode(buf: RegistryByteBuf): ChargedEnderPearlImpactPacket {
+        private fun decode(buf: RegistryFriendlyByteBuf): ChargedEnderPearlImpactPacket {
             val pos = buf.readVec3d()
             return ChargedEnderPearlImpactPacket(pos)
         }
     }
     
-    override fun getId(): CustomPayload.Id<out CustomPayload> {
+    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
         return ID
     }
 }

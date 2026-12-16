@@ -12,58 +12,62 @@ import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.rotateVector
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.entity.*
-import net.minecraft.entity.data.DataTracker
-import net.minecraft.entity.data.TrackedData
-import net.minecraft.entity.data.TrackedDataHandlerRegistry
-import net.minecraft.entity.projectile.ProjectileEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.nbt.NbtElement
-import net.minecraft.particle.ParticleTypes
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.MathHelper
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.network.syncher.EntityDataAccessor
+import net.minecraft.network.syncher.EntityDataSerializers
+import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.item.ItemStack
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.nbt.Tag
+import net.minecraft.core.particles.ParticleTypes
+import net.minecraft.core.BlockPos
+import net.minecraft.util.Mth
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.item.ItemEntity
+import net.minecraft.world.entity.projectile.EyeOfEnder
+import net.minecraft.world.entity.projectile.ItemSupplier
 
 /**
- * Sourced from [EyeOfEnderEntity]
+ * Sourced from [EyeOfEnder]
  */
-class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: World?) :
-    Entity(entityType, world), FlyingItemEntity {
+class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: Level?) :
+    Entity(entityType, world), ItemSupplier {
     private var targetX = 0.0
     private var targetY = 0.0
     private var targetZ = 0.0
 
-    constructor(world: World?, x: Double, y: Double, z: Double) : this(Entities.SOUL_STAR, world) {
+    constructor(world: Level?, x: Double, y: Double, z: Double) : this(Entities.SOUL_STAR, world) {
         updatePosition(x, y, z)
     }
 
     fun setItem(stack: ItemStack) {
         if (stack.isEmpty) {
-            this.getDataTracker().set(ITEM, ItemStack(Mod.items.soulStar));
+            this.getEntityData().set(ITEM, ItemStack(Mod.items.soulStar));
         } else {
-            this.getDataTracker().set(ITEM, stack.copyWithCount(1));
+            this.getEntityData().set(ITEM, stack.copyWithCount(1));
         }
     }
 
-    private fun getTrackedItem(): ItemStack = getDataTracker().get(ITEM) as ItemStack
+    private fun getTrackedItem(): ItemStack = getEntityData().get(ITEM) as ItemStack
 
     override fun getStack(): ItemStack {
         val itemStack = getTrackedItem()
         return if (itemStack.isEmpty) ItemStack(Mod.items.soulStar) else itemStack
     }
 
-    override fun initDataTracker(builder: DataTracker.Builder) {
+    override fun defineSynchedData(builder: SynchedEntityData.Builder) {
         builder.add(ITEM, ItemStack.EMPTY)
     }
 
     @Environment(EnvType.CLIENT)
     override fun shouldRender(distance: Double): Boolean {
-        var d = this.boundingBox.averageSideLength * 4.0
+        var d = this.boundingBox.size * 4.0
         if (java.lang.Double.isNaN(d)) {
             d = 4.0
         }
@@ -86,19 +90,19 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: World?
     }
 
     @Environment(EnvType.CLIENT)
-    override fun setVelocityClient(x: Double, y: Double, z: Double) {
+    override fun lerpMotion(x: Double, y: Double, z: Double) {
         this.setVelocity(x, y, z)
         if (prevPitch == 0.0f && prevYaw == 0.0f) {
             val f = sqrt(x * x + z * z)
-            yaw = (MathHelper.atan2(x, z) * 57.2957763671875).toFloat()
-            pitch = (MathHelper.atan2(y, f) * 57.2957763671875).toFloat()
+            yaw = (Mth.atan2(x, z) * 57.2957763671875).toFloat()
+            pitch = (Mth.atan2(y, f) * 57.2957763671875).toFloat()
             prevYaw = yaw
             prevPitch = pitch
         }
     }
 
     override fun tick() {
-        if(world.isClient && age == 1) {
+        if(world.isClientSide && age == 1) {
             val rotationOffset = random.nextDouble() * 360
             ModComponents.getWorldEventScheduler(world)
                 .addEvent(Event({ true }, { spawnTrailParticles(rotationOffset) }, { isRemoved }))
@@ -109,23 +113,23 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: World?
         val d = this.x + vec3d.x
         val e = this.y + vec3d.y
         val f = this.z + vec3d.z
-        val g = vec3d.horizontalLength()
+        val g = vec3d.horizontalDistance()
         pitch = updateRotation(
-            prevPitch, (MathHelper.atan2(
+            prevPitch, (Mth.atan2(
                 vec3d.y,
                 g
             ) * 57.2957763671875).toFloat()
         )
         yaw = updateRotation(
             prevYaw,
-            (MathHelper.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
+            (Mth.atan2(vec3d.x, vec3d.z) * 57.2957763671875).toFloat()
         )
-        if (!world.isClient) {
+        if (!world.isClientSide) {
             val xd = targetX - d
             val zd = targetZ - f
             val distance = sqrt(xd * xd + zd * zd).toFloat()
-            val k = MathHelper.atan2(zd, xd).toFloat()
-            var l = MathHelper.lerp(0.0025, g, distance.toDouble())
+            val k = Mth.atan2(zd, xd).toFloat()
+            var l = Mth.lerp(0.0025, g, distance.toDouble())
             var m = vec3d.y
             if (distance < 1.0f) {
                 l *= 0.8
@@ -136,7 +140,7 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: World?
                 world.spawnEntity(ItemEntity(world, this.x, this.y, this.z, this.stack))
             }
             val n = if (this.y < targetY) 1 else -1
-            vec3d = Vec3d(
+            vec3d = Vec3(
                 cos(k.toDouble()) * l, m + (n.toDouble() - m) * 0.014999999664723873, sin(
                     k.toDouble()
                 ) * l
@@ -160,14 +164,14 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: World?
 
     private fun spawnTrailParticles(rotationOffset: Double) {
         val look = velocity
-        val cross = look.crossProduct(VecUtils.yAxis).normalize()
+        val cross = look.cross(VecUtils.yAxis).normalize()
         val rotatedOffset = cross.rotateVector(look, rotationOffset + age * 30.0).multiply(0.25)
         val particlePos = pos.add(rotatedOffset)
         particleBuilder.build(particlePos, velocity.multiply(0.1))
     }
 
-    private fun spawnParticles(d: Double, vec3d: Vec3d, e: Double, f: Double) {
-        if (this.isTouchingWater) {
+    private fun spawnParticles(d: Double, vec3d: Vec3, e: Double, f: Double) {
+        if (this.isInWater) {
             for (p in 0..3) {
                 world.addParticle(
                     ParticleTypes.BUBBLE,
@@ -182,12 +186,12 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: World?
         }
     }
 
-    override fun writeCustomDataToNbt(nbt: NbtCompound) {
+    override fun addAdditionalSaveData(nbt: CompoundTag) {
         nbt.put("Item", stack.encode(registryManager))
     }
 
-    override fun readCustomDataFromNbt(nbt: NbtCompound) {
-        if (nbt.contains("Item", NbtElement.COMPOUND_TYPE.toInt())) {
+    override fun readAdditionalSaveData(nbt: CompoundTag) {
+        if (nbt.contains("Item", Tag.COMPOUND_TYPE.toInt())) {
             setItem(ItemStack.fromNbt(registryManager, nbt.getCompound("Item")).orElse(ItemStack(Mod.items.soulStar)))
         }
         else {
@@ -195,11 +199,11 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: World?
         }
     }
 
-    override fun getBrightnessAtEyes(): Float = 1.0f
+    override fun getLightLevelDependentMagicValue(): Float = 1.0f
     override fun isAttackable(): Boolean = false
 
     /**
-     * [ProjectileEntity.updateRotation]
+     * [Projectile.updateRotation]
      */
     private fun updateRotation(f: Float, g: Float): Float {
         var f1 = f
@@ -209,10 +213,10 @@ class SoulStarEntity(entityType: EntityType<out SoulStarEntity?>?, world: World?
         while (g - f1 >= 180.0f) {
             f1 += 360.0f
         }
-        return MathHelper.lerp(0.2f, f1, g)
+        return Mth.lerp(0.2f, f1, g)
     }
 
     companion object {
-        private val ITEM: TrackedData<ItemStack>? = DataTracker.registerData(SoulStarEntity::class.java, TrackedDataHandlerRegistry.ITEM_STACK)
+        private val ITEM: EntityDataAccessor<ItemStack>? = SynchedEntityData.defineId(SoulStarEntity::class.java, EntityDataSerializers.ITEM_STACK)
     }
 }

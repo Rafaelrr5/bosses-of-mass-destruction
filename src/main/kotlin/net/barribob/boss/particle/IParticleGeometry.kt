@@ -1,6 +1,6 @@
 package net.barribob.boss.particle
 
-import net.minecraft.client.render.Camera
+import net.minecraft.client.Camera
 import org.joml.Vector3f
 
 fun interface IParticleGeometry {

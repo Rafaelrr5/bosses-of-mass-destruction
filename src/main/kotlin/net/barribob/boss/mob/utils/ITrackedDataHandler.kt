@@ -1,7 +1,7 @@
 package net.barribob.boss.mob.utils
 
-import net.minecraft.entity.data.TrackedData
+import net.minecraft.network.syncher.EntityDataAccessor
 
 interface ITrackedDataHandler {
-    fun onTrackedDataSet(data: TrackedData<*>)
+    fun onTrackedDataSet(data: EntityDataAccessor<*>)
 }

@@ -9,7 +9,7 @@ class TestCooldownAction {
         val action = createCooldownAction(cooldown = 10)
         action.currentTime = 1
         action.stop()
-        Assertions.assertEquals(action.currentTime, 10)
+        Assertions.assertValueEqual(action.currentTime, 10)
     }
 
     @Test
@@ -24,7 +24,7 @@ class TestCooldownAction {
         action.perform()
         action.perform()
 
-        Assertions.assertEquals(fired, 1)
+        Assertions.assertValueEqual(fired, 1)
     }
 
     @Test
@@ -34,7 +34,7 @@ class TestCooldownAction {
 
         action.perform()
 
-        Assertions.assertEquals(action.currentTime, 10)
+        Assertions.assertValueEqual(action.currentTime, 10)
     }
 
     private fun createCooldownAction(action: IActionWithCooldown = IActionWithCooldown{ 1 }, cooldown: Int = 1) = CooldownAction(action, cooldown)

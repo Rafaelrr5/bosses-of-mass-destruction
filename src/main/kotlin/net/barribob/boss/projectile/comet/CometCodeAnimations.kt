@@ -2,7 +2,7 @@ package net.barribob.boss.projectile.comet
 
 import net.barribob.boss.mob.GeoModel
 import net.barribob.boss.mob.utils.animation.ICodeAnimations
-import net.minecraft.util.math.MathHelper
+import net.minecraft.util.Mth
 import software.bernie.geckolib.animation.AnimationState
 
 class CometCodeAnimations : ICodeAnimations<CometProjectile> {
@@ -11,7 +11,7 @@ class CometCodeAnimations : ICodeAnimations<CometProjectile> {
         data: AnimationState<*>,
         geoModel: GeoModel<CometProjectile>,
     ) {
-        val pitch = MathHelper.lerpAngleDegrees(data.partialTick, animatable.pitch - 5, animatable.pitch)
+        val pitch = Mth.lerpAngleDegrees(data.partialTick, animatable.pitch - 5, animatable.pitch)
 
         val model = geoModel.getBakedModel(geoModel.getModelResource(animatable))
 

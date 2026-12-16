@@ -1,9 +1,9 @@
 package io.github.stuff_stuffs.multipart_entities.common.entity;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,7 +33,7 @@ public interface MultipartAwareEntity extends MultipartEntity {
      * @param part   The part it is interacting with, should not be null
      * @return Same as vanilla interact
      */
-    default ActionResult interact(final Entity entity, final Hand hand, final String part) {
-        return ActionResult.PASS;
+    default InteractionResult interact(final Entity entity, final InteractionHand hand, final String part) {
+        return InteractionResult.PASS;
     }
 }

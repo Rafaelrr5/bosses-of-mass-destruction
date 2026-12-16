@@ -1,8 +1,8 @@
 package net.barribob.boss.cardinalComponents
 
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.util.math.Vec3d
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.phys.Vec3
 
 interface IPlayerMoveHistory {
-    fun getPlayerPositions(serverPlayerEntity: ServerPlayerEntity): List<Vec3d>
+    fun getPlayerPositions(serverPlayerEntity: ServerPlayer): List<Vec3>
 }

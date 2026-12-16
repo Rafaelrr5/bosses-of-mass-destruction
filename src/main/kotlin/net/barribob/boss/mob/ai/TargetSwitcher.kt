@@ -1,11 +1,11 @@
 package net.barribob.boss.mob.ai
 
 import net.barribob.boss.mob.damage.DamageMemory
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.entity.mob.MobEntity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.entity.Mob
 
-class TargetSwitcher(private val entity: MobEntity, private val damageMemory : DamageMemory) {
+class TargetSwitcher(private val entity: Mob, private val damageMemory : DamageMemory) {
     private val ageToRemember = 20 * 30
 
     fun trySwitchTarget() {
@@ -23,8 +23,8 @@ class TargetSwitcher(private val entity: MobEntity, private val damageMemory : D
     private fun filterTargetableEntities(damageHistory: DamageMemory.DamageHistory): Boolean {
         val attacker = damageHistory.source.attacker
         if (attacker is LivingEntity) {
-            val canSee = entity.visibilityCache.canSee(attacker)
-            val followRange = entity.getAttributeValue(EntityAttributes.GENERIC_FOLLOW_RANGE)
+            val canSee = entity.sensing.canSee(attacker)
+            val followRange = entity.getAttributeValue(Attributes.GENERIC_FOLLOW_RANGE)
             val inRange = entity.squaredDistanceTo(attacker) < followRange * followRange
             return canSee && inRange && entity.canTarget(attacker)
         }

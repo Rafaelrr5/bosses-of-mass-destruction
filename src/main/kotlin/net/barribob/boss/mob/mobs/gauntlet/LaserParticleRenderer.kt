@@ -3,16 +3,16 @@ package net.barribob.boss.mob.mobs.gauntlet
 import net.barribob.boss.render.IRenderer
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.eyePos
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
 
 class LaserParticleRenderer: IRenderer<GauntletEntity> {
     override fun render(
         entity: GauntletEntity,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int
     ) {
         if (entity.laserHandler.shouldRenderLaser()) {

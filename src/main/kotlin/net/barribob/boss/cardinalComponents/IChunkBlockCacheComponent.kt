@@ -1,8 +1,8 @@
 package net.barribob.boss.cardinalComponents
 
-import net.minecraft.block.Block
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.ChunkPos
+import net.minecraft.world.level.block.Block
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.ChunkPos
 import org.ladysnake.cca.api.v3.component.ComponentV3
 
 interface IChunkBlockCacheComponent : ComponentV3 {

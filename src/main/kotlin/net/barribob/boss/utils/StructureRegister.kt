@@ -1,11 +1,11 @@
 package net.barribob.boss.utils
 
-import net.minecraft.registry.RegistryKey
-import net.minecraft.registry.RegistryKeys
-import net.minecraft.util.Identifier
-import net.minecraft.world.gen.structure.Structure
+import net.minecraft.resources.ResourceKey
+import net.minecraft.core.registries.Registries
+import net.minecraft.resources.Identifier
+import net.minecraft.world.level.levelgen.structure.Structure
 
 class StructureRegister(structureIdentifier: Identifier) {
-    val configuredStructureKey: RegistryKey<Structure> = createConfigureStructureKey(structureIdentifier)
-    private fun createConfigureStructureKey(identifier: Identifier) = RegistryKey.of(RegistryKeys.STRUCTURE,  identifier)
+    val configuredStructureKey: ResourceKey<Structure> = createConfigureStructureKey(structureIdentifier)
+    private fun createConfigureStructureKey(identifier: Identifier) = ResourceKey.of(Registries.STRUCTURE,  identifier)
 }

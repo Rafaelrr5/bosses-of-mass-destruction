@@ -2,34 +2,38 @@ package net.barribob.boss.structure.void_blossom_cavern
 
 import com.mojang.datafixers.util.Pair
 import net.barribob.boss.structure.util.IStructurePiece
-import net.minecraft.block.Block
-import net.minecraft.block.Blocks
-import net.minecraft.registry.entry.RegistryEntry
-import net.minecraft.util.math.BlockBox
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.intprovider.ConstantIntProvider
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.StructureWorldAccess
-import net.minecraft.world.gen.blockpredicate.BlockPredicate
-import net.minecraft.world.gen.chunk.ChunkGenerator
-import net.minecraft.world.gen.feature.*
-import net.minecraft.world.gen.placementmodifier.CountPlacementModifier
-import net.minecraft.world.gen.placementmodifier.EnvironmentScanPlacementModifier
-import net.minecraft.world.gen.placementmodifier.RandomOffsetPlacementModifier
-import net.minecraft.world.gen.placementmodifier.SquarePlacementModifier
-import net.minecraft.world.gen.stateprovider.SimpleBlockStateProvider
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.core.Holder
+import net.minecraft.world.level.levelgen.structure.BoundingBox
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.util.valueproviders.ConstantInt
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.WorldGenLevel
+import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate
+import net.minecraft.world.level.chunk.ChunkGenerator
+import net.minecraft.world.level.levelgen.placement.CountPlacement
+import net.minecraft.world.level.levelgen.placement.EnvironmentScanPlacement
+import net.minecraft.world.level.levelgen.placement.RandomOffsetPlacement
+import net.minecraft.world.level.levelgen.placement.InSquarePlacement
+import net.minecraft.world.level.levelgen.feature.stateproviders.SimpleStateProvider
+import net.minecraft.data.worldgen.placement.PlacementUtils
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature
+import net.minecraft.world.level.levelgen.feature.Feature
+import net.minecraft.world.level.levelgen.feature.configurations.SimpleBlockConfiguration
+import net.minecraft.world.level.levelgen.placement.PlacedFeature
 
-class SporeBlossomCaveDecorator(private val bottomOfWorld: Int, private val random: Random) : ICaveDecorator {
+class SporeBlossomCaveDecorator(private val bottomOfWorld: Int, private val random: RandomSource) : ICaveDecorator {
     private val sporeBlossomPositions = mutableListOf<BlockPos>()
-    private val sporeBlossom = ConfiguredFeature(Feature.SIMPLE_BLOCK, SimpleBlockFeatureConfig(SimpleBlockStateProvider.of(Blocks.SPORE_BLOSSOM)))
+    private val sporeBlossom = ConfiguredFeature(Feature.SIMPLE_BLOCK, SimpleBlockConfiguration(SimpleStateProvider.of(Blocks.SPORE_BLOSSOM)))
     private val placedFeature = PlacedFeature(
-        RegistryEntry.of(sporeBlossom), listOf(
-                CountPlacementModifier.of(25),
-                SquarePlacementModifier.of(),
-                PlacedFeatures.BOTTOM_TO_120_RANGE,
-                EnvironmentScanPlacementModifier.of(Direction.UP, BlockPredicate.solid(), BlockPredicate.IS_AIR, 12),
-                RandomOffsetPlacementModifier.vertically(ConstantIntProvider.create(-1)),
+        Holder.of(sporeBlossom), listOf(
+                CountPlacement.of(25),
+                InSquarePlacement.of(),
+                PlacementUtils.BOTTOM_TO_120_RANGE,
+                EnvironmentScanPlacement.of(Direction.UP, BlockPredicate.solid(), BlockPredicate.IS_AIR, 12),
+                RandomOffsetPlacement.vertical(ConstantInt.create(-1)),
             ))
     override fun onBlockPlaced(pos: BlockPos, block: Block) {
         if (pos.y > 20 + bottomOfWorld && random.nextInt(20) == 0 && block != Blocks.AIR) {
@@ -38,10 +42,10 @@ class SporeBlossomCaveDecorator(private val bottomOfWorld: Int, private val rand
     }
 
     override fun generate(
-        world: StructureWorldAccess,
+        world: WorldGenLevel,
         chunkGenerator: ChunkGenerator,
-        random: Random,
-        boundingBox: BlockBox,
+        random: RandomSource,
+        boundingBox: BoundingBox,
         pos: BlockPos,
         structurePiece: IStructurePiece
     ) {

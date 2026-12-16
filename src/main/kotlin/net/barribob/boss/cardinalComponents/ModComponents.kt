@@ -1,9 +1,9 @@
 package net.barribob.boss.cardinalComponents
 
 import net.barribob.boss.Mod
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 import org.ladysnake.cca.api.v3.component.ComponentKey
 import org.ladysnake.cca.api.v3.component.ComponentRegistryV3
 import org.ladysnake.cca.api.v3.entity.EntityComponentFactoryRegistry
@@ -32,12 +32,12 @@ class ModComponents : WorldComponentInitializer, EntityComponentInitializer {
                 IChunkBlockCacheComponent::class.java
             )
 
-        override fun getWorldEventScheduler(world: World) = eventSchedulerComponentKey.get(world).get()
+        override fun getWorldEventScheduler(world: Level) = eventSchedulerComponentKey.get(world).get()
 
-        override fun getPlayerPositions(serverPlayerEntity: ServerPlayerEntity): List<Vec3d> =
+        override fun getPlayerPositions(serverPlayerEntity: ServerPlayer): List<Vec3> =
             playerMoveHistoryComponentKey.get(serverPlayerEntity).getHistoricalPositions()
 
-        fun getChunkBlockCache(world: World): Optional<IChunkBlockCacheComponent> =
+        fun getChunkBlockCache(world: Level): Optional<IChunkBlockCacheComponent> =
             chunkBlockCacheComponentKey.maybeGet(world)
     }
 
@@ -47,6 +47,6 @@ class ModComponents : WorldComponentInitializer, EntityComponentInitializer {
     }
 
     override fun registerEntityComponentFactories(registry: EntityComponentFactoryRegistry) {
-        registry.registerFor(ServerPlayerEntity::class.java, playerMoveHistoryComponentKey, ::PlayerMoveHistory)
+        registry.registerFor(ServerPlayer::class.java, playerMoveHistoryComponentKey, ::PlayerMoveHistory)
     }
 }

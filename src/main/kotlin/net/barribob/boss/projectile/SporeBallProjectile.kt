@@ -14,27 +14,27 @@ import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.block.Blocks
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.entity.effect.StatusEffectInstance
-import net.minecraft.entity.effect.StatusEffects
-import net.minecraft.entity.projectile.thrown.ThrownItemEntity
-import net.minecraft.item.AutomaticItemPlacementContext
-import net.minecraft.item.ItemStack
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.hit.EntityHitResult
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
-import software.bernie.geckolib.animatable.GeoEntity
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache
-import software.bernie.geckolib.animation.AnimatableManager
-import software.bernie.geckolib.util.GeckoLibUtil
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile
+import net.minecraft.world.item.context.DirectionalPlaceContext
+import net.minecraft.world.item.ItemStack
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.phys.HitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
+import com.geckolib.animatable.GeoEntity
+import com.geckolib.animatable.instance.AnimatableInstanceCache
+import com.geckolib.animatable.manager.AnimatableManager
+import com.geckolib.util.GeckoLibUtil
 import java.util.function.Predicate
 
 class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
@@ -52,11 +52,11 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
     var impactedTicks = 0f
         private set
 
-    constructor(entityType: EntityType<out ThrownItemEntity>, world: World?) : super(entityType, world)
+    constructor(entityType: EntityType<out ThrowableItemProjectile>, world: Level?) : super(entityType, world)
 
     constructor(
         livingEntity: LivingEntity,
-        world: World,
+        world: Level,
         entityPredicate: Predicate<EntityHitResult>
     ) : super(
         Entities.SPORE_BALL,
@@ -65,7 +65,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
         entityPredicate
     )
 
-    override fun onBlockHit(blockHitResult: BlockHitResult?) {
+    override fun onHitBlock(blockHitResult: BlockHitResult?) {
         onImpact()
     }
 
@@ -76,11 +76,11 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
         }
     }
 
-    override fun getVelocity(): Vec3d {
+    override fun getVelocity(): Vec3 {
         return if (!impacted) {
             super.getVelocity()
         } else {
-            Vec3d.ZERO
+            Vec3.ZERO
         }
     }
 
@@ -90,7 +90,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
         impactedPitch = pitch
         impacted = true
         val owner = owner
-        if (!world.isClient) {
+        if (!world.isClientSide) {
             if (owner is LivingEntity) {
                 doExplosion(owner)
             } else {
@@ -103,20 +103,20 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
     override fun getYaw() = 0f
 
     private fun doExplosion(owner: LivingEntity) {
-        world.sendEntityStatus(this, particle)
+        world.broadcastEntityEvent(this, particle)
         playSound(Mod.sounds.sporeBallLand, 1.0f, random.randomPitch() - 0.2f)
         val eventScheduler = ModComponents.getWorldEventScheduler(world)
         val onImpact: (LivingEntity) -> Unit = {
-            val damage = owner.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE).toFloat()
+            val damage = owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
             this.owner?.let { it1 ->
                 it.damage(world.damageSources.shieldPiercing(world, it1), damage)
-                it.addStatusEffect(StatusEffectInstance(StatusEffects.POISON, 140), this.owner)
+                it.addEffect(MobEffectInstance(MobEffects.POISON, 140), this.owner)
             }
         }
 
         val riftBurst = RiftBurst(
             owner,
-            world as ServerWorld,
+            world as ServerLevel,
             Particles.SPORE_INDICATOR,
             Particles.SPORE,
             explosionDelay,
@@ -138,7 +138,7 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
     }
 
     private fun isOpenBlock(up: BlockPos?) = world.getBlockState(up).canReplace(
-        AutomaticItemPlacementContext(
+        DirectionalPlaceContext(
             world,
             up,
             Direction.DOWN,
@@ -147,8 +147,8 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
         )
     ) || world.getBlockState(up).block == Blocks.MOSS_CARPET
 
-    private fun posFinder(pos: Vec3d): BlockPos? {
-        val above = BlockPos.ofFloored(pos.add(VecUtils.yAxis.multiply(2.0)))
+    private fun posFinder(pos: Vec3): BlockPos? {
+        val above = BlockPos.containing(pos.add(VecUtils.yAxis.multiply(2.0)))
         val groundPos = world.findGroundBelow(above)
         val up = groundPos.up()
         return if (up.y + 8 >= above.y && isOpenBlock(up)) up else null
@@ -164,13 +164,13 @@ class SporeBallProjectile : BaseThrownItemEntity, GeoEntity {
     }
 
     override fun entityHit(entityHitResult: EntityHitResult) {
-        if (world.isClient) return
+        if (world.isClientSide) return
         val owner = owner
         val entity = entityHitResult.entity
 
         if (owner is LivingEntity) {
             if (entity != owner) {
-                val damage = owner.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE).toFloat()
+                val damage = owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
                 entity.damage(world.damageSources.thrown(this, owner), damage)
             }
         }

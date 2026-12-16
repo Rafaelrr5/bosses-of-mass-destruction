@@ -1,8 +1,8 @@
 package net.barribob.boss.block
 
-import net.minecraft.util.StringIdentifiable
+import net.minecraft.util.StringRepresentable
 
-enum class TripleBlockPart : StringIdentifiable {
+enum class TripleBlockPart : StringRepresentable {
     TOP,
     MIDDLE,
     BOTTOM;

@@ -14,75 +14,79 @@ import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.block.BlockState
-import net.minecraft.item.tooltip.TooltipType
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.EnderEyeItem
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.item.ItemUsageContext
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.sound.SoundEvents
-import net.minecraft.stat.Stats
-import net.minecraft.text.Text
-import net.minecraft.util.*
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.RaycastContext
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.EnderEyeItem
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.context.UseOnContext
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.stats.Stats
+import net.minecraft.network.chat.Component
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.HitResult
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.ClipContext
+import net.minecraft.world.level.Level
+import net.minecraft.ChatFormatting
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResult
+import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.level.block.Rotation
 
 class SoulStarItem(settings: Settings?) : Item(settings) {
     override fun appendTooltip(
         stack: ItemStack?,
         context: TooltipContext?,
-        tooltip: MutableList<Text>,
-        type: TooltipType?
+        tooltip: MutableList<Component>,
+        type: TooltipFlag?
     ) {
-        tooltip.add(Text.translatable("item.bosses_of_mass_destruction.soul_star.tooltip").formatted(Formatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.soul_star.tooltip").formatted(ChatFormatting.DARK_GRAY))
     }
 
-    override fun useOnBlock(context: ItemUsageContext): ActionResult {
+    override fun useOn(context: UseOnContext): InteractionResult {
         val world = context.world
         val blockPos = context.blockPos
         val blockState = world.getBlockState(blockPos)
         if (blockState.isOf(ModBlocks.chiseledStoneAltar) && !blockState.get(ChiseledStoneAltarBlock.lit)) {
-            return if (world.isClient) {
+            return if (world.isClientSide) {
                 clientSoulStartPlace(blockPos)
-                ActionResult.SUCCESS
+                InteractionResult.SUCCESS
             } else {
                 serverSoulStarPlace(blockState, world, blockPos, context)
                 world.playSound(
-                    null as PlayerEntity?,
-                    context.hitPos.x,
-                    context.hitPos.y,
-                    context.hitPos.z,
+                    null as Player?,
+                    context.clickLocation.x,
+                    context.clickLocation.y,
+                    context.clickLocation.z,
                     Mod.sounds.soulStar,
-                    SoundCategory.NEUTRAL,
+                    SoundSource.NEUTRAL,
                     0.5f,
                     world.random.randomPitch()
                 )
-                ActionResult.PASS
+                InteractionResult.PASS
             }
         }
 
-        return ActionResult.PASS
+        return InteractionResult.PASS
     }
 
     private fun serverSoulStarPlace(
         blockState: BlockState,
-        world: World,
+        world: Level,
         blockPos: BlockPos,
-        context: ItemUsageContext
+        context: UseOnContext
     ) {
         val blockState2 = blockState.with(ChiseledStoneAltarBlock.lit, true)
         world.setBlockState(blockPos, blockState2, 2)
-        context.stack.decrement(1)
+        context.stack.shrink(1)
         val quarterAltarPosition = listOf(BlockPos(12, 0, 0), BlockPos(6, 0, 6))
-        val allPotentialAltarPositions = BlockRotation.values().flatMap { rot -> quarterAltarPosition.map { it.rotate(rot) } }
+        val allPotentialAltarPositions = Rotation.values().flatMap { rot -> quarterAltarPosition.map { it.rotate(rot) } }
         val numberOfAltarsFilled = allPotentialAltarPositions.count {
             val state = world.getBlockState(blockPos.add(it))
             state.contains(ChiseledStoneAltarBlock.lit) && state.get(ChiseledStoneAltarBlock.lit)
@@ -93,10 +97,10 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
                 allPotentialAltarPositions.forEach {
                     if (world.getBlockState(blockPos.add(it))
                             .contains(ChiseledStoneAltarBlock.lit)
-                    ) world.breakBlock(blockPos.add(it), false)
+                    ) world.destroyBlock(blockPos.add(it), false)
                 }
 
-                world.breakBlock(blockPos, false)
+                world.destroyBlock(blockPos, false)
 
                 spawnLich(blockPos, world)
             }, 20))
@@ -105,7 +109,7 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
 
     @Environment(EnvType.CLIENT)
     private fun clientSoulStartPlace(blockPos: BlockPos) {
-        val centralPos = blockPos.asVec3d().add(Vec3d(0.5, 1.2, 0.5))
+        val centralPos = blockPos.asVec3d().add(Vec3(0.5, 1.2, 0.5))
         MathUtils.circleCallback(0.5, 15, VecUtils.yAxis) {
             val particleVel = VecUtils.yAxis.multiply(0.03 + net.barribob.maelstrom.static_utilities.RandomUtils.double(0.01))
             val particlePos = centralPos.add(it)
@@ -116,16 +120,16 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
     /**
      * [EnderEyeItem.use]
      */
-    override fun use(world: World, user: PlayerEntity, hand: Hand?): TypedActionResult<ItemStack>? {
-        val itemStack = user.getStackInHand(hand)
-        val hitResult: HitResult = raycast(world, user, RaycastContext.FluidHandling.NONE)
+    override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
+        val itemStack = user.getItemInHand(hand)
+        val hitResult: HitResult = raycast(world, user, ClipContext.Fluid.NONE)
         return if (hitResult.type == HitResult.Type.BLOCK && world.getBlockState((hitResult as BlockHitResult).blockPos)
                 .isOf(ModBlocks.chiseledStoneAltar)
         ) {
-            TypedActionResult.pass(itemStack)
+            InteractionResultHolder.pass(itemStack)
         } else {
-            user.setCurrentHand(hand)
-            if (world is ServerWorld) {
+            user.startUsingItem(hand)
+            if (world is ServerLevel) {
                 val blockPos = world.locateStructure(Mod.structures.soulStarStructureKey, user.blockPos,  100, false)
                 if (blockPos != null) {
                     val entity = SoulStarEntity(world, user.x, user.eyeY, user.z)
@@ -133,31 +137,31 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
                     entity.initTargetPos(blockPos)
                     world.spawnEntity(entity)
                     world.playSound(
-                        null as PlayerEntity?,
+                        null as Player?,
                         user.x,
                         user.y,
                         user.z,
                         SoundEvents.ENTITY_ENDER_EYE_LAUNCH,
-                        SoundCategory.NEUTRAL,
+                        SoundSource.NEUTRAL,
                         0.5f,
                         0.4f / (world.random.nextFloat() * 0.4f + 0.8f)
                     )
-                    if (!user.abilities.creativeMode) {
-                        itemStack.decrement(1)
+                    if (!user.abilities.instabuild) {
+                        itemStack.shrink(1)
                     }
-                    user.incrementStat(Stats.USED.getOrCreateStat(this))
-                    user.swingHand(hand, true)
-                    return TypedActionResult.success(itemStack)
+                    user.awardStat(Stats.USED.get(this))
+                    user.swing(hand, true)
+                    return InteractionResultHolder.success(itemStack)
                 }
-                return TypedActionResult.pass(itemStack)
+                return InteractionResultHolder.pass(itemStack)
             }
-            TypedActionResult.consume(itemStack)
+            InteractionResultHolder.consume(itemStack)
         }
     }
 
     companion object {
-        fun spawnLich(blockPos: BlockPos, world: World) {
-            val compoundTag = NbtCompound()
+        fun spawnLich(blockPos: BlockPos, world: Level) {
+            val compoundTag = CompoundTag()
             compoundTag.putString("id", Mod.identifier("lich").toString())
 
             val spawnPos = blockPos.asVec3d()
@@ -165,14 +169,14 @@ class SoulStarItem(settings: Settings?) : Item(settings) {
                 HorizontalRangedSpawnPosition(spawnPos, 15.0, 30.0, ModRandom()),
                 CompoundTagEntityProvider(compoundTag, world, Mod.LOGGER),
                 MobEntitySpawnPredicate(world),
-                SimpleMobSpawner(world as ServerWorld)
+                SimpleMobSpawner(world as ServerLevel)
             ).tryPlacement(200)
 
             if (!spawned) {
                 val entity = Entities.LICH.create(world)
                 if (entity != null) {
                     val defaultSpawnPos = spawnPos.add(VecUtils.xAxis.multiply(5.0))
-                    entity.updateTrackedPosition(defaultSpawnPos.x, defaultSpawnPos.y, defaultSpawnPos.z)
+                    entity.syncPacketPositionCodec(defaultSpawnPos.x, defaultSpawnPos.y, defaultSpawnPos.z)
                     entity.updatePosition(defaultSpawnPos.x, defaultSpawnPos.y, defaultSpawnPos.z)
                     world.spawnEntity(entity)
                 }

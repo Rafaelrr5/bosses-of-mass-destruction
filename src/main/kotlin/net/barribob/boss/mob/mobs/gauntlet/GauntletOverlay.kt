@@ -2,9 +2,9 @@ package net.barribob.boss.mob.mobs.gauntlet
 
 import net.barribob.boss.render.IOverlayOverride
 import net.barribob.boss.render.IRenderer
-import net.minecraft.client.render.OverlayTexture
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
 import kotlin.math.sin
 
 class GauntletOverlay : IRenderer<GauntletEntity>, IOverlayOverride {
@@ -15,8 +15,8 @@ class GauntletOverlay : IRenderer<GauntletEntity>, IOverlayOverride {
         entity: GauntletEntity,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int
     ) {
         this.entity = entity
@@ -24,7 +24,7 @@ class GauntletOverlay : IRenderer<GauntletEntity>, IOverlayOverride {
     }
 
     override fun getOverlay(): Int {
-        val entity = entity ?: return OverlayTexture.packUv(OverlayTexture.getU(0f), OverlayTexture.getV(false))
+        val entity = entity ?: return OverlayTexture.pack(OverlayTexture.getU(0f), OverlayTexture.getV(false))
         val partialTicks = partialTicks ?: 0f
         val deathProgress: Float = if (entity.deathTime == 0) {
             0f
@@ -32,6 +32,6 @@ class GauntletOverlay : IRenderer<GauntletEntity>, IOverlayOverride {
             (entity.deathTime + partialTicks) / ServerGauntletDeathHandler.deathAnimationTime
         }
         val flash = sin(deathProgress.toDouble() * 50).toFloat() * 0.1f + deathProgress * 0.9f
-        return OverlayTexture.packUv(OverlayTexture.getU(flash), OverlayTexture.getV(entity.hurtTime > 0))
+        return OverlayTexture.pack(OverlayTexture.getU(flash), OverlayTexture.getV(entity.hurtTime > 0))
     }
 }

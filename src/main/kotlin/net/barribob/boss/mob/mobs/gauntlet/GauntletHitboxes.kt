@@ -8,17 +8,17 @@ import net.barribob.boss.utils.NetworkUtils.Companion.changeHitbox
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.eyePos
 import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.entity.Entity
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.registry.tag.DamageTypeTags
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.tags.DamageTypeTags
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
 
 
 class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
-    private val collisionHitbox = Box(Vec3d.ZERO, Vec3d(2.0, 4.0, 2.0))
-    private val clampedCollisionHitbox = Box(Vec3d.ZERO, Vec3d(2.0, 2.0, 2.0))
+    private val collisionHitbox = AABB(Vec3.ZERO, Vec3(2.0, 4.0, 2.0))
+    private val clampedCollisionHitbox = AABB(Vec3.ZERO, Vec3(2.0, 2.0, 2.0))
     private val rootBoxPitch = "rootPitch"
     private val rootBoxYaw = "rootYaw"
     private var nextDamagedPart: String? = null
@@ -27,30 +27,30 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
     private val thumbBox = "thumb"
     private val pinkyBox = "pinky"
     private val hitboxes: EntityBounds = EntityBounds.builder()
-        .add(rootBoxYaw).setBounds(0.0, 0.0, 0.0).build()
-        .add(rootBoxPitch).setBounds(2.0, 2.6, 0.6).setOffset(0.0, 1.3, 0.0).setPivot(0.0, -0.2, 0.0).setParent(rootBoxYaw).build()
-        .add(eyeBox).setBounds(1.1, 1.2, 0.2).setOffset(-0.025, 0.35, 0.4).setParent(rootBoxPitch).build()
-        .add(fingersBox).setBounds(1.5, 2.0, 0.5).setOffset(0.0, 1.8, 0.5).setParent(rootBoxPitch).build()
-        .add(thumbBox).setBounds(0.3, 1.6, 0.3).setOffset(1.0, 0.6, 0.7).setParent(rootBoxPitch).build()
-        .add(pinkyBox).setBounds(0.25, 1.0, 0.25).setOffset(-0.9, 1.7, 0.5).setParent(rootBoxPitch).build()
+        .add(rootBoxYaw).setBoundOrigin(0.0, 0.0, 0.0).build()
+        .add(rootBoxPitch).setBoundOrigin(2.0, 2.6, 0.6).setStructurePos(0.0, 1.3, 0.0).setPos(0.0, -0.2, 0.0).setParent(rootBoxYaw).build()
+        .add(eyeBox).setBoundOrigin(1.1, 1.2, 0.2).setStructurePos(-0.025, 0.35, 0.4).setParent(rootBoxPitch).build()
+        .add(fingersBox).setBoundOrigin(1.5, 2.0, 0.5).setStructurePos(0.0, 1.8, 0.5).setParent(rootBoxPitch).build()
+        .add(thumbBox).setBoundOrigin(0.3, 1.6, 0.3).setStructurePos(1.0, 0.6, 0.7).setParent(rootBoxPitch).build()
+        .add(pinkyBox).setBoundOrigin(0.25, 1.0, 0.25).setStructurePos(-0.9, 1.7, 0.5).setParent(rootBoxPitch).build()
         .overrideCollisionBox(collisionHitbox)
         .factory.create()
     private val rootFistBox = "rootFist"
     private val rootFistBoxYaw = "rootFistYaw"
     private val clampedHitboxes: EntityBounds = EntityBounds.builder()
-        .add(rootFistBoxYaw).setBounds(0.0, 0.0, 0.0).build()
-        .add(rootFistBox).setBounds(2.0, 1.5, 2.0).setOffset(0.0, 1.0, 0.0).setParent(rootFistBoxYaw).build()
+        .add(rootFistBoxYaw).setBoundOrigin(0.0, 0.0, 0.0).build()
+        .add(rootFistBox).setBoundOrigin(2.0, 1.5, 2.0).setStructurePos(0.0, 1.0, 0.0).setParent(rootFistBoxYaw).build()
         .overrideCollisionBox(clampedCollisionHitbox)
         .factory.create()
     private var currentHitbox = hitboxes
 
     fun setOpenHandHitbox() {
-        if (!entity.world.isClient && currentHitbox != hitboxes) entity.changeHitbox(true)
+        if (!entity.world.isClientSide && currentHitbox != hitboxes) entity.changeHitbox(true)
         currentHitbox = hitboxes
     }
 
     fun setClosedFistHitbox() {
-        if (!entity.world.isClient && currentHitbox != clampedHitboxes) entity.changeHitbox(false)
+        if (!entity.world.isClientSide && currentHitbox != clampedHitboxes) entity.changeHitbox(false)
         currentHitbox = clampedHitboxes
     }
 
@@ -103,26 +103,26 @@ class GauntletHitboxes(val entity: GauntletEntity) : IDamageHandler {
 
         if (disableHitboxesForCompatibility) return true
         
-        if (part == eyeBox || damageSource.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true
+        if (part == eyeBox || damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true
 
-        if (damageSource.isIn(DamageTypeTags.IS_EXPLOSION)) {
+        if (damageSource.is(DamageTypeTags.IS_EXPLOSION)) {
             val pos = damageSource.position
             if (pos != null) {
                 val explosionDirection = MathUtils.unNormedDirection(pos, entity.eyePos())
-                if (!MathUtils.facingSameDirection(explosionDirection, entity.rotationVector)) {
+                if (!MathUtils.facingSameDirection(explosionDirection, entity.lookAngle)) {
                     return true
                 }
             }
         }
 
-        if (!damageSource.isIn(DamageTypeTags.IS_PROJECTILE)) {
+        if (!damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
             val entity: Entity? = damageSource.source
             if (entity is LivingEntity) {
-                entity.takeKnockback(0.5, actor.x - entity.getX(), actor.z - entity.getZ())
+                entity.knockback(0.5, actor.x - entity.getX(), actor.z - entity.getZ())
             }
         }
 
-        if (!damageSource.isIn(DamageTypeTags.IS_FIRE)) {
+        if (!damageSource.is(DamageTypeTags.IS_FIRE)) {
             entity.playSound(Mod.sounds.gauntletClink, 1.0f, actor.random.randomPitch())
         }
 

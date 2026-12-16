@@ -1,29 +1,29 @@
 package net.barribob.boss.projectile
 
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.projectile.thrown.ThrownItemEntity
-import net.minecraft.item.Item
-import net.minecraft.item.Items
-import net.minecraft.util.hit.EntityHitResult
-import net.minecraft.util.hit.HitResult
-import net.minecraft.world.World
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.Items
+import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.level.Level
 import java.util.function.Predicate
 
-abstract class BaseThrownItemEntity : ThrownItemEntity {
+abstract class BaseThrownItemEntity : ThrowableItemProjectile {
     protected val entityCollisionPredicate: Predicate<EntityHitResult>
-    protected open val collisionPredicate: Predicate<HitResult> = Predicate<HitResult> { !world.isClient }
+    protected open val collisionPredicate: Predicate<HitResult> = Predicate<HitResult> { !world.isClientSide }
 
     constructor(
-        entityType: EntityType<out ThrownItemEntity>, world: World?
+        entityType: EntityType<out ThrowableItemProjectile>, world: Level?
     ) : super(entityType, world) {
         entityCollisionPredicate = Predicate { true }
     }
 
     constructor(
-        entityType: EntityType<out ThrownItemEntity>,
+        entityType: EntityType<out ThrowableItemProjectile>,
         livingEntity: LivingEntity,
-        world: World,
+        world: Level,
         collisionPredicate: Predicate<EntityHitResult> = Predicate { true }
     ) : super(
         entityType,
@@ -35,19 +35,19 @@ abstract class BaseThrownItemEntity : ThrownItemEntity {
 
     final override fun tick() {
         super.tick()
-        if (world.isClient) {
+        if (world.isClientSide) {
             clientTick()
         }
     }
 
 
-    override fun onCollision(hitResult: HitResult) {
+    override fun onHit(hitResult: HitResult) {
         if(collisionPredicate.test(hitResult)) {
-            super.onCollision(hitResult)
+            super.onHit(hitResult)
         }
     }
 
-    final override fun onEntityHit(entityHitResult: EntityHitResult) {
+    final override fun onHitEntity(entityHitResult: EntityHitResult) {
         if(entityCollisionPredicate.test(entityHitResult)) {
             entityHit(entityHitResult)
         }

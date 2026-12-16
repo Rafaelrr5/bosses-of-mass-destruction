@@ -4,7 +4,7 @@ import net.barribob.boss.mob.ai.action.IActionWithCooldown
 import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.server.network.ServerPlayerEntity
+import net.minecraft.server.level.ServerPlayer
 
 class MinionRageAction(
     private val entity: LichEntity,
@@ -19,12 +19,12 @@ class MinionRageAction(
 
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return totalMoveTime
+        if (target !is ServerPlayer) return totalMoveTime
         performMinionSummon(target)
         return totalMoveTime
     }
 
-    private fun performMinionSummon(target: ServerPlayerEntity) {
+    private fun performMinionSummon(target: ServerPlayer) {
         for (delayTime in delayTimes) {
             eventScheduler.addEvent(TimedEvent({ minionAction.beginSummonSingleMob(target) },
                 delayTime, shouldCancel = shouldCancel))

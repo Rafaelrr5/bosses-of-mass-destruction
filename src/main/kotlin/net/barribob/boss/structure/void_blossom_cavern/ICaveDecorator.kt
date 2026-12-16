@@ -1,19 +1,19 @@
 package net.barribob.boss.structure.void_blossom_cavern
 
 import net.barribob.boss.structure.util.IStructurePiece
-import net.minecraft.block.Block
-import net.minecraft.util.math.BlockBox
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.StructureWorldAccess
-import net.minecraft.world.gen.chunk.ChunkGenerator
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.levelgen.structure.BoundingBox
+import net.minecraft.core.BlockPos
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.WorldGenLevel
+import net.minecraft.world.level.chunk.ChunkGenerator
 
 interface ICaveDecorator {
     fun onBlockPlaced(pos: BlockPos, block: Block)
-    fun generate(world: StructureWorldAccess,
+    fun generate(world: WorldGenLevel,
                  chunkGenerator: ChunkGenerator,
-                 random: Random,
-                 boundingBox: BlockBox,
+                 random: RandomSource,
+                 boundingBox: BoundingBox,
                  pos: BlockPos,
                  structurePiece: IStructurePiece
     )

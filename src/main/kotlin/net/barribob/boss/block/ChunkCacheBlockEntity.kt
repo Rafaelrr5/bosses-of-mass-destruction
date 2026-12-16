@@ -1,13 +1,13 @@
 package net.barribob.boss.block
 
 import net.barribob.boss.cardinalComponents.ModComponents
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.ChunkPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.ChunkPos
+import net.minecraft.world.level.Level
 
 open class ChunkCacheBlockEntity(
     private val block: Block, type: BlockEntityType<*>?,
@@ -16,7 +16,7 @@ open class ChunkCacheBlockEntity(
     private var added = false
 
     companion object {
-        fun tick(world: World, pos: BlockPos, state: BlockState, entity: ChunkCacheBlockEntity) {
+        fun tick(world: Level, pos: BlockPos, state: BlockState, entity: ChunkCacheBlockEntity) {
             if (!entity.added) {
                 ModComponents.getChunkBlockCache(world).ifPresent {
                     it.addToChunk(ChunkPos(pos), entity.block, pos)
@@ -26,7 +26,7 @@ open class ChunkCacheBlockEntity(
         }
     }
 
-    override fun markRemoved() {
+    override fun setRemoved() {
         val world = world
         if (world != null) {
             ModComponents.getChunkBlockCache(world).ifPresent {
@@ -34,6 +34,6 @@ open class ChunkCacheBlockEntity(
             }
             added = false
         }
-        super.markRemoved()
+        super.setRemoved()
     }
 }

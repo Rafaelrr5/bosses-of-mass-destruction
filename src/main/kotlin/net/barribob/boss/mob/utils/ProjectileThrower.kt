@@ -1,11 +1,11 @@
 package net.barribob.boss.mob.utils
 
-import net.minecraft.entity.projectile.ProjectileEntity
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.phys.Vec3
 import kotlin.math.sqrt
 
 class ProjectileThrower(val projectileProvider: () -> ProjectileData) {
-    fun throwProjectile(target: Vec3d) {
+    fun throwProjectile(target: Vec3) {
         val projectileData = projectileProvider()
         val direction = target.subtract(projectileData.projectile.pos)
         val h = sqrt(direction.x * direction.x + direction.z * direction.z) * projectileData.gravityCompensation
@@ -14,4 +14,4 @@ class ProjectileThrower(val projectileProvider: () -> ProjectileData) {
     }
 }
 
-data class ProjectileData(val projectile: ProjectileEntity, val speed: Float, val divergence: Float, val gravityCompensation: Double = 0.2)
+data class ProjectileData(val projectile: Projectile, val speed: Float, val divergence: Float, val gravityCompensation: Double = 0.2)

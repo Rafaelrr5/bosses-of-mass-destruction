@@ -20,7 +20,7 @@ class ClientDeathEffectHandler(private val entity: VoidBlossomEntity, private va
     override fun handleClientStatus(status: Byte) {
         if(status.toInt() == 3) {
             val delay = 30
-            val fallDirection = entity.rotationVecClient.planeProject(VecUtils.yAxis).rotateY(180f)
+            val fallDirection = entity.forward.planeProject(VecUtils.yAxis).yRot(180f)
             val originPos = entity.pos.add(VecUtils.yAxis.multiply(2.0))
             eventScheduler.addEvent(TimedEvent({
                 val pos = originPos

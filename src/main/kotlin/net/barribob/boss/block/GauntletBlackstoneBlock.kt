@@ -9,15 +9,15 @@ import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.Vec3d
-import net.minecraft.util.math.Vec3i
-import net.minecraft.util.math.random.Random
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.entity.player.Player
+import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.Vec3
+import net.minecraft.core.Vec3i
+import net.minecraft.util.RandomSource
+import net.minecraft.world.level.Level
 
 class GauntletBlackstoneBlock(settings: Settings) : Block(settings) {
     val laserChargeParticles = ClientParticleBuilder(Particles.SPARKLES)
@@ -25,12 +25,12 @@ class GauntletBlackstoneBlock(settings: Settings) : Block(settings) {
         .color(ModColors.LASER_RED)
         .colorVariation(0.2)
 
-    override fun onBreak(world: World, pos: BlockPos, state: BlockState, player: PlayerEntity): BlockState? {
+    override fun onBreak(world: Level, pos: BlockPos, state: BlockState, player: Player): BlockState? {
 
-        if(world.isClient) return state
+        if(world.isClientSide) return state
 
         for (dir in listOf(Direction.EAST, Direction.WEST, Direction.NORTH, Direction.SOUTH)) {
-            val centerPos = pos.add(dir.vector)
+            val centerPos = pos.add(dir.normal)
             val centerBlock = world.getBlockState(centerPos).block
             if (centerBlock == this) {
                 spawnGauntlet(centerPos, world)
@@ -40,8 +40,8 @@ class GauntletBlackstoneBlock(settings: Settings) : Block(settings) {
         return super.onBreak(world, pos, state, player)
     }
 
-    private fun spawnGauntlet(centerPos: BlockPos, world: World) {
-        val spawnPos = centerPos.asVec3d().add(Vec3d(0.5, -0.5, 0.5))
+    private fun spawnGauntlet(centerPos: BlockPos, world: Level) {
+        val spawnPos = centerPos.asVec3d().add(Vec3(0.5, -0.5, 0.5))
         val entity = Entities.GAUNTLET.create(world)
         entity!!.updatePosition(spawnPos.x, spawnPos.y, spawnPos.z)
         world.spawnEntity(entity)
@@ -52,14 +52,14 @@ class GauntletBlackstoneBlock(settings: Settings) : Block(settings) {
             eventScheduler.addEvent(TimedEvent({
                 for (x in -1..1) {
                     for (z in -1..1) {
-                        world.breakBlock(centerPos.add(Vec3i(x, y, z)), false)
+                        world.destroyBlock(centerPos.add(Vec3i(x, y, z)), false)
                     }
                 }
             }, 10 + y * 5))
         }
     }
 
-    override fun randomDisplayTick(state: BlockState, world: World, pos: BlockPos, random: Random) {
+    override fun animateTick(state: BlockState, world: Level, pos: BlockPos, random: RandomSource) {
         val particlePos = pos.asVec3d().add(VecUtils.unit.multiply(0.5)).add(RandomUtils.randVec().normalize())
         laserChargeParticles.build(particlePos)
     }

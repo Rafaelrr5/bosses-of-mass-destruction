@@ -1,7 +1,7 @@
 package net.barribob.boss.mob.spawn
 
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.phys.Vec3
 
 fun interface ISpawnPosition {
-    fun getPos(): Vec3d
+    fun getPos(): Vec3
 }

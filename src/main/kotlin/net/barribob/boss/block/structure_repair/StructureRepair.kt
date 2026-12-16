@@ -1,12 +1,12 @@
 package net.barribob.boss.block.structure_repair
 
-import net.minecraft.registry.RegistryKey
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.structure.StructureStart
-import net.minecraft.world.gen.structure.Structure
+import net.minecraft.resources.ResourceKey
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.level.levelgen.structure.StructureStart
+import net.minecraft.world.level.levelgen.structure.Structure
 
 interface StructureRepair {
-    fun associatedStructure(): RegistryKey<Structure>
-    fun repairStructure(world: ServerWorld, structureStart: StructureStart)
-    fun shouldRepairStructure(world: ServerWorld, structureStart: StructureStart): Boolean
+    fun associatedStructure(): ResourceKey<Structure>
+    fun repairStructure(world: ServerLevel, structureStart: StructureStart)
+    fun shouldRepairStructure(world: ServerLevel, structureStart: StructureStart): Boolean
 }

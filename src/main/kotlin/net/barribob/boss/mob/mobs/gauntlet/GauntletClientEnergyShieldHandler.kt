@@ -12,7 +12,7 @@ import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.eyePos
 import net.barribob.maelstrom.static_utilities.rotateVector
-import net.minecraft.entity.data.TrackedData
+import net.minecraft.network.syncher.EntityDataAccessor
 
 class GauntletClientEnergyShieldHandler(
     private val entity: GauntletEntity,
@@ -27,14 +27,14 @@ class GauntletClientEnergyShieldHandler(
 
     fun getRenderAlpha() = energizedRenderAlpha
 
-    override fun onTrackedDataSet(data: TrackedData<*>) {
-        if (isEnergized == data && entity.dataTracker.get(isEnergized) && entity.world.isClient) {
+    override fun onTrackedDataSet(data: EntityDataAccessor<*>) {
+        if (isEnergized == data && entity.entityData.get(isEnergized) && entity.world.isClientSide) {
             eventScheduler.addEvent(TimedEvent({ energizedRenderAlpha += 0.1f }, 0, 10))
             eventScheduler.addEvent(
                 Event(
                     { true },
                     ::spawnParticles,
-                    { !entity.isAlive || !entity.dataTracker.get(isEnergized) })
+                    { !entity.isAlive || !entity.entityData.get(isEnergized) })
             )
         } else {
             energizedRenderAlpha = 0.0f
@@ -43,7 +43,7 @@ class GauntletClientEnergyShieldHandler(
 
     private fun spawnParticles() {
         val look = entity.rotationVector
-        val cross = look.crossProduct(VecUtils.yAxis)
+        val cross = look.cross(VecUtils.yAxis)
         val rotatedOffset = cross.rotateVector(look, RandomUtils.range(0, 359).toDouble())
         val particlePos = entity.eyePos().add(rotatedOffset)
         val particleVel = rotatedOffset.rotateVector(look, 90.0).multiply(0.1)

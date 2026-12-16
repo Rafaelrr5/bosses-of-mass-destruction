@@ -1,7 +1,7 @@
 package net.barribob.boss.mob.ai
 
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.phys.Vec3
 
 interface ISteering {
-    fun accelerateTo(target: Vec3d): Vec3d
+    fun accelerateTo(target: Vec3): Vec3
 }

@@ -5,19 +5,19 @@ import net.barribob.boss.mob.damage.IDamageHandler
 import net.barribob.boss.mob.mobs.void_blossom.VoidBlossomEntity
 import net.barribob.boss.mob.utils.IEntityStats
 import net.barribob.boss.mob.utils.IEntityTick
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.registry.tag.DamageTypeTags
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.Box
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.tags.DamageTypeTags
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.phys.AABB
 
 class VoidBlossomCompoundHitbox(
     private val entity: VoidBlossomEntity,
     private val hitboxes: EntityBounds,
     private val root: String,
-    private val collisionHitbox: Box,
+    private val collisionHitbox: AABB,
     private val spikedBoxes: List<String>
-) : ICompoundHitbox, IDamageHandler, IEntityTick<ServerWorld> {
+) : ICompoundHitbox, IDamageHandler, IEntityTick<ServerLevel> {
     private var nextDamagedPart: String? = null
 
     override fun updatePosition() {
@@ -43,14 +43,14 @@ class VoidBlossomCompoundHitbox(
         nextDamagedPart = null
 
         if (result) {
-            if (spikedBoxes.contains(part) && !damageSource.isIn(DamageTypeTags.IS_PROJECTILE)) {
-                val damage = entity.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE).toFloat()
+            if (spikedBoxes.contains(part) && !damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
+                val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
                 damageSource.attacker?.damage(entity.world.damageSources.thorns(entity), damage)
             }
         }
     }
 
-    override fun tick(world: ServerWorld) {
+    override fun tick(world: ServerLevel) {
         val rootYaw = hitboxes.getPart(root)
         rootYaw.setRotation(0.0, -entity.yaw.toDouble(), 0.0, true)
     }

@@ -4,10 +4,10 @@ import net.barribob.boss.config.GauntletConfig
 import net.barribob.boss.mob.ai.action.CooldownAction
 import net.barribob.boss.mob.ai.goals.ActionGoal
 import net.barribob.maelstrom.general.event.EventScheduler
-import net.minecraft.server.world.ServerWorld
+import net.minecraft.server.level.ServerLevel
 
-class GauntletAttacks(val entity: GauntletEntity, eventScheduler: EventScheduler, mobConfig: GauntletConfig, serverWorld: ServerWorld) {
-    private val cancelAttackAction: () -> Boolean = { entity.isDead || entity.target == null }
+class GauntletAttacks(val entity: GauntletEntity, eventScheduler: EventScheduler, mobConfig: GauntletConfig, serverWorld: ServerLevel) {
+    private val cancelAttackAction: () -> Boolean = { entity.isDeadOrDying || entity.target == null }
     private val statusRegistry = mapOf(
         Pair(punchAttack, PunchAction(entity, eventScheduler, mobConfig, cancelAttackAction, serverWorld)),
         Pair(laserAttack, LaserAction(entity, eventScheduler, cancelAttackAction, serverWorld)),
@@ -19,7 +19,7 @@ class GauntletAttacks(val entity: GauntletEntity, eventScheduler: EventScheduler
     fun buildAttackGoal(): ActionGoal {
         val attackAction = CooldownAction(moveLogic, 80)
         val onCancel = {
-            entity.world.sendEntityStatus(entity, stopAttackAnimation)
+            entity.world.broadcastEntityEvent(entity, stopAttackAnimation)
             attackAction.stop()
         }
         return ActionGoal(

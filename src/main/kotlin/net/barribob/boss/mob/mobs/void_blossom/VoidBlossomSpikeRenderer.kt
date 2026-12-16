@@ -6,27 +6,27 @@ import net.barribob.boss.utils.ModColors
 import net.barribob.boss.utils.ModUtils.model
 import net.barribob.boss.utils.ModUtils.normal
 import net.barribob.boss.utils.VanillaCopies
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.VertexConsumer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.LivingEntity
-import net.minecraft.util.math.MathHelper
-import net.minecraft.util.math.RotationAxis
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.renderer.rendertype.RenderType
+import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.util.Mth
+import com.mojang.math.Axis
+import net.minecraft.world.phys.Vec3
 import kotlin.math.*
 
 class VoidBlossomSpikeRenderer : IRenderer<VoidBlossomEntity> {
     private val spikeTexture = Mod.identifier("textures/entity/void_blossom_spike.png")
-    private val layer: RenderLayer = RenderLayer.getEntityCutoutNoCull(spikeTexture)
+    private val layer: RenderType = RenderType.entityCutoutNoCull(spikeTexture)
     private val textureRatio = 22.0f / 64.0f
 
     override fun render(
         entity: VoidBlossomEntity,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int
     ) {
         for(kv in entity.clientSpikeHandler.getSpikes()) {
@@ -42,7 +42,7 @@ class VoidBlossomSpikeRenderer : IRenderer<VoidBlossomEntity> {
         }
     }
 
-    private fun renderBeam(actor: LivingEntity, spike: VoidBlossomClientSpikeHandler.Spike, tickDelta: Float, color: Vec3d, matrixStack: MatrixStack, vertexConsumerProvider: VertexConsumerProvider, layer: RenderLayer) {
+    private fun renderBeam(actor: LivingEntity, spike: VoidBlossomClientSpikeHandler.Spike, tickDelta: Float, color: Vec3, matrixStack: PoseStack, vertexConsumerProvider: MultiBufferSource, layer: RenderType) {
         val numTextures = 8.0f
         val lifeRatio = 2.0f
         val textureProgress = max(0f, ((spike.age + tickDelta) * lifeRatio / spike.maxAge) - lifeRatio + 1)
@@ -58,22 +58,22 @@ class VoidBlossomSpikeRenderer : IRenderer<VoidBlossomEntity> {
         val bottomPos = spike.offset
         val n = acos(bottomPos.y).toFloat()
         val o = atan2(bottomPos.z, bottomPos.x).toFloat()
-        matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((1.5707964f - o) * 57.295776f))
-        matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(n * 57.295776f))
+        matrixStack.multiply(Axis.POSITIVE_Y.rotationDegrees((1.5707964f - o) * 57.295776f))
+        matrixStack.multiply(Axis.POSITIVE_X.rotationDegrees(n * 57.295776f))
         val q = 0.0F
         val red = (color.x * 255).toInt()
         val green = (color.y * 255).toInt()
         val blue = (color.z * 255).toInt()
-        val af = MathHelper.cos(q + 3.1415927f) * spikeWidth
-        val ag = MathHelper.sin(q + 3.1415927f) * spikeWidth
-        val ah = MathHelper.cos(q + 0.0f) * spikeWidth
-        val ai = MathHelper.sin(q + 0.0f) * spikeWidth
-        val aj = MathHelper.cos(q + 1.5707964f) * spikeWidth
-        val ak = MathHelper.sin(q + 1.5707964f) * spikeWidth
-        val al = MathHelper.cos(q + 4.712389f) * spikeWidth
-        val am = MathHelper.sin(q + 4.712389f) * spikeWidth
+        val af = Mth.cos(q + 3.1415927f) * spikeWidth
+        val ag = Mth.sin(q + 3.1415927f) * spikeWidth
+        val ah = Mth.cos(q + 0.0f) * spikeWidth
+        val ai = Mth.sin(q + 0.0f) * spikeWidth
+        val aj = Mth.cos(q + 1.5707964f) * spikeWidth
+        val ak = Mth.sin(q + 1.5707964f) * spikeWidth
+        val al = Mth.cos(q + 4.712389f) * spikeWidth
+        val am = Mth.sin(q + 4.712389f) * spikeWidth
         val vertexConsumer: VertexConsumer = vertexConsumerProvider.getBuffer(layer)
-        val entry: MatrixStack.Entry = matrixStack.peek()
+        val entry: PoseStack.Pose = matrixStack.peek()
         val matrix4f = entry.model
         val matrix3f = entry.normal
         val c0 = texTransformer(0.4999f)

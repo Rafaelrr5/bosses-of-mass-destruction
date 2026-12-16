@@ -1,10 +1,10 @@
 package net.barribob.boss.sound
 
 import net.barribob.boss.Mod
-import net.minecraft.registry.Registries
-import net.minecraft.registry.Registry
-import net.minecraft.sound.SoundEvent
-import net.minecraft.util.Identifier
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.Registry
+import net.minecraft.sounds.SoundEvent
+import net.minecraft.resources.Identifier
 
 class ModSounds {
     private val soundIdMap = mutableMapOf<SoundEvent, Identifier>()
@@ -100,7 +100,7 @@ class ModSounds {
     }
 
     private fun registerSound(event: SoundEvent) {
-        Registry.register(Registries.SOUND_EVENT, soundIdMap[event], event)
+        Registry.register(BuiltInRegistries.SOUND_EVENT, soundIdMap[event], event)
     }
 
     private fun newSound(id: String): SoundEvent {

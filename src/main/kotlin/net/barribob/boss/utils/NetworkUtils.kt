@@ -15,19 +15,19 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.client.MinecraftClient
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.Minecraft
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
 
 class NetworkUtils {
     companion object {
-        fun LivingEntity.sendVelocity(velocity: Vec3d) {
+        fun LivingEntity.sendVelocity(velocity: Vec3) {
             this.velocity = velocity
-            if (this is ServerPlayerEntity) {
+            if (this is ServerPlayer) {
                 ServerPlayNetworking.send(this, PlayerVelocityPacket(velocity))
             }
         }
@@ -39,7 +39,7 @@ class NetworkUtils {
             }
         }
 
-        fun GauntletEntity.sendBlindnessPacket(players: List<PlayerEntity>) {
+        fun GauntletEntity.sendBlindnessPacket(players: List<Player>) {
             PlayerLookup.tracking(this).forEach { entity ->
                 ServerPlayNetworking.send(entity, GauntletBlindnessPacket(this.id, players.map { it.id }))
             }
@@ -54,44 +54,44 @@ class NetworkUtils {
             }
         }
 
-        fun VoidBlossomEntity.sendHealPacket(source: Vec3d, dest: Vec3d) {
+        fun VoidBlossomEntity.sendHealPacket(source: Vec3, dest: Vec3) {
             val voidBlossomHealPacket = VoidBlossomHealPacket(source, dest)
             for (player in PlayerLookup.tracking(this)) {
                 ServerPlayNetworking.send(player, voidBlossomHealPacket)
             }
         }
 
-        fun VoidBlossomEntity.sendPlacePacket(pos: Vec3d) {
+        fun VoidBlossomEntity.sendPlacePacket(pos: Vec3) {
             val voidBlossomPlacePacket = VoidBlossomPlacePacket(pos)
             for (player in PlayerLookup.tracking(this)) {
                 ServerPlayNetworking.send(player, voidBlossomPlacePacket)
             }
         }
 
-        fun sendVoidBlossomRevivePacket(world: ServerWorld, pos: Vec3d) {
+        fun sendVoidBlossomRevivePacket(world: ServerLevel, pos: Vec3) {
             val packet = VoidBlossomRevivePacket(pos)
-            for (player in PlayerLookup.tracking(world, BlockPos.ofFloored(pos))) {
+            for (player in PlayerLookup.tracking(world, BlockPos.containing(pos))) {
                 ServerPlayNetworking.send(player, packet)
             }
         }
 
-        fun sendObsidilithRevivePacket(world: ServerWorld, pos: Vec3d) {
+        fun sendObsidilithRevivePacket(world: ServerLevel, pos: Vec3) {
             val packet = ObsidilithRevivePacket(pos)
-            for (player in PlayerLookup.tracking(world, BlockPos.ofFloored(pos))) {
+            for (player in PlayerLookup.tracking(world, BlockPos.containing(pos))) {
                 ServerPlayNetworking.send(player, packet)
             }
         }
 
 
-        fun sendParticlePacket(world: ServerWorld, pos: BlockPos, dir: Vec3d) {
+        fun sendParticlePacket(world: ServerLevel, pos: BlockPos, dir: Vec3) {
             val packet = VoidLilyParticlePacket(pos.asVec3d(), dir)
             for (player in PlayerLookup.tracking(world, pos)) {
                 ServerPlayNetworking.send(player, packet)
             }
         }
 
-        fun sendImpactPacket(world: ServerWorld, pos: Vec3d) {
-            for (player in PlayerLookup.tracking(world, BlockPos.ofFloored(pos))) {
+        fun sendImpactPacket(world: ServerLevel, pos: Vec3) {
+            for (player in PlayerLookup.tracking(world, BlockPos.containing(pos))) {
                 ServerPlayNetworking.send(player, ChargedEnderPearlImpactPacket(pos))
             }
         }
@@ -145,7 +145,7 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handlePlayerVelocity(client: MinecraftClient, packet: PlayerVelocityPacket) {
+    private fun handlePlayerVelocity(client: Minecraft, packet: PlayerVelocityPacket) {
         val velocity = packet.velocity
         client.execute {
             client.player?.velocity = velocity
@@ -153,12 +153,12 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handleChangeHitbox(client: MinecraftClient, packet: GauntletChangeHitboxPacket) {
+    private fun handleChangeHitbox(client: Minecraft, packet: GauntletChangeHitboxPacket) {
         val entityId = packet.entityId
         val open = packet.open
 
         client.execute {
-            val entity = client.world?.getEntityById(entityId)
+            val entity = client.world?.getEntity(entityId)
             if (entity is GauntletEntity) {
                 if (open) entity.hitboxHelper.setOpenHandHitbox() else entity.hitboxHelper.setClosedFistHitbox()
             }
@@ -166,13 +166,13 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handleGauntletBlindness(client: MinecraftClient, packet: GauntletBlindnessPacket) {
+    private fun handleGauntletBlindness(client: Minecraft, packet: GauntletBlindnessPacket) {
         val entityId = packet.id
         val playerIds = packet.players
 
         client.execute {
-            val entity = client.world?.getEntityById(entityId)
-            val players: List<PlayerEntity> = playerIds.map { client.world?.getEntityById(it) }.filterIsInstance<PlayerEntity>()
+            val entity = client.world?.getEntity(entityId)
+            val players: List<Player> = playerIds.map { client.world?.getEntity(it) }.filterIsInstance<Player>()
             if(entity is GauntletEntity) {
                 entity.clientBlindnessHandler.handlePlayerEffects(players)
             }
@@ -180,12 +180,12 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handleVoidBlossomSpikes(client: MinecraftClient, packet: VoidBlossomSpikesPacket) {
+    private fun handleVoidBlossomSpikes(client: Minecraft, packet: VoidBlossomSpikesPacket) {
         val entityId = packet.id
         val spikePos = packet.pos
 
         client.execute {
-            val entity = client.world?.getEntityById(entityId)
+            val entity = client.world?.getEntity(entityId)
 
             if (entity is VoidBlossomEntity) {
                 entity.clientSpikeHandler.addSpike(spikePos)
@@ -194,7 +194,7 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handleVoidBlossomHeal(client: MinecraftClient, packet: VoidBlossomHealPacket) {
+    private fun handleVoidBlossomHeal(client: Minecraft, packet: VoidBlossomHealPacket) {
         val source = packet.source
         val dest = packet.dest
 
@@ -207,7 +207,7 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handleVoidBlossomPlace(client: MinecraftClient, packet: VoidBlossomPlacePacket) {
+    private fun handleVoidBlossomPlace(client: Minecraft, packet: VoidBlossomPlacePacket) {
         val pos = packet.pos
 
         client.execute {
@@ -216,7 +216,7 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handleVoidLilyParticles(client: MinecraftClient, particlePacket: VoidLilyParticlePacket) {
+    private fun handleVoidLilyParticles(client: Minecraft, particlePacket: VoidLilyParticlePacket) {
         val pos = particlePacket.pos
         val dir = particlePacket.dir
 
@@ -229,7 +229,7 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handlePearlImpact(client: MinecraftClient, packet: ChargedEnderPearlImpactPacket) {
+    private fun handlePearlImpact(client: Minecraft, packet: ChargedEnderPearlImpactPacket) {
         client.execute {
             val world = client.world
             if(world != null) {
@@ -239,7 +239,7 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handleVoidBlossomRevivePacket(client: MinecraftClient, packet: VoidBlossomRevivePacket) {
+    private fun handleVoidBlossomRevivePacket(client: Minecraft, packet: VoidBlossomRevivePacket) {
         val pos = packet.pos
 
         client.execute {
@@ -251,7 +251,7 @@ class NetworkUtils {
     }
 
     @Environment(EnvType.CLIENT)
-    private fun handleObsidilithRevivePacket(client: MinecraftClient, packet: ObsidilithRevivePacket) {
+    private fun handleObsidilithRevivePacket(client: Minecraft, packet: ObsidilithRevivePacket) {
         val pos = packet.pos
 
         client.execute {

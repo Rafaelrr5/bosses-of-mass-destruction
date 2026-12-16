@@ -11,12 +11,12 @@ import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.EventSeries
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.sound.SoundEvent
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.Vec3d
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.sounds.SoundEvent
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.Vec3
 
 class SpikeWaveAction(
     val entity: VoidBlossomEntity,
@@ -32,12 +32,12 @@ class SpikeWaveAction(
 
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return 80
+        if (target !is ServerPlayer) return 80
         placeRifts(target)
         return 120
     }
 
-    private fun placeRifts(target: ServerPlayerEntity) {
+    private fun placeRifts(target: ServerPlayer) {
         val firstBurstDelay = 20
         val secondBurstDelay = 45
         val thirdBurstDelay = 70
@@ -46,16 +46,16 @@ class SpikeWaveAction(
         eventScheduler.addEvent(
             EventSeries(
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.SpikeWave1.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.SpikeWave1.id)
                 }, 20, shouldCancel = shouldCancel),
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.SpikeWave2.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.SpikeWave2.id)
                 }, 26, shouldCancel = shouldCancel),
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.SpikeWave3.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.SpikeWave3.id)
                 }, 26, shouldCancel = shouldCancel),
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
                 }, 26)
             )
         )
@@ -72,9 +72,9 @@ class SpikeWaveAction(
         createSpikeWave(
             {
                 createBurst(spikeGenerator, firstCirclePoints)
-                world.playSound(entity.pos, Mod.sounds.spikeWaveIndicator, SoundCategory.HOSTILE, 2.0f, 0.7f, 64.0)
+                world.playSound(entity.pos, Mod.sounds.spikeWaveIndicator, SoundSource.HOSTILE, 2.0f, 0.7f, 64.0)
             },
-            { world.playSound(entity.pos, Mod.sounds.voidBlossomSpike, SoundCategory.HOSTILE, 1.2f, range = 64.0) },
+            { world.playSound(entity.pos, Mod.sounds.voidBlossomSpike, SoundSource.HOSTILE, 1.2f, range = 64.0) },
             firstBurstDelay
         )
         createSpikeWave(
@@ -107,21 +107,21 @@ class SpikeWaveAction(
     }
 
     private fun playSoundsInRadius(
-        world: ServerWorld,
+        world: ServerLevel,
         radius: Double,
         soundEvent: SoundEvent,
         volume: Float,
         pitch: Float
     ) {
-        for (dir in Direction.Type.HORIZONTAL) {
-            val pos = entity.pos.add(Vec3d(dir.unitVector).multiply(radius))
-            world.playSound(pos, soundEvent, SoundCategory.HOSTILE, volume, pitch, 64.0)
+        for (dir in Direction.Plane.HORIZONTAL) {
+            val pos = entity.pos.add(Vec3(dir.step()).multiply(radius))
+            world.playSound(pos, soundEvent, SoundSource.HOSTILE, volume, pitch, 64.0)
         }
     }
 
     private fun createBurst(
         spikeGenerator: Spikes,
-        positions: List<Vec3d>
+        positions: List<Vec3>
     ) {
         val placedPositions = positions.flatMap { spikeGenerator.tryPlaceRift(entity.pos.add(it)) }.toList()
 

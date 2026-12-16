@@ -10,18 +10,18 @@ import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.eyePos
-import net.minecraft.entity.LivingEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 
 class SwirlPunchAction(
     val entity: GauntletEntity,
     val eventScheduler: EventScheduler,
     private val mobConfig: GauntletConfig,
     private val cancelAction: () -> Boolean,
-    private val serverWorld: ServerWorld
+    private val serverWorld: ServerLevel
 ) : IActionWithCooldown {
     private var previousSpeed = 0.0
 
@@ -37,12 +37,12 @@ class SwirlPunchAction(
         serverWorld.playSound(
             entity.pos,
             Mod.sounds.gauntletSpinPunch,
-            SoundCategory.HOSTILE,
+            SoundSource.HOSTILE,
             2.0f,
             1.0f,
             64.0
         )
-        entity.dataTracker.set(isEnergized, true)
+        entity.entityData.set(isEnergized, true)
         eventScheduler.addEvent(TimedEvent(entity.hitboxHelper::setClosedFistHitbox, closeFistAnimationTime, shouldCancel = cancelAction))
 
         var velocityStack = 0.6
@@ -59,7 +59,7 @@ class SwirlPunchAction(
         eventScheduler.addEvent(TimedEvent(::whilePunchActive, accelerateStartTime, unclenchTime - accelerateStartTime, cancelAction))
         eventScheduler.addEvent(TimedEvent({
             entity.hitboxHelper.setOpenHandHitbox()
-            entity.dataTracker.set(isEnergized, false)
+            entity.entityData.set(isEnergized, false)
         }, unclenchTime))
 
         return 80
@@ -74,33 +74,33 @@ class SwirlPunchAction(
 
     private fun testBlockPhysicalImpact() {
         if ((entity.horizontalCollision || entity.verticalCollision) && previousSpeed > 0.55f) {
-            val pos: Vec3d = entity.pos
-            if (entity.dataTracker.get(isEnergized)) {
-                entity.world.createExplosion(
+            val pos: Vec3 = entity.pos
+            if (entity.entityData.get(isEnergized)) {
+                entity.world.explode(
                     entity,
                     pos.x,
                     pos.y,
                     pos.z,
                     mobConfig.energizedPunchExplosionSize.toFloat(),
                     true,
-                    World.ExplosionSourceType.MOB
+                    Level.ExplosionInteraction.MOB
                 )
-                entity.dataTracker.set(isEnergized, false)
+                entity.entityData.set(isEnergized, false)
             } else {
-                entity.world.createExplosion(
+                entity.world.explode(
                     entity,
                     pos.x,
                     pos.y,
                     pos.z,
                     (previousSpeed * mobConfig.normalPunchExplosionMultiplier).toFloat(),
-                    World.ExplosionSourceType.MOB
+                    Level.ExplosionInteraction.MOB
                 )
             }
         }
     }
 
     private fun testEntityImpact() {
-        val collidedEntities = entity.world.getEntitiesByClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
+        val collidedEntities = entity.world.getEntitiesOfClass(LivingEntity::class.java, entity.boundingBox) { it != entity }
         for (target in collidedEntities) {
             entity.tryAttack(target)
             target.addVelocity(entity.velocity.multiply(0.5))

@@ -1,8 +1,8 @@
 package net.barribob.maelstrom.general.random
 
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.phys.Vec3
 
 interface IRandom {
     fun getDouble() : Double
-    fun getVector() : Vec3d
+    fun getVector() : Vec3
 }

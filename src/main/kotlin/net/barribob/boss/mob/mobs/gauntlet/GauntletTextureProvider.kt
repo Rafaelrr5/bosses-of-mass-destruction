@@ -2,7 +2,7 @@ package net.barribob.boss.mob.mobs.gauntlet
 
 import net.barribob.boss.Mod
 import net.barribob.boss.render.ITextureProvider
-import net.minecraft.util.Identifier
+import net.minecraft.resources.Identifier
 
 class GauntletTextureProvider: ITextureProvider<GauntletEntity> {
     override fun getTexture(entity: GauntletEntity): Identifier {

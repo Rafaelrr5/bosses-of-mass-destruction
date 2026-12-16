@@ -10,31 +10,31 @@ import net.barribob.maelstrom.MaelstromMod
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.format
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
-import net.minecraft.command.CommandRegistryAccess
-import net.minecraft.command.CommandSource
-import net.minecraft.command.suggestion.SuggestionProviders
-import net.minecraft.server.command.CommandManager
-import net.minecraft.server.command.ServerCommandSource
-import net.minecraft.text.Text
-import net.minecraft.util.Identifier
+import net.minecraft.commands.CommandBuildContext
+import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.synchronization.SuggestionProviders
+import net.minecraft.commands.Commands
+import net.minecraft.commands.CommandSourceStack
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.Identifier
 import java.util.*
 import kotlin.system.measureNanoTime
 
 class TestCommand() : CommandRegistrationCallback {
-    private val notFoundException = DynamicCommandExceptionType { Text.literal("Test name not found") }
+    private val notFoundException = DynamicCommandExceptionType { Component.literal("Test name not found") }
 
-    private val tests = mutableMapOf<Identifier, (ServerCommandSource) -> Unit>()
+    private val tests = mutableMapOf<Identifier, (CommandSourceStack) -> Unit>()
 
     private val nameArgumentName = "name"
 
     init {
     }
 
-    private val suggestions: SuggestionProvider<ServerCommandSource> =
+    private val suggestions: SuggestionProvider<CommandSourceStack> =
         SuggestionProviders.register(
             Identifier.of(MaelstromMod.MODID, "test"),
             SuggestionProvider { _, builder ->
-                CommandSource.forEachMatching(
+                SharedSuggestionProvider.filterResources(
                     tests.keys,
                     builder.remaining.lowercase(Locale.ROOT),
                     { it },
@@ -44,26 +44,26 @@ class TestCommand() : CommandRegistrationCallback {
 
     fun addId(
         name: String,
-        callback: (ServerCommandSource) -> Unit
+        callback: (CommandSourceStack) -> Unit
     ) = tests.put(Identifier.of(name.lowercase(Locale.ROOT)), callback)
 
-    override fun register(dispatcher: CommandDispatcher<ServerCommandSource>, registryAccess: CommandRegistryAccess?, environment: CommandManager.RegistrationEnvironment?) {
+    override fun register(dispatcher: CommandDispatcher<CommandSourceStack>, registryAccess: CommandBuildContext?, environment: Commands.CommandSelection?) {
         val commandName = "libtest"
         val timeArgumentName = "ticks"
         dispatcher.register(
-            CommandManager.literal(commandName).then(
-                CommandManager.argument(nameArgumentName, TestArgumentType(this))
+            Commands.literal(commandName).then(
+                Commands.argument(nameArgumentName, TestArgumentType(this))
                     .suggests(suggestions)
                     .executes { run(it) }
                     .then(
-                        CommandManager.argument(timeArgumentName, IntegerArgumentType.integer(1))
+                        Commands.argument(timeArgumentName, IntegerArgumentType.integer(1))
                             .executes { run(it, IntegerArgumentType.getInteger(it, timeArgumentName)) }
                     )
             )
         )
     }
 
-    private fun run(context: CommandContext<ServerCommandSource>, ticks: Int = 1): Int {
+    private fun run(context: CommandContext<CommandSourceStack>, ticks: Int = 1): Int {
         val identifier = context.getArgument(nameArgumentName, Identifier::class.java)
         validate(identifier)
         var time = 0L
@@ -73,7 +73,7 @@ class TestCommand() : CommandRegistrationCallback {
             try {
                 time += measureNanoTime { invoke?.invoke(context.source) }
             } catch (e: Exception) {
-                context.source.sendFeedback({Text.literal(e.message)}, false)
+                context.source.sendFeedback({Component.literal(e.message)}, false)
                 e.printStackTrace()
             }
         }
@@ -82,7 +82,7 @@ class TestCommand() : CommandRegistrationCallback {
         eventScheduler.addEvent(TimedEvent(runTest, 0, ticks))
         eventScheduler.addEvent(TimedEvent({
             context.source.sendFeedback(
-                {Text.literal("Test(s) ran using ${((time / ticks) * 1e-6).format(3)} ms of runtime")},
+                {Component.literal("Test(s) ran using ${((time / ticks) * 1e-6).format(3)} ms of runtime")},
                 false
             )
         }, ticks))

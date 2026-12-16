@@ -1,16 +1,16 @@
 package net.barribob.boss.packets
 
 import net.barribob.boss.Mod
-import net.minecraft.network.RegistryByteBuf
-import net.minecraft.network.codec.PacketCodec
-import net.minecraft.network.packet.CustomPayload
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 
-class TestPacket : CustomPayload {
+class TestPacket : CustomPacketPayload {
     companion object {
-        val ID: CustomPayload.Id<TestPacket> = CustomPayload.Id(Mod.identifier("client_test"))
-        val codec: PacketCodec<RegistryByteBuf, TestPacket> = PacketCodec.of({ _, _ -> }, { _ -> TestPacket() })
+        val ID: CustomPacketPayload.Type<TestPacket> = CustomPacketPayload.Type(Mod.identifier("client_test"))
+        val codec: StreamCodec<RegistryFriendlyByteBuf, TestPacket> = StreamCodec.of({ _, _ -> }, { _ -> TestPacket() })
     }
-    override fun getId(): CustomPayload.Id<out CustomPayload> {
+    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
         return ID
     }
 }

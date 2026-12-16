@@ -7,28 +7,28 @@ import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.entity.LivingEntity
-import net.minecraft.item.AutomaticItemPlacementContext
-import net.minecraft.item.ItemStack
-import net.minecraft.particle.ParticleEffect
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Direction
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.item.context.DirectionalPlaceContext
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.particles.ParticleOptions
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.Vec3
 
 class RiftBurst(
     val entity: LivingEntity,
-    val world: ServerWorld,
-    private val indicatorParticle: ParticleEffect,
-    private val columnParticle: ParticleEffect,
+    val world: ServerLevel,
+    private val indicatorParticle: ParticleOptions,
+    private val columnParticle: ParticleOptions,
     private val riftTime: Int,
     val eventScheduler: EventScheduler,
     val onImpact: (LivingEntity) -> Unit,
     val isOpenBlock: (BlockPos) -> Boolean = isOpenBlock(world),
-    val posFinder: (Vec3d) -> BlockPos? = defaultPosFinder(world, isOpenBlock)
+    val posFinder: (Vec3) -> BlockPos? = defaultPosFinder(world, isOpenBlock)
 ) {
-    fun tryPlaceRift(pos: Vec3d){
+    fun tryPlaceRift(pos: Vec3){
         val placement = posFinder(pos)
         if (placement != null) {
             placeRift(placement)
@@ -38,8 +38,8 @@ class RiftBurst(
     private fun placeRift(pos: BlockPos) {
         world.spawnParticle(
             indicatorParticle,
-            pos.asVec3d().add(Vec3d(0.5, 0.1, 0.5)),
-            Vec3d.ZERO
+            pos.asVec3d().add(Vec3(0.5, 0.1, 0.5)),
+            Vec3.ZERO
         )
 
         eventScheduler.addEvent(TimedEvent({
@@ -54,8 +54,8 @@ class RiftBurst(
                     columnVel
                 )
 
-                val box = Box(impactPos)
-                val entities = world.getEntitiesByClass(LivingEntity::class.java, box) { it != entity }
+                val box = AABB(impactPos)
+                val entities = world.getEntitiesOfClass(LivingEntity::class.java, box) { it != entity }
 
                 entities.forEach {
                     if (it != entity) {
@@ -70,18 +70,18 @@ class RiftBurst(
 }
 
 private fun defaultPosFinder(
-    world: ServerWorld,
+    world: ServerLevel,
     isOpenBlock: (BlockPos) -> Boolean
-): (Vec3d) -> BlockPos? = {
-    val above = BlockPos.ofFloored(it.add(VecUtils.yAxis.multiply(14.0)))
+): (Vec3) -> BlockPos? = {
+    val above = BlockPos.containing(it.add(VecUtils.yAxis.multiply(14.0)))
     val groundPos = world.findGroundBelow(above)
     val up = groundPos.up()
     if (up.y + 28 >= above.y && isOpenBlock(up)) up else null
 }
 
-private fun isOpenBlock(world: ServerWorld): (BlockPos) -> Boolean = {
+private fun isOpenBlock(world: ServerLevel): (BlockPos) -> Boolean = {
     world.getBlockState(it).canReplace(
-        AutomaticItemPlacementContext(
+        DirectionalPlaceContext(
             world,
             it,
             Direction.DOWN,

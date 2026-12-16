@@ -6,13 +6,13 @@ import io.github.stuff_stuffs.multipart_entities.mixin.common.InvokerArrayVoxelS
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.doubles.DoubleList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.BitSetVoxelSet;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -21,12 +21,12 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 
-public final class CompoundOrientedBox extends Box implements Iterable<OrientedBox> {
+public final class CompoundOrientedBox extends AABB implements Iterable<OrientedBox> {
     private final Collection<OrientedBox> boxes;
     private VoxelShape cached;
     private final @Nullable MutableBox overrideBox;
 
-    public CompoundOrientedBox(final Box bounds, final Collection<OrientedBox> boxes, MutableBox overrideBox) {
+    public CompoundOrientedBox(final AABB bounds, final Collection<OrientedBox> boxes, MutableBox overrideBox) {
         this(bounds.minX, bounds.minY, bounds.minZ, bounds.maxX, bounds.maxY, bounds.maxZ, boxes, overrideBox);
     }
 
@@ -44,7 +44,7 @@ public final class CompoundOrientedBox extends Box implements Iterable<OrientedB
     }
 
     @Override
-    public Box expand(final double x, final double y, final double z) {
+    public AABB expand(final double x, final double y, final double z) {
         final List<OrientedBox> orientedBoxes = new ObjectArrayList<>(boxes.size());
         for (final OrientedBox box : boxes) {
             orientedBoxes.add(box.expand(x,y,z));
@@ -62,7 +62,7 @@ public final class CompoundOrientedBox extends Box implements Iterable<OrientedB
     }
 
     @Override
-    public Box offset(final double x, final double y, final double z) {
+    public AABB offset(final double x, final double y, final double z) {
         final List<OrientedBox> orientedBoxes = new ObjectArrayList<>(boxes.size());
         for (final OrientedBox box : boxes) {
             orientedBoxes.add(box.offset(x, y, z));
@@ -80,12 +80,12 @@ public final class CompoundOrientedBox extends Box implements Iterable<OrientedB
     }
 
     @Override
-    public Box offset(final BlockPos blockPos) {
+    public AABB offset(final BlockPos blockPos) {
         return offset(blockPos.getX(), blockPos.getY(), blockPos.getZ());
     }
 
     @Override
-    public Optional<Vec3d> raycast(final Vec3d min, final Vec3d max) {
+    public Optional<Vec3> raycast(final Vec3 min, final Vec3 max) {
         double t = Double.MAX_VALUE;
         for (final OrientedBox box : boxes) {
             final double tmp = box.raycast(min, max);
@@ -110,12 +110,12 @@ public final class CompoundOrientedBox extends Box implements Iterable<OrientedB
 
     @Override
     public boolean intersects(final double minX, final double minY, final double minZ, final double maxX, final double maxY, final double maxZ) {
-        return intersects(new Box(minX, minY, minZ, maxX, maxY, maxZ));
+        return intersects(new AABB(minX, minY, minZ, maxX, maxY, maxZ));
     }
 
     @Override
-    public boolean intersects(final Box box) {
-        final Vec3d[] vertices = OrientedBox.getVertices(box);
+    public boolean intersects(final AABB box) {
+        final Vec3[] vertices = OrientedBox.getVertices(box);
         for (final OrientedBox orientedBox : boxes) {
             if (orientedBox.intersects(vertices)) {
                 return true;
@@ -129,7 +129,7 @@ public final class CompoundOrientedBox extends Box implements Iterable<OrientedB
             return cached;
         }
         if(overrideBox != null) {
-            cached = VoxelShapes.cuboid(overrideBox.getBox());
+            cached = Shapes.cuboid(overrideBox.getBox());
             return cached;
         }
         final double minX = getMin(Direction.Axis.X) + 0.0001;
@@ -144,14 +144,14 @@ public final class CompoundOrientedBox extends Box implements Iterable<OrientedB
         final int yResolution = (int) Math.ceil(deltaY * resolution + 0.0001);
         final int zResolution = (int) Math.ceil(deltaZ * resolution + 0.0001);
 
-        final BitSetVoxelSet bitSet = new BitSetVoxelSet(xResolution, yResolution, zResolution);
+        final BitSetDiscreteVoxelShape bitSet = new BitSetDiscreteVoxelShape(xResolution, yResolution, zResolution);
         for (int i = 0; i < xResolution; i++) {
             final double x = minX + i / resolution;
             for (int j = 0; j < zResolution; j++) {
                 final double z = minZ + j / resolution;
                 for (int k = 0; k < yResolution; k++) {
                     final double y = minY + k / resolution;
-                    final Box box = new Box(x, y, z, x + 0.9999 / xResolution, y + 0.9999 / yResolution, z + 0.9999 / zResolution);
+                    final AABB box = new AABB(x, y, z, x + 0.9999 / xResolution, y + 0.9999 / yResolution, z + 0.9999 / zResolution);
                     if (intersects(box)) {
                         bitSet.set(i, k, j);
                     }
@@ -183,12 +183,12 @@ public final class CompoundOrientedBox extends Box implements Iterable<OrientedB
         return false;
     }
 
-    public CompoundOrientedBox withBounds(final Box bounds) {
+    public CompoundOrientedBox withBounds(final AABB bounds) {
         return new CompoundOrientedBox(bounds, new ObjectArrayList<>(boxes), overrideBox);
     }
 
     public double calculateMaxDistance(final Direction.Axis axis, final VoxelShape voxelShape, double maxDist) {
-        for (final Box boundingBox : toVoxelShape().getBoundingBoxes()) {
+        for (final AABB boundingBox : toVoxelShape().toAabbs()) {
             maxDist = voxelShape.calculateMaxDistance(axis, boundingBox, maxDist);
             if (Math.abs(maxDist) < 0.0001) {
                 return 0;

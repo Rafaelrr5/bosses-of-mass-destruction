@@ -12,8 +12,8 @@ import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.EventSeries
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.sound.SoundCategory
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundSource
 
 class SpikeAction(
     val entity: VoidBlossomEntity,
@@ -24,12 +24,12 @@ class SpikeAction(
 
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return 80
+        if (target !is ServerPlayer) return 80
         placeSpikes(target)
         return 150
     }
 
-    private fun placeSpikes(target: ServerPlayerEntity) {
+    private fun placeSpikes(target: ServerPlayer) {
         val riftBurst = Spikes(
             entity,
             target.serverWorld,
@@ -42,7 +42,7 @@ class SpikeAction(
         target.serverWorld.playSound(
             entity.pos,
             Mod.sounds.voidBlossomBurrow,
-            SoundCategory.HOSTILE,
+            SoundSource.HOSTILE,
             1.5f,
             range = 32.0
         )
@@ -50,10 +50,10 @@ class SpikeAction(
         eventScheduler.addEvent(
             EventSeries(
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Spike.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Spike.id)
                 }, 20, shouldCancel = shouldCancel),
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
                 }, 100)
             )
         )
@@ -67,7 +67,7 @@ class SpikeAction(
                 target.serverWorld.playSound(
                     placement,
                     Mod.sounds.voidSpikeIndicator,
-                    SoundCategory.HOSTILE,
+                    SoundSource.HOSTILE,
                     1.0f,
                     range = 32.0
                 )
@@ -78,7 +78,7 @@ class SpikeAction(
                     target.serverWorld.playSound(
                         placement,
                         Mod.sounds.voidBlossomSpike,
-                        SoundCategory.HOSTILE,
+                        SoundSource.HOSTILE,
                         1.2f,
                         range = 32.0
                     )

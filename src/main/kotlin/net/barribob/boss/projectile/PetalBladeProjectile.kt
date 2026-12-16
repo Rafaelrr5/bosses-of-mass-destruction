@@ -2,29 +2,29 @@ package net.barribob.boss.projectile
 
 import net.barribob.boss.mob.Entities
 import net.barribob.boss.projectile.util.ExemptEntities
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.entity.data.DataTracker
-import net.minecraft.entity.data.TrackedData
-import net.minecraft.entity.data.TrackedDataHandlerRegistry
-import net.minecraft.entity.projectile.thrown.ThrownItemEntity
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.hit.EntityHitResult
-import net.minecraft.world.World
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.network.syncher.EntityDataAccessor
+import net.minecraft.network.syncher.EntityDataSerializers
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.level.Level
 
 class PetalBladeProjectile : BaseThrownItemEntity {
     private var entityHit: ((LivingEntity) -> Unit)? = null
 
-    constructor(entityType: EntityType<out ThrownItemEntity>, world: World?) : super(entityType, world) {
+    constructor(entityType: EntityType<out ThrowableItemProjectile>, world: Level?) : super(entityType, world) {
     }
 
-    override fun initDataTracker(builder: DataTracker.Builder) {
-        super.initDataTracker(builder)
+    override fun defineSynchedData(builder: SynchedEntityData.Builder) {
+        super.defineSynchedData(builder)
         builder.add(renderRotation, 0f)
     }
 
-    constructor(livingEntity: LivingEntity, world: World, entityHit: (LivingEntity) -> Unit, exemptEntities: List<EntityType<*>>, rotation: Float) : super(
+    constructor(livingEntity: LivingEntity, world: Level, entityHit: (LivingEntity) -> Unit, exemptEntities: List<EntityType<*>>, rotation: Float) : super(
         Entities.PETAL_BLADE,
         livingEntity,
         world,
@@ -39,7 +39,7 @@ class PetalBladeProjectile : BaseThrownItemEntity {
         if (owner != null && owner is LivingEntity) {
             entity.damage(
                 entity.world.damageSources.thrown(this, owner),
-                owner.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE).toFloat()
+                owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
             )
             if (entity is LivingEntity) {
                 entityHit?.let { it(entity ) }
@@ -48,12 +48,12 @@ class PetalBladeProjectile : BaseThrownItemEntity {
         discard()
     }
 
-    override fun onBlockHit(blockHitResult: BlockHitResult?) {
-        super.onBlockHit(blockHitResult)
+    override fun onHitBlock(blockHitResult: BlockHitResult?) {
+        super.onHitBlock(blockHitResult)
         discard()
     }
 
     companion object {
-        val renderRotation: TrackedData<Float> = DataTracker.registerData(PetalBladeProjectile::class.java, TrackedDataHandlerRegistry.FLOAT)
+        val renderRotation: EntityDataAccessor<Float> = SynchedEntityData.defineId(PetalBladeProjectile::class.java, EntityDataSerializers.FLOAT)
     }
 }

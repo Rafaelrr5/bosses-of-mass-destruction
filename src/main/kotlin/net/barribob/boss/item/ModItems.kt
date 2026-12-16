@@ -11,44 +11,44 @@ import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup
 import net.fabricmc.fabric.api.`object`.builder.v1.client.model.FabricModelPredicateProviderRegistry
-import net.minecraft.component.type.FoodComponent
-import net.minecraft.entity.effect.StatusEffectInstance
-import net.minecraft.entity.effect.StatusEffects
-import net.minecraft.item.Item
-import net.minecraft.item.ItemGroup
-import net.minecraft.item.ItemStack
-import net.minecraft.registry.Registries
-import net.minecraft.registry.Registry
-import net.minecraft.registry.RegistryKey
-import net.minecraft.registry.RegistryKeys
-import net.minecraft.text.Text
-import net.minecraft.util.Identifier
-import net.minecraft.util.Rarity
+import net.minecraft.world.food.FoodProperties
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.CreativeModeTab
+import net.minecraft.world.item.ItemStack
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.Registry
+import net.minecraft.resources.ResourceKey
+import net.minecraft.core.registries.Registries
+import net.minecraft.network.chat.Component
+import net.minecraft.resources.Identifier
+import net.minecraft.world.item.Rarity
 
 class ModItems {
-    var itemGroup: RegistryKey<ItemGroup> = RegistryKey.of(RegistryKeys.ITEM_GROUP, Mod.identifier("items"))
-    val soulStar = SoulStarItem(Item.Settings())
-    private val ancientAnima = MaterialItem(Item.Settings().rarity(Rarity.RARE))
-    private val blazingEye = MaterialItem(Item.Settings().rarity(Rarity.RARE).fireproof())
-    private val obsidianHeart = MaterialItem(Item.Settings().rarity(Rarity.RARE).fireproof())
-    private val earthdiveSpear = EarthdiveSpear(Item.Settings().fireproof().maxDamage(250)) // createAttributeModifiers()
-    private val voidThorn = MaterialItem(Item.Settings().rarity(Rarity.RARE).fireproof())
-    private val crystalFruitFoodComponent = FoodComponent.Builder().nutrition(4).saturationModifier(1.2f)
-        .statusEffect(StatusEffectInstance(StatusEffects.REGENERATION, 300, 1), 1.0f)
-        .statusEffect(StatusEffectInstance(StatusEffects.INSTANT_HEALTH, 1), 1.0f)
-        .statusEffect(StatusEffectInstance(StatusEffects.RESISTANCE, 600, 0), 1.0f)
+    var itemGroup: ResourceKey<CreativeModeTab> = ResourceKey.of(Registries.ITEM_GROUP, Mod.identifier("items"))
+    val soulStar = SoulStarItem(Item.Properties())
+    private val ancientAnima = MaterialItem(Item.Properties().rarity(Rarity.RARE))
+    private val blazingEye = MaterialItem(Item.Properties().rarity(Rarity.RARE).fireResistant())
+    private val obsidianHeart = MaterialItem(Item.Properties().rarity(Rarity.RARE).fireResistant())
+    private val earthdiveSpear = EarthdiveSpear(Item.Properties().fireResistant().maxDamage(250)) // createAttributeModifiers()
+    private val voidThorn = MaterialItem(Item.Properties().rarity(Rarity.RARE).fireResistant())
+    private val crystalFruitFoodComponent = FoodProperties.Builder().nutrition(4).saturationModifier(1.2f)
+        .effect(MobEffectInstance(MobEffects.REGENERATION, 300, 1), 1.0f)
+        .effect(MobEffectInstance(MobEffects.INSTANT_HEALTH, 1), 1.0f)
+        .effect(MobEffectInstance(MobEffects.RESISTANCE, 600, 0), 1.0f)
         .alwaysEdible().build()
-    private val crystalFruit = CrystalFruitItem(Item.Settings().rarity(Rarity.RARE).fireproof().food(crystalFruitFoodComponent))
-    val chargedEnderPearl = ChargedEnderPearlItem(Item.Settings().fireproof().maxCount(1))
+    private val crystalFruit = CrystalFruitItem(Item.Properties().rarity(Rarity.RARE).fireResistant().food(crystalFruitFoodComponent))
+    val chargedEnderPearl = ChargedEnderPearlItem(Item.Properties().fireResistant().stacksTo(1))
     private val brimstoneNectar = BrimstoneNectarItem(
-        Item.Settings().rarity(Rarity.RARE).fireproof(), listOf(
+        Item.Properties().rarity(Rarity.RARE).fireResistant(), listOf(
         VoidBlossomStructureRepair(), GauntletStructureRepair(), ObsidilithStructureRepair(), LichStructureRepair()
     ))
 
     fun init() {
-        Registry.register(Registries.ITEM_GROUP, itemGroup, FabricItemGroup.builder()
+        Registry.register(BuiltInRegistries.ITEM_GROUP, itemGroup, FabricItemGroup.builder()
             .icon { ItemStack(soulStar) }
-            .displayName(Text.translatable("itemGroup.bosses_of_mass_destruction.items"))
+            .displayName(Component.translatable("itemGroup.bosses_of_mass_destruction.items"))
             .build())
         
         registerItem(Mod.identifier("soul_star"), soulStar)
@@ -63,7 +63,7 @@ class ModItems {
     }
     
     private fun registerItem(identifier: Identifier, item: Item, addToItemGroup: Boolean = true){
-        Registry.register(Registries.ITEM, identifier, item)
+        Registry.register(BuiltInRegistries.ITEM, identifier, item)
         if (addToItemGroup)
             ModUtils.addItemToGroup(item)
     }
@@ -77,7 +77,7 @@ class ModItems {
             if (livingEntity == null) {
                 return@register 0.0f
             }
-            if (livingEntity.isUsingItem && livingEntity.activeItem === itemStack) 1.0f else 0.0f
+            if (livingEntity.isUsingItem && livingEntity.useItem === itemStack) 1.0f else 0.0f
         }
     }
 }

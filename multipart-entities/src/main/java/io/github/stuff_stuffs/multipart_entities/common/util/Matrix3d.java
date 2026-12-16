@@ -1,10 +1,10 @@
 package io.github.stuff_stuffs.multipart_entities.common.util;
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 
 public final class Matrix3d {
     public static final Matrix3d IDENTITY = new Matrix3d(QuaternionD.IDENTITY);
-    public static final Vec3d[] IDENTITY_BASIS = IDENTITY.getBasis();
+    public static final Vec3[] IDENTITY_BASIS = IDENTITY.getBasis();
     public final double m00;
     public final double m01;
     public final double m02;
@@ -78,16 +78,16 @@ public final class Matrix3d {
         return new Matrix3d(m00, m01, m02, m10, m11, m12, m20, m21, m22);
     }
 
-    public Vec3d[] getBasis() {
-        return new Vec3d[]{new Vec3d(m00, m10, m20), new Vec3d(m01, m11, m21), new Vec3d(m02, m12, m22)};
+    public Vec3[] getBasis() {
+        return new Vec3[]{new Vec3(m00, m10, m20), new Vec3(m01, m11, m21), new Vec3(m02, m12, m22)};
     }
 
-    public Vec3d transform(final Vec3d v) {
-        return new Vec3d(m00 * v.x + m01 * v.y + m02 * v.z, m10 * v.x + m11 * v.y + m12 * v.z, m20 * v.x + m21 * v.y + m22 * v.z);
+    public Vec3 transform(final Vec3 v) {
+        return new Vec3(m00 * v.x + m01 * v.y + m02 * v.z, m10 * v.x + m11 * v.y + m12 * v.z, m20 * v.x + m21 * v.y + m22 * v.z);
     }
 
-    public Vec3d transform(final double x, final double y, final double z) {
-        return new Vec3d(m00 * x + m01 * y + m02 * z, m10 * x + m11 * y + m12 * z, m20 * x + m21 * y + m22 * z);
+    public Vec3 transform(final double x, final double y, final double z) {
+        return new Vec3(m00 * x + m01 * y + m02 * z, m10 * x + m11 * y + m12 * z, m20 * x + m21 * y + m22 * z);
     }
 
     public double transformX(final double x, final double y, final double z) {

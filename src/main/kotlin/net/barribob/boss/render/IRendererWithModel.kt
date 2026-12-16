@@ -1,15 +1,15 @@
 package net.barribob.boss.render
 
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
 import software.bernie.geckolib.cache.`object`.BakedGeoModel
 
 interface IRendererWithModel {
     fun render(
         model: BakedGeoModel,
         partialTicks: Float,
-        matrixStackIn: MatrixStack,
-        renderTypeBuffer: VertexConsumerProvider?,
+        matrixStackIn: PoseStack,
+        renderTypeBuffer: MultiBufferSource?,
         packedLightIn: Int,
         packedOverlayIn: Int,
         red: Float,

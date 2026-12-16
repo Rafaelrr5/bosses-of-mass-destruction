@@ -4,12 +4,12 @@ import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.coerceAtLeast
 import net.barribob.maelstrom.static_utilities.coerceAtMost
-import net.minecraft.client.particle.ParticleTextureSheet
-import net.minecraft.client.particle.SpriteBillboardParticle
-import net.minecraft.client.render.Camera
-import net.minecraft.client.render.VertexConsumer
-import net.minecraft.util.math.MathHelper
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.particle.ParticleRenderType
+import net.minecraft.client.particle.TextureSheetParticle
+import net.minecraft.client.Camera
+import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.util.Mth
+import net.minecraft.world.phys.Vec3
 
 class SimpleParticle(
     private val particleContext: ParticleContext,
@@ -18,7 +18,7 @@ class SimpleParticle(
     private val cycleSprites: Boolean = true,
     doCollision: Boolean = true
 ) :
-    SpriteBillboardParticle(
+    TextureSheetParticle(
         particleContext.world,
         particleContext.pos.x,
         particleContext.pos.y,
@@ -26,11 +26,11 @@ class SimpleParticle(
     ) {
 
     private var brightnessOverride: ((Float) -> Int)? = null
-    private var colorOverride: ((Float) -> Vec3d)? = null
+    private var colorOverride: ((Float) -> Vec3)? = null
     private var scaleOverride: ((Float) -> Float)? = null
-    private var colorVariation: Vec3d = Vec3d.ZERO
-    private var velocityOverride: ((SimpleParticle) -> Vec3d)? = null
-    private var positionOverride: ((SimpleParticle) -> Vec3d)? = null
+    private var colorVariation: Vec3 = Vec3.ZERO
+    private var velocityOverride: ((SimpleParticle) -> Vec3)? = null
+    private var positionOverride: ((SimpleParticle) -> Vec3)? = null
     private var rotationOverride: ((SimpleParticle) -> Float)? = null
 
     private var rotation = 0f
@@ -38,10 +38,10 @@ class SimpleParticle(
     var ageRatio = 1f
         private set
 
-    override fun getType(): ParticleTextureSheet = ParticleTextureSheet.PARTICLE_SHEET_OPAQUE
+    override fun getType(): ParticleRenderType = ParticleRenderType.PARTICLE_SHEET_OPAQUE
 
-    fun getPos(): Vec3d{
-        return Vec3d(x, y, z)
+    fun getPos(): Vec3{
+        return Vec3(x, y, z)
     }
 
     fun getAge(): Int = age
@@ -49,7 +49,7 @@ class SimpleParticle(
     override fun tick() {
         super.tick()
         if (isAlive) {
-            if (cycleSprites) setSpriteForAge(particleContext.spriteProvider)
+            if (cycleSprites) setSpriteFromAge(particleContext.spriteProvider)
             ageRatio = age / maxAge.toFloat()
             setColorFromOverride(colorOverride, ageRatio)
             setScaleFromOverride(scaleOverride, ageRatio)
@@ -67,7 +67,7 @@ class SimpleParticle(
         }
     }
 
-    private fun setVelocityFromOverride(velocityOverride: ((SimpleParticle) -> Vec3d)?) {
+    private fun setVelocityFromOverride(velocityOverride: ((SimpleParticle) -> Vec3)?) {
         if (velocityOverride != null) {
             val velocity = velocityOverride(this)
             velocityX = velocity.x
@@ -76,7 +76,7 @@ class SimpleParticle(
         }
     }
 
-    private fun setPositionFromOverride(positionOverride: ((SimpleParticle) -> Vec3d)?) {
+    private fun setPositionFromOverride(positionOverride: ((SimpleParticle) -> Vec3)?) {
         if (positionOverride != null) {
             val pos = positionOverride(this)
             setPos(pos.x, pos.y, pos.z)
@@ -86,14 +86,14 @@ class SimpleParticle(
     private fun setScaleFromOverride(scaleOverride: ((Float) -> Float)?, ageRatio: Float) {
         if (scaleOverride != null) {
             scale = scaleOverride(ageRatio)
-            setBoundingBoxSpacing(0.2f * scale, 0.2f * scale)
+            setSize(0.2f * scale, 0.2f * scale)
         }
     }
 
-    private fun setColorFromOverride(colorOverride: ((Float) -> Vec3d)?, ageRatio: Float) {
+    private fun setColorFromOverride(colorOverride: ((Float) -> Vec3)?, ageRatio: Float) {
         if (colorOverride != null) {
             val color = colorOverride(ageRatio)
-            val variedColor = color.add(colorVariation).coerceAtLeast(Vec3d.ZERO).coerceAtMost(VecUtils.unit)
+            val variedColor = color.add(colorVariation).coerceAtLeast(Vec3.ZERO).coerceAtMost(VecUtils.unit)
             setColor(variedColor.x.toFloat(), variedColor.y.toFloat(), variedColor.z.toFloat())
         }
     }
@@ -102,7 +102,7 @@ class SimpleParticle(
         brightnessOverride = override
     }
 
-    fun setColorOverride(override: ((Float) -> Vec3d)?) {
+    fun setColorOverride(override: ((Float) -> Vec3)?) {
         colorOverride = override
         setColorFromOverride(override, 0f)
     }
@@ -117,11 +117,11 @@ class SimpleParticle(
         setColorFromOverride(colorOverride, 0f)
     }
 
-    fun setVelocityOverride(override: ((SimpleParticle) -> Vec3d)?) {
+    fun setVelocityOverride(override: ((SimpleParticle) -> Vec3)?) {
         velocityOverride = override
     }
 
-    fun setPositionOverride(override: ((SimpleParticle) -> Vec3d)?) {
+    fun setPositionOverride(override: ((SimpleParticle) -> Vec3)?) {
         positionOverride = override
     }
 
@@ -136,14 +136,14 @@ class SimpleParticle(
     override fun getBrightness(tint: Float): Int =
         brightnessOverride?.invoke(ageRatio) ?: super.getBrightness(tint)
 
-    override fun buildGeometry(vertexConsumer: VertexConsumer?, camera: Camera, tickDelta: Float) {
+    override fun extract(vertexConsumer: VertexConsumer?, camera: Camera, tickDelta: Float) {
         val vector3fs = particleGeometry.getGeometry(
             camera,
             tickDelta,
             prevPosX, prevPosY, prevPosZ,
             x, y, z,
             getSize(tickDelta),
-            MathHelper.lerp(tickDelta, prevRotation, rotation)
+            Mth.lerp(tickDelta, prevRotation, rotation)
         )
 
         val l = this.minU
@@ -171,7 +171,7 @@ class SimpleParticle(
 
     init {
         this.maxAge = particleAge
-        if (cycleSprites) setSpriteForAge(particleContext.spriteProvider) else setSprite(particleContext.spriteProvider)
+        if (cycleSprites) setSpriteFromAge(particleContext.spriteProvider) else setSprite(particleContext.spriteProvider)
         velocityX = particleContext.vel.x
         velocityY = particleContext.vel.y
         velocityZ = particleContext.vel.z

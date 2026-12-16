@@ -10,8 +10,8 @@ import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.eyePos
-import net.minecraft.entity.Entity
-import net.minecraft.entity.player.PlayerEntity
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.player.Player
 import kotlin.random.Random
 
 class GauntletBlindnessIndicatorParticles(val entity: GauntletEntity, val eventScheduler: EventScheduler): IStatusHandler {
@@ -24,7 +24,7 @@ class GauntletBlindnessIndicatorParticles(val entity: GauntletEntity, val eventS
         .scale(0.25f)
         .age(20)
 
-    fun handlePlayerEffects(players: List<PlayerEntity>) {
+    fun handlePlayerEffects(players: List<Player>) {
         for (player in players) {
             spawnRotatingParticles(player, particleBuilder)
         }
@@ -47,7 +47,7 @@ class GauntletBlindnessIndicatorParticles(val entity: GauntletEntity, val eventS
         age: Int,
         startingRotation: Int
     ) = player.pos.add(VecUtils.yAxis.multiply(i * 0.1)).add(
-        VecUtils.xAxis.rotateY(
+        VecUtils.xAxis.yRot(
             Math.toRadians((age * 2 + startingRotation).toDouble()).toFloat()
         )
     )

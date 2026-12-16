@@ -18,7 +18,7 @@ class TestLichUtils {
         val actual = LichUtils.timeToNighttime(time)
         val expected = (fullDay * 2) + midnight
 
-        Assertions.assertEquals(expected, actual)
+        Assertions.assertValueEqual(expected, actual)
     }
 
     @Test
@@ -26,7 +26,7 @@ class TestLichUtils {
         val time = (fullDay * 2) + midnight
         val actual = LichUtils.timeToNighttime(time)
 
-        Assertions.assertEquals(time, actual)
+        Assertions.assertValueEqual(time, actual)
     }
 
     @Test
@@ -35,7 +35,7 @@ class TestLichUtils {
         val actual = LichUtils.timeToNighttime(time)
         val expected = (fullDay * 2) + midnight
 
-        Assertions.assertEquals(expected, actual)
+        Assertions.assertValueEqual(expected, actual)
     }
 
     @ParameterizedTest
@@ -51,6 +51,6 @@ class TestLichUtils {
         val hpPercents = listOf(0f, 0.25f, 0.5f, 1f)
         var healResult = 0f
         LichUtils.cappedHeal(stubEntity, stubEntityStats, hpPercents, heal) { healResult = it }
-        Assertions.assertEquals(result, healResult, 0.001f)
+        Assertions.assertValueEqual(result, healResult, 0.001f)
     }
 }

@@ -2,53 +2,53 @@ package net.barribob.boss.mob.utils
 
 import net.barribob.boss.mob.damage.IDamageHandler
 import net.barribob.maelstrom.general.event.EventScheduler
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.MovementType
-import net.minecraft.entity.boss.ServerBossBar
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.data.TrackedData
-import net.minecraft.entity.effect.StatusEffectInstance
-import net.minecraft.entity.mob.PathAwareEntity
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.text.Text
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.MoverType
+import net.minecraft.server.level.ServerBossEvent
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.network.syncher.EntityDataAccessor
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.entity.PathfinderMob
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.network.chat.Component
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 import org.jetbrains.annotations.Nullable
-import software.bernie.geckolib.animatable.GeoEntity
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache
-import software.bernie.geckolib.util.GeckoLibUtil
+import com.geckolib.animatable.GeoEntity
+import com.geckolib.animatable.instance.AnimatableInstanceCache
+import com.geckolib.util.GeckoLibUtil
 
-abstract class BaseEntity(entityType: EntityType<out PathAwareEntity>, world: World) :
-    PathAwareEntity(entityType, world), GeoEntity {
+abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Level) :
+    PathfinderMob(entityType, world), GeoEntity {
     private val animationFactory: AnimatableInstanceCache by lazy { GeckoLibUtil.createInstanceCache(this) }
     override fun getAnimatableInstanceCache(): AnimatableInstanceCache = animationFactory
-    var idlePosition: Vec3d = Vec3d.ZERO
-    protected open val bossBar: ServerBossBar? = null
+    var idlePosition: Vec3 = Vec3.ZERO
+    protected open val bossBar: ServerBossEvent? = null
     protected open val damageHandler: IDamageHandler? = null
     protected open val statusHandler: IStatusHandler? = null
-    protected open val clientTick: IEntityTick<ClientWorld>? = null
-    protected open val serverTick: IEntityTick<ServerWorld>? = null
+    protected open val clientTick: IEntityTick<ClientLevel>? = null
+    protected open val serverTick: IEntityTick<ServerLevel>? = null
     protected open val trackedDataHandler: ITrackedDataHandler? = null
     protected open val statusEffectHandler: IStatusEffectFilter? = null
     protected open val moveHandler: IMoveHandler? = null
     protected open val nbtHandler: INbtHandler? = null
-    protected open val deathClientTick: IEntityTick<ClientWorld>? = null
-    protected open val deathServerTick: IEntityTick<ServerWorld>? = null
+    protected open val deathClientTick: IEntityTick<ClientLevel>? = null
+    protected open val deathServerTick: IEntityTick<ServerLevel>? = null
     protected val preTickEvents = EventScheduler()
     protected val postTickEvents = EventScheduler()
 
     final override fun tick() {
         preTickEvents.updateEvents()
-        if (idlePosition == Vec3d.ZERO) idlePosition = pos
+        if (idlePosition == Vec3.ZERO) idlePosition = pos
         val sidedWorld = world
-        if (sidedWorld.isClient && sidedWorld is ClientWorld) {
+        if (sidedWorld.isClientSide && sidedWorld is ClientLevel) {
             clientTick()
             clientTick?.tick(sidedWorld)
-        } else if (sidedWorld is ServerWorld) {
+        } else if (sidedWorld is ServerLevel) {
             serverTick(sidedWorld)
             serverTick?.tick(sidedWorld)
         }
@@ -56,31 +56,31 @@ abstract class BaseEntity(entityType: EntityType<out PathAwareEntity>, world: Wo
         postTickEvents.updateEvents()
     }
 
-    override fun updatePostDeath() {
+    override fun tickDeath() {
         val sidedWorld = world
-        if (sidedWorld.isClient && sidedWorld is ClientWorld && deathClientTick != null) {
+        if (sidedWorld.isClientSide && sidedWorld is ClientLevel && deathClientTick != null) {
             deathClientTick?.tick(sidedWorld)
-        } else if (sidedWorld is ServerWorld && deathServerTick != null) {
+        } else if (sidedWorld is ServerLevel && deathServerTick != null) {
             deathServerTick?.tick(sidedWorld)
         } else {
-            super.updatePostDeath()
+            super.tickDeath()
         }
     }
 
     open fun clientTick() {} // Todo: this may not be the best pattern to use
-    open fun serverTick(serverWorld: ServerWorld) {}
+    open fun serverTick(serverWorld: ServerLevel) {}
 
-    override fun tickMovement() {
-        super.tickMovement()
+    override fun aiStep() {
+        super.aiStep()
         visibilityCache.clear()
     }
 
-    override fun mobTick() {
-        super.mobTick()
-        bossBar?.percent = this.health / this.maxHealth
+    override fun customServerAiStep() {
+        super.customServerAiStep()
+        bossBar?.progress = this.health / this.maxHealth
     }
 
-    override fun readNbt(nbt: NbtCompound) {
+    override fun readNbt(nbt: CompoundTag) {
         super.readNbt(nbt)
         if (hasCustomName()) {
             bossBar?.name = this.displayName
@@ -88,23 +88,23 @@ abstract class BaseEntity(entityType: EntityType<out PathAwareEntity>, world: Wo
         nbtHandler?.fromTag(nbt)
     }
 
-    final override fun setCustomName(@Nullable name: Text?) {
+    final override fun setCustomName(@Nullable name: Component?) {
         super.setCustomName(name)
         bossBar?.name = this.displayName
     }
 
-    override fun onStartedTrackingBy(player: ServerPlayerEntity?) {
-        super.onStartedTrackingBy(player)
+    override fun startSeenByPlayer(player: ServerPlayer?) {
+        super.startSeenByPlayer(player)
         bossBar?.addPlayer(player)
     }
 
-    override fun onStoppedTrackingBy(player: ServerPlayerEntity?) {
-        super.onStoppedTrackingBy(player)
+    override fun stopSeenByPlayer(player: ServerPlayer?) {
+        super.stopSeenByPlayer(player)
         bossBar?.removePlayer(player)
     }
 
-    final override fun readCustomDataFromNbt(nbt: NbtCompound?) {
-        super.readCustomDataFromNbt(nbt)
+    final override fun readAdditionalSaveData(nbt: CompoundTag?) {
+        super.readAdditionalSaveData(nbt)
     }
 
     // Todo: Make handler hooks final [handleStatus, onTrackedDataSet, move, fromTag, toTag]
@@ -113,12 +113,12 @@ abstract class BaseEntity(entityType: EntityType<out PathAwareEntity>, world: Wo
         super.handleStatus(status)
     }
 
-    override fun onTrackedDataSet(data: TrackedData<*>) {
+    override fun onTrackedDataSet(data: EntityDataAccessor<*>) {
         super.onTrackedDataSet(data)
         trackedDataHandler?.onTrackedDataSet(data)
     }
 
-    final override fun canHaveStatusEffect(effect: StatusEffectInstance): Boolean {
+    final override fun canHaveStatusEffect(effect: MobEffectInstance): Boolean {
         val statusEffectHandler = statusEffectHandler
         if (statusEffectHandler != null) return statusEffectHandler.canHaveStatusEffect(effect)
         return super.canHaveStatusEffect(effect)
@@ -127,7 +127,7 @@ abstract class BaseEntity(entityType: EntityType<out PathAwareEntity>, world: Wo
     final override fun damage(source: DamageSource, amount: Float): Boolean {
         val stats = EntityStats(this)
         val handler = damageHandler
-        if (!world.isClient) {
+        if (!world.isClientSide) {
             handler?.beforeDamage(stats, source, amount)
         }
         val result = if (handler != null) {
@@ -135,7 +135,7 @@ abstract class BaseEntity(entityType: EntityType<out PathAwareEntity>, world: Wo
         } else {
             super.damage(source, amount)
         }
-        if (!world.isClient) {
+        if (!world.isClientSide) {
             handler?.afterDamage(stats, source, amount, result)
         }
         return result
@@ -146,18 +146,18 @@ abstract class BaseEntity(entityType: EntityType<out PathAwareEntity>, world: Wo
         super.setTarget(target)
     }
 
-    override fun move(type: MovementType, movement: Vec3d) {
+    override fun move(type: MoverType, movement: Vec3) {
         val shouldDoDefault = moveHandler?.canMove(type, movement) == true
         if (moveHandler == null || shouldDoDefault) super.move(type, movement)
     }
 
-    override fun writeNbt(nbt: NbtCompound?): NbtCompound {
+    override fun writeNbt(nbt: CompoundTag?): CompoundTag {
         val superTag = super.writeNbt(nbt)
         return nbtHandler?.toTag(superTag) ?: superTag
     }
 
-    fun safeGetTargetPos(): Vec3d {
+    fun safeGetTargetPos(): Vec3 {
         val target = target
-        return if (target == null) Vec3d.ZERO else target.pos
+        return if (target == null) Vec3.ZERO else target.pos
     }
 }

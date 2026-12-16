@@ -5,39 +5,39 @@ import net.barribob.boss.particle.Particles
 import net.barribob.boss.utils.ModUtils.randomPitch
 import net.barribob.boss.utils.ModUtils.spawnParticle
 import net.barribob.maelstrom.static_utilities.RandomUtils
-import net.minecraft.block.BlockState
-import net.minecraft.item.tooltip.TooltipType
-import net.minecraft.component.type.AttributeModifierSlot
-import net.minecraft.component.type.AttributeModifiersComponent
-import net.minecraft.entity.EquipmentSlot
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributeModifier
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.stat.Stats
-import net.minecraft.text.Text
-import net.minecraft.util.Formatting
-import net.minecraft.util.Hand
-import net.minecraft.util.TypedActionResult
-import net.minecraft.util.UseAction
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.EquipmentSlotGroup
+import net.minecraft.world.item.component.ItemAttributeModifiers
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.AttributeModifier
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.stats.Stats
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.item.ItemUseAnimation
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
 class EarthdiveSpear(settings: Settings?) : Item(settings) {
     companion object {
-        fun createAttributeModifiers(): AttributeModifiersComponent {
-            return AttributeModifiersComponent.builder().add(
-                EntityAttributes.GENERIC_ATTACK_DAMAGE,
-                EntityAttributeModifier(BASE_ATTACK_DAMAGE_MODIFIER_ID, 8.0, EntityAttributeModifier.Operation.ADD_VALUE), 
-                AttributeModifierSlot.MAINHAND
+        fun createAttributeModifiers(): ItemAttributeModifiers {
+            return ItemAttributeModifiers.builder().add(
+                Attributes.GENERIC_ATTACK_DAMAGE,
+                AttributeModifier(BASE_ATTACK_DAMAGE_MODIFIER_ID, 8.0, AttributeModifier.Operation.ADD_VALUE), 
+                EquipmentSlotGroup.MAINHAND
             ).add(
-                EntityAttributes.GENERIC_ATTACK_SPEED,
-                EntityAttributeModifier(BASE_ATTACK_SPEED_MODIFIER_ID, -2.9000000953674316, EntityAttributeModifier.Operation.ADD_VALUE), 
-                AttributeModifierSlot.MAINHAND
+                Attributes.GENERIC_ATTACK_SPEED,
+                AttributeModifier(BASE_ATTACK_SPEED_MODIFIER_ID, -2.9000000953674316, AttributeModifier.Operation.ADD_VALUE), 
+                EquipmentSlotGroup.MAINHAND
             ).build()
         }
     }   
@@ -45,26 +45,26 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
     override fun appendTooltip(
         stack: ItemStack?,
         context: TooltipContext?,
-        tooltip: MutableList<Text>,
-        type: TooltipType?
+        tooltip: MutableList<Component>,
+        type: TooltipFlag?
     ) {
-        tooltip.add(Text.translatable("item.bosses_of_mass_destruction.earthdive_spear.tooltip").formatted(Formatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.earthdive_spear.tooltip").formatted(ChatFormatting.DARK_GRAY))
     }
 
-    override fun onStoppedUsing(stack: ItemStack, world: World, user: LivingEntity, remainingUseTicks: Int) {
-        if (user is PlayerEntity) {
+    override fun releaseUsing(stack: ItemStack, world: Level, user: LivingEntity, remainingUseTicks: Int) {
+        if (user is Player) {
             if (isCharged(stack, remainingUseTicks)) {
-                if (!world.isClient && world is ServerWorld) {
-                    if (WallTeleport(world, user).tryTeleport(user.rotationVector, user.eyePos) ||
-                        WallTeleport(world, user).tryTeleport(user.rotationVector, user.eyePos.add(0.0, -1.0, 0.0))
+                if (!world.isClientSide && world is ServerLevel) {
+                    if (WallTeleport(world, user).tryTeleport(user.lookAngle, user.eyePos) ||
+                        WallTeleport(world, user).tryTeleport(user.lookAngle, user.eyePos.add(0.0, -1.0, 0.0))
                     ) {
                         stack.damage(1, user, EquipmentSlot.MAINHAND)
-                        user.incrementStat(Stats.USED.getOrCreateStat(this))
+                        user.awardStat(Stats.USED.get(this))
                         world.playSoundFromEntity(
-                            null as PlayerEntity?,
+                            null as Player?,
                             user,
                             Mod.sounds.earthdiveSpearThrow,
-                            SoundCategory.PLAYERS,
+                            SoundSource.PLAYERS,
                             1.0f,
                             user.random.randomPitch()
                         )
@@ -74,14 +74,14 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
         }
     }
 
-    override fun postHit(stack: ItemStack, target: LivingEntity?, attacker: LivingEntity): Boolean {
+    override fun hurtEnemy(stack: ItemStack, target: LivingEntity?, attacker: LivingEntity): Boolean {
         stack.damage(1, attacker, EquipmentSlot.MAINHAND)
         return true
     }
 
-    override fun postMine(
+    override fun mineBlock(
         stack: ItemStack,
-        world: World?,
+        world: Level?,
         state: BlockState,
         pos: BlockPos?,
         miner: LivingEntity
@@ -92,37 +92,37 @@ class EarthdiveSpear(settings: Settings?) : Item(settings) {
         return true
     }
 
-    override fun use(world: World?, user: PlayerEntity, hand: Hand?): TypedActionResult<ItemStack>? {
-        val itemStack = user.getStackInHand(hand)
+    override fun use(world: Level?, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
+        val itemStack = user.getItemInHand(hand)
         return if (itemStack.damage >= itemStack.maxDamage - 1) {
-            TypedActionResult.fail(itemStack)
+            InteractionResultHolder.fail(itemStack)
         } else {
-            user.setCurrentHand(hand)
-            TypedActionResult.consume(itemStack)
+            user.startUsingItem(hand)
+            InteractionResultHolder.consume(itemStack)
         }
     }
 
-    override fun usageTick(world: World, user: LivingEntity, stack: ItemStack, remainingUseTicks: Int) {
-        super.usageTick(world, user, stack, remainingUseTicks)
-        if (world is ServerWorld) {
+    override fun onUseTick(world: Level, user: LivingEntity, stack: ItemStack, remainingUseTicks: Int) {
+        super.onUseTick(world, user, stack, remainingUseTicks)
+        if (world is ServerLevel) {
             if (isCharged(stack, remainingUseTicks)) {
                 val teleportAction: (BlockPos) -> Unit = { spawnTeleportParticles(world, user) }
                 val wallTeleport = WallTeleport(world, user)
-                if (!wallTeleport.tryTeleport(user.rotationVector, user.eyePos, teleportAction)) {
-                    wallTeleport.tryTeleport(user.rotationVector, user.eyePos.add(0.0, -1.0, 0.0), teleportAction)
+                if (!wallTeleport.tryTeleport(user.lookAngle, user.eyePos, teleportAction)) {
+                    wallTeleport.tryTeleport(user.lookAngle, user.eyePos.add(0.0, -1.0, 0.0), teleportAction)
                 }
             }
         }
     }
 
-    private fun spawnTeleportParticles(world: ServerWorld, user: LivingEntity) {
-        val pos = user.eyePos.add(user.rotationVector.multiply(0.15)).add(RandomUtils.randVec())
-        val vel = user.eyePos.add(user.rotationVector.multiply(4.0)).subtract(pos)
+    private fun spawnTeleportParticles(world: ServerLevel, user: LivingEntity) {
+        val pos = user.eyePos.add(user.lookAngle.multiply(0.15)).add(RandomUtils.randVec())
+        val vel = user.eyePos.add(user.lookAngle.multiply(4.0)).subtract(pos)
         world.spawnParticle(Particles.EARTHDIVE_INDICATOR, pos, vel, speed = 0.07)
     }
 
     private fun isCharged(stack: ItemStack, remainingUseTicks: Int): Boolean = 72000 - remainingUseTicks >= 10
-    override fun getMaxUseTime(stack: ItemStack?, user: LivingEntity?): Int = 72000
-    override fun getUseAction(stack: ItemStack?) = UseAction.SPEAR
-    override fun getEnchantability() = 1
+    override fun getUseDuration(stack: ItemStack?, user: LivingEntity?): Int = 72000
+    override fun getUseAnimation(stack: ItemStack?) = ItemUseAnimation.SPEAR
+    override fun getEnchantmentValue() = 1
 }

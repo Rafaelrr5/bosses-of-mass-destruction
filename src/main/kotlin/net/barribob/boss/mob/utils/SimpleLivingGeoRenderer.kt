@@ -1,23 +1,23 @@
 package net.barribob.boss.mob.utils
 
 import net.barribob.boss.render.*
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.VertexConsumer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.entity.EntityRendererFactory
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.Entity
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.ColorHelper
+import net.minecraft.client.renderer.rendertype.RenderType
+import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.entity.EntityRendererProvider
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.Entity
+import net.minecraft.core.BlockPos
+import net.minecraft.util.FastColor
 import org.joml.Vector4f
-import software.bernie.geckolib.animatable.GeoAnimatable
+import com.geckolib.animatable.GeoAnimatable
 import software.bernie.geckolib.cache.`object`.BakedGeoModel
 import software.bernie.geckolib.cache.`object`.GeoBone
-import software.bernie.geckolib.model.GeoModel
-import software.bernie.geckolib.renderer.GeoEntityRenderer
+import com.geckolib.model.GeoModel
+import com.geckolib.renderer.GeoEntityRenderer
 
 class SimpleLivingGeoRenderer<T>(
-    renderManager: EntityRendererFactory.Context?,
+    renderManager: EntityRendererProvider.Context?,
     modelProvider: GeoModel<T>,
     private val brightness: IRenderLight<T>? = null,
     private val iBoneLight: IBoneLight? = null,
@@ -32,11 +32,11 @@ class SimpleLivingGeoRenderer<T>(
     }
 
     override fun renderRecursively(
-        poseStack: MatrixStack?,
+        poseStack: PoseStack?,
         animatable: T,
         bone: GeoBone,
-        renderType: RenderLayer?,
-        bufferSource: VertexConsumerProvider?,
+        renderType: RenderType?,
+        bufferSource: MultiBufferSource?,
         buffer: VertexConsumer?,
         isReRender: Boolean,
         partialTick: Float,
@@ -45,10 +45,10 @@ class SimpleLivingGeoRenderer<T>(
         colour: Int
     ) {
         val packedLight = iBoneLight?.getLightForBone(bone, packedLightIn) ?: packedLightIn
-        val r = ColorHelper.Argb.getRed(colour)
-        val g = ColorHelper.Argb.getGreen(colour)
-        val b = ColorHelper.Argb.getBlue(colour)
-        val a = ColorHelper.Argb.getAlpha(colour)
+        val r = FastColor.ARGB32.getRed(colour)
+        val g = FastColor.ARGB32.getGreen(colour)
+        val b = FastColor.ARGB32.getBlue(colour)
+        val a = FastColor.ARGB32.getAlpha(colour)
         val color = Vector4f(r.toFloat(), g.toFloat(), b.toFloat(), a.toFloat()).mul(1 / 255f)
         val newColor = (iBoneLight?.getColorForBone(bone, color) ?: color).mul(255f)
         super.renderRecursively(
@@ -62,7 +62,7 @@ class SimpleLivingGeoRenderer<T>(
             partialTick,
             packedLight,
             packedOverlay,
-            ColorHelper.Argb.getArgb(newColor.w.toInt(), newColor.x.toInt(), newColor.y.toInt(), newColor.z.toInt())
+            FastColor.ARGB32.color(newColor.w.toInt(), newColor.x.toInt(), newColor.y.toInt(), newColor.z.toInt())
         )
     }
 
@@ -70,8 +70,8 @@ class SimpleLivingGeoRenderer<T>(
         entity: T,
         yaw: Float,
         tickDelta: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
         renderer?.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
@@ -81,11 +81,11 @@ class SimpleLivingGeoRenderer<T>(
     }
 
     override fun actuallyRender(
-        poseStack: MatrixStack,
+        poseStack: PoseStack,
         animatable: T,
         model: BakedGeoModel,
-        renderType: RenderLayer?,
-        bufferSource: VertexConsumerProvider?,
+        renderType: RenderType?,
+        bufferSource: MultiBufferSource?,
         buffer: VertexConsumer?,
         isReRender: Boolean,
         partialTick: Float,
@@ -107,7 +107,7 @@ class SimpleLivingGeoRenderer<T>(
             colour
         )
         val packetOverlay = overlayOverride?.getOverlay() ?: packedOverlay
-        renderWithModel?.render(model, partialTick, poseStack, bufferSource, packedLight, packetOverlay, ColorHelper.Argb.getRed(colour).toFloat(), ColorHelper.Argb.getGreen(colour).toFloat(), ColorHelper.Argb.getBlue(colour).toFloat(), ColorHelper.Argb.getAlpha(colour).toFloat())
+        renderWithModel?.render(model, partialTick, poseStack, bufferSource, packedLight, packetOverlay, FastColor.ARGB32.getRed(colour).toFloat(), FastColor.ARGB32.getGreen(colour).toFloat(), FastColor.ARGB32.getBlue(colour).toFloat(), FastColor.ARGB32.getAlpha(colour).toFloat())
     }
 
     override fun getPackedOverlay(animatable: T, u: Float, partialTick: Float): Int {

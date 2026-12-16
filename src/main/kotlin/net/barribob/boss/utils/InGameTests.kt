@@ -25,51 +25,51 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking
-import net.minecraft.client.MinecraftClient
-import net.minecraft.enchantment.Enchantments
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.LivingEntity
-import net.minecraft.item.ItemStack
-import net.minecraft.item.Items
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.registry.Registries
-import net.minecraft.registry.RegistryEntryLookup.RegistryLookup
-import net.minecraft.registry.RegistryKeys
-import net.minecraft.server.command.ServerCommandSource
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
+import net.minecraft.client.Minecraft
+import net.minecraft.world.item.enchantment.Enchantments
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.core.HolderGetter.Provider
+import net.minecraft.core.registries.Registries
+import net.minecraft.commands.CommandSourceStack
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
 import java.util.*
 import kotlin.random.Random
 
 class InGameTests() {
-    fun provideGear(source: ServerCommandSource) {
+    fun provideGear(source: CommandSourceStack) {
         val entity = source.playerOrThrow
         val armor = listOf(ItemStack(Items.NETHERITE_HELMET), ItemStack(Items.NETHERITE_CHESTPLATE), ItemStack(Items.NETHERITE_LEGGINGS), ItemStack(Items.NETHERITE_BOOTS))
-        val registry = source.world.registryManager.get(RegistryKeys.ENCHANTMENT)
+        val registry = source.world.registryManager.get(Registries.ENCHANTMENT)
         armor.forEach {
-            it.addEnchantment(registry.entryOf(Enchantments.PROTECTION), 3)
-            it.addEnchantment(registry.entryOf(Enchantments.UNBREAKING), 3)
+            it.enchant(registry.entryOf(Enchantments.PROTECTION), 3)
+            it.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
         }
         val sword = ItemStack(Items.NETHERITE_SWORD)
-        sword.addEnchantment(registry.entryOf(Enchantments.SHARPNESS), 4)
-        sword.addEnchantment(registry.entryOf(Enchantments.UNBREAKING), 3)
+        sword.enchant(registry.entryOf(Enchantments.SHARPNESS), 4)
+        sword.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
         val bow = ItemStack(Items.BOW)
-        bow.addEnchantment(registry.entryOf(Enchantments.POWER), 4)
-        bow.addEnchantment(registry.entryOf(Enchantments.INFINITY), 1)
-        bow.addEnchantment(registry.entryOf(Enchantments.UNBREAKING), 3)
+        bow.enchant(registry.entryOf(Enchantments.POWER), 4)
+        bow.enchant(registry.entryOf(Enchantments.INFINITY), 1)
+        bow.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
         val arrow = ItemStack(Items.ARROW)
         val apples = ItemStack(Items.GOLDEN_APPLE, 8)
         val food = ItemStack(Items.COOKED_PORKCHOP, 64)
         val shield = ItemStack(Items.SHIELD)
-        shield.addEnchantment(registry.entryOf(Enchantments.UNBREAKING), 3)
+        shield.enchant(registry.entryOf(Enchantments.UNBREAKING), 3)
         val pickaxe = ItemStack(Items.NETHERITE_PICKAXE)
-        pickaxe.addEnchantment(registry.entryOf(Enchantments.EFFICIENCY), 4)
+        pickaxe.enchant(registry.entryOf(Enchantments.EFFICIENCY), 4)
         val blocks = ItemStack(Items.COBBLESTONE, 64)
-        listOf(sword, bow, apples, food, blocks, shield, pickaxe, arrow).forEach { entity.giveItemStack(it) }
-        armor.forEach { entity.giveItemStack(it) }
+        listOf(sword, bow, apples, food, blocks, shield, pickaxe, arrow).forEach { entity.addItem(it) }
+        armor.forEach { entity.addItem(it) }
     }
 
-    fun throwProjectile(source: ServerCommandSource) {
+    fun throwProjectile(source: CommandSourceStack) {
         val entity = source.entityOrThrow
         if (entity is LivingEntity) {
             val projectile = SporeBallProjectile(entity, entity.world, ExemptEntities(listOf()))
@@ -78,11 +78,11 @@ class InGameTests() {
         }
     }
 
-    fun spawnEntity(source: ServerCommandSource) {
+    fun spawnEntity(source: CommandSourceStack) {
         val entity = source.entityOrThrow
-        val serverWorld = entity.world as ServerWorld
-        val compoundTag = NbtCompound()
-        compoundTag.putString("id", Registries.ENTITY_TYPE.getId(EntityType.PHANTOM).toString())
+        val serverWorld = entity.world as ServerLevel
+        val compoundTag = CompoundTag()
+        compoundTag.putString("id", BuiltInRegistries.ENTITY_TYPE.getId(EntityType.PHANTOM).toString())
 
         val spawner = MobPlacementLogic(
             RangedSpawnPosition(entity.pos, 3.0, 6.0, ModRandom()),
@@ -93,16 +93,16 @@ class InGameTests() {
         spawner.tryPlacement(10)
     }
 
-    fun burstAction(source: ServerCommandSource) {
-        BurstAction(source.playerOrThrow).perform()
+    fun burstAction(source: CommandSourceStack) {
+        BurstAction(source.playerOrException).perform()
     }
 
-    fun placePillars(source: ServerCommandSource) {
+    fun placePillars(source: CommandSourceStack) {
         val entity = source.playerOrThrow
         PillarAction(entity).perform()
     }
 
-    fun obsidilithDeath(source: ServerCommandSource){
+    fun obsidilithDeath(source: CommandSourceStack){
         val entity = source.playerOrThrow
         ObsidilithUtils.onDeath(entity, 100)
     }
@@ -119,51 +119,51 @@ class InGameTests() {
     }
 
 
-    fun testClient(source: ServerCommandSource) {
-        PlayerLookup.around(source.world, source.position, 100.0).forEach {
+    fun testClient(source: CommandSourceStack) {
+        PlayerLookup.closeTo(source.world, source.position, 100.0).forEach {
             ServerPlayNetworking.send(it, TestPacket())
         }
     }
 
     @Environment(EnvType.CLIENT)
-    private fun testClientCallback(client: MinecraftClient) {
+    private fun testClientCallback(client: Minecraft) {
         val player = client.player ?: return
         for(i in 0..10) {
             val startingRotation = Random.nextInt(360)
             ClientParticleBuilder(Particles.EYE)
-                .continuousPosition { player.pos.add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.rotateY(Math.toRadians((it.getAge() * 2 + startingRotation).toDouble()).toFloat())) }
-                .build(player.pos.add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.rotateY(Math.toRadians(startingRotation.toDouble()).toFloat())))
+                .continuousPosition { player.pos.add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians((it.getAge() * 2 + startingRotation).toDouble()).toFloat())) }
+                .build(player.pos.add(VecUtils.yAxis.multiply(i * 0.2)).add(VecUtils.xAxis.yRot(Math.toRadians(startingRotation.toDouble()).toFloat())))
         }
     }
 
-    fun killZombies(source: ServerCommandSource) {
+    fun killZombies(source: CommandSourceStack) {
         val zombie = EntityType.ZOMBIE.create(source.world) ?: return
-        val pos = source.playerOrThrow.pos.add(VecUtils.yAxis.multiply(-5.0))
+        val pos = source.playerOrException.pos.add(VecUtils.yAxis.multiply(-5.0))
         zombie.setPos(pos)
         source.world.spawnEntity(zombie)
         ModComponents.getWorldEventScheduler(source.world).addEvent(TimedEvent({
-            zombie.damage(source.world.damageSources.playerAttack(source.playerOrThrow), 30f)
+            zombie.damage(source.world.damageSources.playerAttack(source.playerOrException), 30f)
         }, 2))
     }
 
-    fun lichSpawn(source: ServerCommandSource){
-        SoulStarItem.spawnLich(BlockPos.ofFloored(source.position), source.world)
+    fun lichSpawn(source: CommandSourceStack){
+        SoulStarItem.spawnLich(BlockPos.containing(source.position), source.world)
     }
 
-    fun levitationPerformance(source: ServerCommandSource){
-//        LevitationBlockEntity.tickFlight(source.playerOrThrow)
-        MonolithBlock.getExplosionPower(source.world, BlockPos.ofFloored(source.position), 2.0f)
+    fun levitationPerformance(source: CommandSourceStack){
+//        LevitationBlockEntity.tickFlight(source.playerOrException)
+        MonolithBlock.getExplosionPower(source.world, BlockPos.containing(source.position), 2.0f)
     }
 
-    fun wallTeleport(source: ServerCommandSource) {
-        WallTeleport(source.world, source.playerOrThrow).tryTeleport(source.playerOrThrow.rotationVector, source.playerOrThrow.eyePos)
+    fun wallTeleport(source: CommandSourceStack) {
+        WallTeleport(source.world, source.playerOrException).tryTeleport(source.playerOrException.lookAngle, source.playerOrException.eyePos)
     }
 
-    fun attackRepeatedly(source: ServerCommandSource) {
-        val target = source.world.getEntitiesByType(Entities.GAUNTLET) { true }.firstOrNull()
+    fun attackRepeatedly(source: CommandSourceStack) {
+        val target = source.world.getEntities(Entities.GAUNTLET) { true }.firstOrNull()
         for(i in 0..240 step 80) {
             ModComponents.getWorldEventScheduler(source.world).addEvent(TimedEvent({
-               target?.damage(source.world.damageSources.playerAttack(source.playerOrThrow), 9.0f)
+               target?.damage(source.world.damageSources.playerAttack(source.playerOrException), 9.0f)
             }, i))
         }
     }

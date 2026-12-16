@@ -3,8 +3,8 @@ package net.barribob.boss.mob.mobs.void_blossom
 import net.barribob.boss.render.IBoneLight
 import net.barribob.boss.render.IRenderer
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
 import org.joml.Vector4f
 import software.bernie.geckolib.cache.`object`.GeoBone
 
@@ -25,7 +25,7 @@ class VoidBlossomBoneLight : IBoneLight, IRenderer<VoidBlossomEntity> {
         val partialTicks = partialTicks ?: 0f
         val newColor = Vector4f(rgbaColor.x, rgbaColor.y, rgbaColor.z, rgbaColor.w)
 
-        if(entity.isDead) {
+        if(entity.isDeadOrDying) {
             val interceptedTime = MathUtils.ratioLerp(entity.deathTime.toFloat(), 0.5f, LightBlockRemover.deathMaxAge, partialTicks)
             newColor.mul(1f - interceptedTime * 0.5f)
         }
@@ -37,8 +37,8 @@ class VoidBlossomBoneLight : IBoneLight, IRenderer<VoidBlossomEntity> {
         entity: VoidBlossomEntity,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int
     ) {
         this.entity = entity

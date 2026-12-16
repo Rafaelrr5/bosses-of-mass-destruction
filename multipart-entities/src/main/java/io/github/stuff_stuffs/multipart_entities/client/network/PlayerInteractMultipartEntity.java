@@ -3,18 +3,18 @@ package io.github.stuff_stuffs.multipart_entities.client.network;
 import io.github.stuff_stuffs.multipart_entities.common.entity.MultipartAwareEntity;
 import io.github.stuff_stuffs.multipart_entities.common.network.InteractPacket;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
 
 public class PlayerInteractMultipartEntity {
 
-    public static void attack(final MinecraftClient client, final Hand hand, final MultipartAwareEntity entity) {
-        final Vec3d pos = client.cameraEntity.getCameraPosVec(client.getRenderTickCounter().getTickDelta(true));
-        final Vec3d dir = client.cameraEntity.getRotationVec(client.getRenderTickCounter().getTickDelta(true));
-        final double reach = client.player.getEntityInteractionRange();
+    public static void attack(final Minecraft client, final InteractionHand hand, final MultipartAwareEntity entity) {
+        final Vec3 pos = client.cameraEntity.getEyePosition(client.getTimer().getGameTimeDeltaPartialTick(true));
+        final Vec3 dir = client.cameraEntity.getViewVector(client.getTimer().getGameTimeDeltaPartialTick(true));
+        final double reach = client.player.entityInteractionRange();
         final String part = entity.getBounds().raycast(pos, pos.add(dir.multiply(reach)));
         if (part != null) {
             var id = ((Entity) entity).getId();
@@ -24,10 +24,10 @@ public class PlayerInteractMultipartEntity {
         }
     }
 
-    public static ActionResult interact(final MinecraftClient client, final Hand hand, final MultipartAwareEntity entity) {
-        final Vec3d pos = client.cameraEntity.getCameraPosVec(client.getRenderTickCounter().getTickDelta(true));
-        final Vec3d dir = client.cameraEntity.getRotationVec(client.getRenderTickCounter().getTickDelta(true));
-        final double reach = client.player.getEntityInteractionRange();
+    public static InteractionResult interact(final Minecraft client, final InteractionHand hand, final MultipartAwareEntity entity) {
+        final Vec3 pos = client.cameraEntity.getEyePosition(client.getTimer().getGameTimeDeltaPartialTick(true));
+        final Vec3 dir = client.cameraEntity.getViewVector(client.getTimer().getGameTimeDeltaPartialTick(true));
+        final double reach = client.player.entityInteractionRange();
         final String part = entity.getBounds().raycast(pos, pos.add(dir.multiply(reach)));
         if (part != null) {
             var id = ((Entity) entity).getId();
@@ -36,7 +36,7 @@ public class PlayerInteractMultipartEntity {
             ClientPlayNetworking.send(new InteractPacket(id, part, interactionType, hand, isSneaking));
             return entity.interact(client.cameraEntity, hand, part);
         }
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     }
 
     public enum InteractionType {

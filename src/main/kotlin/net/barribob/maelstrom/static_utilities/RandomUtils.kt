@@ -1,6 +1,6 @@
 package net.barribob.maelstrom.static_utilities
 
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.phys.Vec3
 import kotlin.random.Random
 
 object RandomUtils {
@@ -33,8 +33,8 @@ object RandomUtils {
     }
 
     // TODO: Command test
-    fun randVec(rand: () -> Double = { Random.nextDouble() - 0.5 }): Vec3d {
-        return Vec3d(rand(), rand(), rand())
+    fun randVec(rand: () -> Double = { Random.nextDouble() - 0.5 }): Vec3 {
+        return Vec3(rand(), rand(), rand())
     }
 
     fun randSign(): Int {

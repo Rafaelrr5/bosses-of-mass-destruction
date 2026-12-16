@@ -6,7 +6,7 @@ import net.barribob.boss.mob.ai.goals.ActionGoal
 import net.barribob.maelstrom.general.event.EventScheduler
 
 class VoidBlossomAttacks(val entity: VoidBlossomEntity, eventScheduler: EventScheduler, doBlossom: () -> Boolean, targetSwitcher: TargetSwitcher) {
-    private val cancelAttackAction: () -> Boolean = { entity.isDead || entity.target == null }
+    private val cancelAttackAction: () -> Boolean = { entity.isDeadOrDying || entity.target == null }
     private val statusRegistry = mapOf(
         Pair(spikeAttack, SpikeAction(entity, eventScheduler, cancelAttackAction)),
         Pair(spikeWaveAttack, SpikeWaveAction(entity, eventScheduler, cancelAttackAction)),
@@ -19,7 +19,7 @@ class VoidBlossomAttacks(val entity: VoidBlossomEntity, eventScheduler: EventSch
     fun buildAttackGoal(): ActionGoal {
         val attackAction = CooldownAction(moveLogic, 80)
         val onCancel = {
-            entity.world.sendEntityStatus(entity, stopAttackAnimation)
+            entity.world.broadcastEntityEvent(entity, stopAttackAnimation)
             attackAction.stop()
         }
         return ActionGoal(

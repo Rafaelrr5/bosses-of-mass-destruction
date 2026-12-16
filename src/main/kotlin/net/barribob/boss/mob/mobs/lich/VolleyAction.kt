@@ -10,12 +10,12 @@ import net.barribob.boss.utils.ModUtils.playSound
 import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.*
-import net.minecraft.entity.Entity
-import net.minecraft.entity.effect.StatusEffectInstance
-import net.minecraft.entity.effect.StatusEffects
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.phys.Vec3
 
 class VolleyAction(
     private val entity: LichEntity,
@@ -26,11 +26,11 @@ class VolleyAction(
     private val missileStatusDuration = mobConfig.missile.statusEffectDuration
     private val missileStatusPotency = mobConfig.missile.statusEffectPotency
 
-    private val missileThrower = { offset: Vec3d ->
+    private val missileThrower = { offset: Vec3 ->
         ProjectileThrower {
             val projectile = MagicMissileProjectile(entity, entity.world, {
-                it.addStatusEffect(
-                    StatusEffectInstance(StatusEffects.SLOWNESS,
+                it.addEffect(
+                    MobEffectInstance(MobEffects.SLOWNESS,
                         missileStatusDuration,
                         missileStatusPotency)
                 )
@@ -42,12 +42,12 @@ class VolleyAction(
 
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return missileThrowCooldown
+        if (target !is ServerPlayer) return missileThrowCooldown
         performVolley(target)
         return missileThrowCooldown
     }
 
-    private fun performVolley(target: ServerPlayerEntity) {
+    private fun performVolley(target: ServerPlayer) {
         eventScheduler.addEvent(
             TimedEvent(
                 {
@@ -58,7 +58,7 @@ class VolleyAction(
                     target.serverWorld.playSound(
                         entity.pos,
                         Mod.sounds.missileShoot,
-                        SoundCategory.HOSTILE,
+                        SoundSource.HOSTILE,
                         3.0f,
                         range = 64.0
                     )
@@ -71,7 +71,7 @@ class VolleyAction(
                 target.serverWorld.playSound(
                     entity.pos,
                     Mod.sounds.missilePrepare,
-                    SoundCategory.HOSTILE,
+                    SoundSource.HOSTILE,
                     4.0f,
                     range = 64.0
                 )
@@ -84,12 +84,12 @@ class VolleyAction(
         const val missileThrowCooldown = 80
         const val missileParticleSummonDelay = 16
 
-        fun getMissileLaunchOffsets(entity: Entity): List<Vec3d> = listOf(
-            MathUtils.axisOffset(entity.rotationVector, VecUtils.yAxis.add(VecUtils.zAxis.multiply(2.0))),
-            MathUtils.axisOffset(entity.rotationVector, VecUtils.yAxis.multiply(1.5).add(VecUtils.zAxis)),
-            MathUtils.axisOffset(entity.rotationVector, VecUtils.yAxis.multiply(2.0)),
-            MathUtils.axisOffset(entity.rotationVector, VecUtils.yAxis.multiply(1.5).add(VecUtils.zAxis.negateServer())),
-            MathUtils.axisOffset(entity.rotationVector, VecUtils.yAxis.add(VecUtils.zAxis.negateServer().multiply(2.0)))
+        fun getMissileLaunchOffsets(entity: Entity): List<Vec3> = listOf(
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.add(VecUtils.zAxis.multiply(2.0))),
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.multiply(1.5).add(VecUtils.zAxis)),
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.multiply(2.0)),
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.multiply(1.5).add(VecUtils.zAxis.negateServer())),
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.add(VecUtils.zAxis.negateServer().multiply(2.0)))
         )
     }
 }

@@ -1,8 +1,8 @@
 package net.barribob.boss.mob.damage
 
 import net.barribob.boss.mob.utils.IEntityStats
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.damage.DamageSource
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.damagesource.DamageSource
 
 interface IDamageHandler {
     fun beforeDamage(stats: IEntityStats, damageSource: DamageSource, amount: Float) {}

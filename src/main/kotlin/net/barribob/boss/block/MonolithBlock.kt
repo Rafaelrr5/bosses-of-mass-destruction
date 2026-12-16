@@ -4,94 +4,102 @@ import com.mojang.serialization.MapCodec
 import net.barribob.boss.cardinalComponents.ModComponents
 import net.barribob.boss.utils.VanillaCopies
 import net.fabricmc.fabric.api.`object`.builder.v1.block.entity.FabricBlockEntityTypeBuilder
-import net.minecraft.block.*
-import net.minecraft.block.entity.BlockEntity
-import net.minecraft.block.entity.BlockEntityTicker
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.block.enums.DoubleBlockHalf
-import net.minecraft.item.tooltip.TooltipType
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.Item
-import net.minecraft.item.ItemPlacementContext
-import net.minecraft.item.ItemStack
-import net.minecraft.state.StateManager
-import net.minecraft.state.property.Properties
-import net.minecraft.text.Text
-import net.minecraft.util.BlockMirror
-import net.minecraft.util.BlockRotation
-import net.minecraft.util.Formatting
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.ChunkPos
-import net.minecraft.util.math.Direction
-import net.minecraft.util.shape.VoxelShape
-import net.minecraft.world.BlockView
-import net.minecraft.world.World
-import net.minecraft.world.WorldAccess
-import net.minecraft.world.WorldView
+import net.minecraft.world.level.block.entity.BlockEntity
+import net.minecraft.world.level.block.entity.BlockEntityTicker
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.BlockStateProperties
+import net.minecraft.network.chat.Component
+import net.minecraft.world.level.block.Mirror
+import net.minecraft.world.level.block.Rotation
+import net.minecraft.ChatFormatting
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.ChunkPos
+import net.minecraft.core.Direction
+import net.minecraft.world.phys.shapes.VoxelShape
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.LevelAccessor
+import net.minecraft.world.level.LevelReader
 import kotlin.math.abs
+import net.minecraft.world.level.block.BaseEntityBlock
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.DoorBlock
+import net.minecraft.world.level.block.EntityBlock
+import net.minecraft.world.level.block.HorizontalDirectionalBlock
+import net.minecraft.world.level.block.RenderShape
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.shapes.CollisionContext
 
-class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<ChunkCacheBlockEntity>)?, settings: Settings) : BlockWithEntity(settings),
-    BlockEntityProvider {
+class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<ChunkCacheBlockEntity>)?, settings: Settings) : BaseEntityBlock(settings),
+    EntityBlock {
 
     init {
         defaultState = stateManager.defaultState
-            .with(HorizontalFacingBlock.FACING, Direction.NORTH)
-            .with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER)
+            .with(HorizontalDirectionalBlock.FACING, Direction.NORTH)
+            .with(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER)
     }
 
     override fun appendTooltip(
         stack: ItemStack?,
         context: Item.TooltipContext?,
-        tooltip: MutableList<Text>?,
-        options: TooltipType?
+        tooltip: MutableList<Component>?,
+        options: TooltipFlag?
     ) {
-        tooltip?.add(Text.translatable("item.bosses_of_mass_destruction.monolith_block.tooltip_0").formatted(Formatting.DARK_GRAY))
-        tooltip?.add(Text.translatable("item.bosses_of_mass_destruction.monolith_block.tooltip_1").formatted(Formatting.DARK_GRAY))
+        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.monolith_block.tooltip_0").formatted(ChatFormatting.DARK_GRAY))
+        tooltip?.add(Component.translatable("item.bosses_of_mass_destruction.monolith_block.tooltip_1").formatted(ChatFormatting.DARK_GRAY))
     }
 
     override fun createBlockEntity(pos: BlockPos?, state: BlockState?): BlockEntity? = factory?.create(pos, state)
-    override fun getRenderType(state: BlockState?): BlockRenderType = BlockRenderType.MODEL
+    override fun getRenderType(state: BlockState?): RenderShape = RenderShape.MODEL
 
     override fun <T : BlockEntity?> getTicker(
-        world: World?,
+        world: Level?,
         state: BlockState?,
         type: BlockEntityType<T>?
     ): BlockEntityTicker<T>? {
         return validateTicker(type, ModBlocks.monolithEntityType, ChunkCacheBlockEntity::tick)
     }
 
-    override fun getOutlineShape(
+    override fun getShape(
         state: BlockState,
-        world: BlockView?,
+        world: BlockGetter?,
         pos: BlockPos?,
-        context: ShapeContext?
+        context: CollisionContext?
     ): VoxelShape {
-        return if (state.get(HorizontalFacingBlock.FACING).axis === Direction.Axis.X) xAxisShape else zAxisShape
+        return if (state.get(HorizontalDirectionalBlock.FACING).axis === Direction.Axis.X) xAxisShape else zAxisShape
     }
 
-    override fun getCodec(): MapCodec<out BlockWithEntity> {
+    override fun getCodec(): MapCodec<out BaseEntityBlock> {
         throw UnsupportedOperationException()
     }
 
-    override fun getStateForNeighborUpdate(
+    override fun updateShape(
         state: BlockState,
         direction: Direction,
         newState: BlockState,
-        world: WorldAccess?,
+        world: LevelAccessor?,
         pos: BlockPos?,
         posFrom: BlockPos?
     ): BlockState? {
-        val doubleBlockHalf = state.get(Properties.DOUBLE_BLOCK_HALF)
+        val doubleBlockHalf = state.get(BlockStateProperties.DOUBLE_BLOCK_HALF)
         val airState = Blocks.AIR.defaultState
         return if (direction.axis === Direction.Axis.Y && doubleBlockHalf == DoubleBlockHalf.LOWER == (direction == Direction.UP)) {
-            if (newState.isOf(this) && newState.get(Properties.DOUBLE_BLOCK_HALF) != doubleBlockHalf) {
-                state.with(HorizontalFacingBlock.FACING, newState.get(HorizontalFacingBlock.FACING))
+            if (newState.isOf(this) && newState.get(BlockStateProperties.DOUBLE_BLOCK_HALF) != doubleBlockHalf) {
+                state.with(HorizontalDirectionalBlock.FACING, newState.get(HorizontalDirectionalBlock.FACING))
             } else {
                 airState
             }
         } else {
-            super.getStateForNeighborUpdate(
+            super.updateShape(
                 state,
                 direction,
                 newState,
@@ -102,70 +110,70 @@ class MonolithBlock(private val factory: (FabricBlockEntityTypeBuilder.Factory<C
         }
     }
 
-    override fun onBreak(world: World, pos: BlockPos, state: BlockState, player: PlayerEntity): BlockState? {
-        if (!world.isClient && player.isCreative) {
+    override fun onBreak(world: Level, pos: BlockPos, state: BlockState, player: Player): BlockState? {
+        if (!world.isClientSide && player.isCreative) {
             VanillaCopies.onBreakInCreative(world, pos, state, player)
         }
         return super.onBreak(world, pos, state, player)
     }
 
-    override fun getPlacementState(ctx: ItemPlacementContext): BlockState? {
+    override fun getPlacementState(ctx: BlockPlaceContext): BlockState? {
         val blockPos = ctx.blockPos
         return if (blockPos.y < 255 && ctx.world.getBlockState(blockPos.up()).canReplace(ctx)) {
-            defaultState.with(HorizontalFacingBlock.FACING, ctx.horizontalPlayerFacing)
-                .with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER)
+            defaultState.with(HorizontalDirectionalBlock.FACING, ctx.horizontalDirection)
+                .with(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER)
         } else {
             null
         }
     }
 
     override fun onPlaced(
-        world: World,
+        world: Level,
         pos: BlockPos,
         state: BlockState,
         placer: LivingEntity?,
         itemStack: ItemStack?
     ) {
-        world.setBlockState(pos.up(), state.with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER) as BlockState, 3)
+        world.setBlockState(pos.up(), state.with(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER) as BlockState, 3)
     }
 
-    override fun canPlaceAt(state: BlockState, world: WorldView, pos: BlockPos): Boolean {
-        val blockPos = pos.down()
+    override fun canPlaceAt(state: BlockState, world: LevelReader, pos: BlockPos): Boolean {
+        val blockPos = pos.below()
         val blockState = world.getBlockState(blockPos)
-        return if (state.get(Properties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER) blockState.isSideSolidFullSquare(
+        return if (state.get(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER) blockState.isFaceSturdy(
             world,
             blockPos,
             Direction.UP
         ) else blockState.isOf(this)
     }
 
-    override fun rotate(state: BlockState, rotation: BlockRotation): BlockState {
+    override fun rotate(state: BlockState, rotation: Rotation): BlockState {
         return state.with(
-            HorizontalFacingBlock.FACING,
-            rotation.rotate(state.get(HorizontalFacingBlock.FACING) as Direction)
+            HorizontalDirectionalBlock.FACING,
+            rotation.rotate(state.get(HorizontalDirectionalBlock.FACING) as Direction)
         )
     }
 
-    override fun mirror(state: BlockState, mirror: BlockMirror): BlockState {
-        return if (mirror == BlockMirror.NONE) state else state.rotate(
+    override fun mirror(state: BlockState, mirror: Mirror): BlockState {
+        return if (mirror == Mirror.NONE) state else state.rotate(
             mirror.getRotation(
                 state.get(
-                    HorizontalFacingBlock.FACING
+                    HorizontalDirectionalBlock.FACING
                 )
             )
         ).cycle(DoorBlock.HINGE)
     }
 
-    override fun appendProperties(builder: StateManager.Builder<Block?, BlockState?>) {
-        builder.add(Properties.DOUBLE_BLOCK_HALF, HorizontalFacingBlock.FACING)
+    override fun appendProperties(builder: StateDefinition.Builder<Block?, BlockState?>) {
+        builder.add(BlockStateProperties.DOUBLE_BLOCK_HALF, HorizontalDirectionalBlock.FACING)
     }
 
     companion object {
-        private val xAxisShape = createCuboidShape(3.5, 0.0, 1.5, 12.5, 16.0, 14.5)
-        private val zAxisShape = createCuboidShape(1.5, 0.0, 3.5, 14.5, 16.0, 12.5)
+        private val xAxisShape = box(3.5, 0.0, 1.5, 12.5, 16.0, 14.5)
+        private val zAxisShape = box(1.5, 0.0, 3.5, 14.5, 16.0, 12.5)
 
         fun getExplosionPower(
-            serverWorld: World,
+            serverWorld: Level,
             pos: BlockPos,
             power: Float
         ): Float {

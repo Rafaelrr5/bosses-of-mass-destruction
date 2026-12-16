@@ -10,7 +10,7 @@ class TimedEvent(
 
     override fun shouldDoEvent(): Boolean = age++ >= delay && !shouldCancel()
 
-    override fun doEvent() = callback()
+    override fun doEvent() = onValueChange()
 
     override fun shouldRemoveEvent(): Boolean = shouldCancel() || age >= delay + duration
 

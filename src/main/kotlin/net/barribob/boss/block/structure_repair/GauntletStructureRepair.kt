@@ -7,15 +7,15 @@ import net.barribob.boss.particle.Particles
 import net.barribob.boss.utils.ModUtils.spawnParticle
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.registry.RegistryKey
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.structure.StructureStart
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.gen.structure.Structure
+import net.minecraft.resources.ResourceKey
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.level.levelgen.structure.StructureStart
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.levelgen.structure.Structure
 
 class GauntletStructureRepair : StructureRepair {
-    override fun associatedStructure(): RegistryKey<Structure> = Mod.structures.gauntletStructureRegistry.configuredStructureKey
-    override fun repairStructure(world: ServerWorld, structureStart: StructureStart) {
+    override fun associatedStructure(): ResourceKey<Structure> = Mod.structures.gauntletStructureRegistry.configuredStructureKey
+    override fun repairStructure(world: ServerLevel, structureStart: StructureStart) {
         val pos = runeCenter(structureStart)
 
         world.spawnParticle(Particles.GAUNTLET_REVIVE_SPARKLES, pos.up(5).asVec3d(), VecUtils.unit.multiply(3.0), 100)
@@ -23,7 +23,7 @@ class GauntletStructureRepair : StructureRepair {
         spawnBlocks(world, pos)
     }
 
-    private fun spawnBlocks(world: ServerWorld, pos: BlockPos) {
+    private fun spawnBlocks(world: ServerLevel, pos: BlockPos) {
         for (x in -1..1) {
             for (z in -1..1) {
                 for (y in 0..4) {
@@ -41,13 +41,13 @@ class GauntletStructureRepair : StructureRepair {
     }
 
     private fun runeCenter(structureStart: StructureStart): BlockPos {
-        return structureStart.boundingBox.center.down(10)
+        return structureStart.boundingBox.center.below(10)
     }
 
-    override fun shouldRepairStructure(world: ServerWorld, structureStart: StructureStart): Boolean {
+    override fun shouldRepairStructure(world: ServerLevel, structureStart: StructureStart): Boolean {
         val pos = runeCenter(structureStart)
         val hasSealAlready = world.getBlockState(pos.up()).block == ModBlocks.gauntletBlackstone
-        val noBoss = world.getEntitiesByType(Entities.GAUNTLET) { it.squaredDistanceTo(pos.asVec3d()) < 100 * 100 }.none()
+        val noBoss = world.getEntities(Entities.GAUNTLET) { it.squaredDistanceTo(pos.asVec3d()) < 100 * 100 }.none()
         return !hasSealAlready && noBoss
     }
 }

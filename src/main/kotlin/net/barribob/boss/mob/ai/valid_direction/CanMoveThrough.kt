@@ -1,22 +1,22 @@
 package net.barribob.boss.mob.ai.valid_direction
 
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.entity.Entity
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.RaycastContext
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.ClipContext
 
 class CanMoveThrough(private val entity: Entity, private val reactionDistance: Double) : IValidDirection {
-    override fun isValidDirection(normedDirection: Vec3d): Boolean {
+    override fun isValidDirection(normedDirection: Vec3): Boolean {
         val reactionDirection = normedDirection.multiply(reactionDistance).add(entity.velocity)
         val target = entity.pos.add(reactionDirection)
-        val noBlockCollisions = MathUtils.willBoxFit(entity.boundingBox, reactionDirection) { !entity.world.isSpaceEmpty(entity, it) }
+        val noBlockCollisions = MathUtils.willBoxFit(entity.boundingBox, reactionDirection) { !entity.world.noCollision(entity, it) }
         val blockCollision = entity.world.raycast(
-            RaycastContext(
+            ClipContext(
                 entity.pos.add(normedDirection.multiply(1.0)),
                 target,
-                RaycastContext.ShapeType.COLLIDER,
-                RaycastContext.FluidHandling.ANY,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.ANY,
                 entity
             )
         )

@@ -1,13 +1,13 @@
 package net.barribob.boss.cardinalComponents
 
-import net.minecraft.block.Block
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.registry.RegistryWrapper
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.ChunkPos
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Block
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.HolderLookup
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.ChunkPos
+import net.minecraft.world.level.Level
 
-class ChunkBlockCacheComponent(val world: World) : IChunkBlockCacheComponent {
+class ChunkBlockCacheComponent(val world: Level) : IChunkBlockCacheComponent {
     private val map = hashMapOf<ChunkPos, HashMap<Block, MutableSet<BlockPos>>>()
 
     override fun addToChunk(chunkPos: ChunkPos, block: Block, pos: BlockPos) {
@@ -24,9 +24,9 @@ class ChunkBlockCacheComponent(val world: World) : IChunkBlockCacheComponent {
         map[chunkPos]?.get(block)?.remove(pos)
     }
 
-    override fun readFromNbt(tag: NbtCompound, registryLookup: RegistryWrapper.WrapperLookup) {
+    override fun readFromNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
     }
 
-    override fun writeToNbt(tag: NbtCompound, registryLookup: RegistryWrapper.WrapperLookup) {
+    override fun writeToNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
     }
 }

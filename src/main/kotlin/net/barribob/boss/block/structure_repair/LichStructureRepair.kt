@@ -7,18 +7,18 @@ import net.barribob.boss.particle.Particles
 import net.barribob.boss.utils.ModUtils.spawnParticle
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.block.Blocks
-import net.minecraft.registry.RegistryKey
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.structure.StructureStart
-import net.minecraft.util.math.BlockBox
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.gen.structure.Structure
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.resources.ResourceKey
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.level.levelgen.structure.StructureStart
+import net.minecraft.world.level.levelgen.structure.BoundingBox
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.levelgen.structure.Structure
 
 class LichStructureRepair : StructureRepair {
-    override fun associatedStructure(): RegistryKey<Structure> = Mod.structures.lichStructureRegistry.configuredStructureKey
+    override fun associatedStructure(): ResourceKey<Structure> = Mod.structures.lichStructureRegistry.configuredStructureKey
 
-    override fun repairStructure(world: ServerWorld, structureStart: StructureStart) {
+    override fun repairStructure(world: ServerLevel, structureStart: StructureStart) {
         val pos = altarCenter(world, structureStart)
 
         val altar = ModBlocks.chiseledStoneAltar.defaultState
@@ -30,9 +30,9 @@ class LichStructureRepair : StructureRepair {
         }
     }
 
-    private fun altarCenter(world: ServerWorld, structureStart: StructureStart): BlockPos {
+    private fun altarCenter(world: ServerLevel, structureStart: StructureStart): BlockPos {
         val boundingBox = structureStart.boundingBox
-        val yPos = boundingBox.center.down(16).y
+        val yPos = boundingBox.center.below(16).y
         val centerX = boundingBox.center.x
         val centerZ = boundingBox.center.z
         val gridPos = (-2..2).flatMap { x -> (-2..2).map { z -> Pair(x + centerX, z + centerZ) } }
@@ -42,8 +42,8 @@ class LichStructureRepair : StructureRepair {
     }
 
     private fun countChestsInColumn(
-        boundingBox: BlockBox,
-        world: ServerWorld,
+        boundingBox: BoundingBox,
+        world: ServerLevel,
         xzPair: Pair<Int, Int>,
     ) = (boundingBox.minY..boundingBox.maxY).count {
         world.getBlockState(
@@ -55,10 +55,10 @@ class LichStructureRepair : StructureRepair {
         ).block == Blocks.CHEST
     }
 
-    override fun shouldRepairStructure(world: ServerWorld, structureStart: StructureStart): Boolean {
+    override fun shouldRepairStructure(world: ServerLevel, structureStart: StructureStart): Boolean {
         val pos = altarCenter(world, structureStart)
         val hasAltar = world.getBlockState(pos.west(6)).block == ModBlocks.chiseledStoneAltar
-        val noBoss = world.getEntitiesByType(Entities.LICH) { it.squaredDistanceTo(pos.asVec3d()) < 100 * 100 }.none()
+        val noBoss = world.getEntities(Entities.LICH) { it.squaredDistanceTo(pos.asVec3d()) < 100 * 100 }.none()
         return !hasAltar && noBoss
     }
 }

@@ -7,66 +7,66 @@ import net.barribob.boss.utils.ModUtils.randomPitch
 import net.barribob.boss.utils.Vec3dNetworkHandler.Companion.sendVec3dPacket
 import net.barribob.boss.utils.VecId
 import net.barribob.maelstrom.general.event.TimedEvent
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.item.tooltip.TooltipType
-import net.minecraft.registry.RegistryKeys
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.stat.Stats
-import net.minecraft.text.Text
-import net.minecraft.util.Formatting
-import net.minecraft.util.Hand
-import net.minecraft.util.TypedActionResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.world.World
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.core.registries.Registries
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.stats.Stats
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResultHolder
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.Level
 
 class BrimstoneNectarItem(settings: Settings, private val structureRepairs: List<StructureRepair>) : Item(settings) {
     override fun appendTooltip(
         stack: ItemStack?,
         context: TooltipContext?,
-        tooltip: MutableList<Text>,
-        type: TooltipType?
+        tooltip: MutableList<Component>,
+        type: TooltipFlag?
     ) {
-        tooltip.add(Text.translatable("item.bosses_of_mass_destruction.brimstone_nectar.tooltip").formatted(Formatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.brimstone_nectar.tooltip").formatted(ChatFormatting.DARK_GRAY))
     }
 
-    override fun use(world: World, user: PlayerEntity, hand: Hand?): TypedActionResult<ItemStack>? {
-        val itemStack = user.getStackInHand(hand)
-        if (!world.isClient && world is ServerWorld) {
+    override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
+        val itemStack = user.getItemInHand(hand)
+        if (!world.isClientSide && world is ServerLevel) {
             val usePos = user.blockPos
             val structuresToRepair = findStructuresToRepair(world, usePos)
 
             if(structuresToRepair.isNotEmpty()) {
                 scheduleStructureRepair(world, structuresToRepair, usePos)
                 playSound(world, user)
-                user.itemCooldownManager[this] = 80
+                user.cooldowns[this] = 80
                 world.sendVec3dPacket(user.pos, VecId.BrimstoneParticleEffect)
 
-                if (!user.abilities.creativeMode) {
-                    itemStack.decrement(1)
+                if (!user.abilities.instabuild) {
+                    itemStack.shrink(1)
                 }
 
-                user.incrementStat(Stats.USED.getOrCreateStat(this))
-                return TypedActionResult.success(itemStack, world.isClient())
+                user.awardStat(Stats.USED.get(this))
+                return InteractionResultHolder.success(itemStack, world.isClientSide())
             }
         }
 
-        return TypedActionResult.pass(itemStack)
+        return InteractionResultHolder.pass(itemStack)
     }
 
     private fun findStructuresToRepair(
-        world: ServerWorld,
+        world: ServerLevel,
         usePos: BlockPos
     ) = structureRepairs
         .filter {
             val structureStart = getStructureStart(world, usePos, it)
-            structureStart.hasChildren() && it.shouldRepairStructure(world, structureStart)
+            structureStart.isValid() && it.shouldRepairStructure(world, structureStart)
         }
 
     private fun scheduleStructureRepair(
-        world: ServerWorld,
+        world: ServerLevel,
         structuresToRepair: List<StructureRepair>,
         usePos: BlockPos
     ) {
@@ -76,19 +76,19 @@ class BrimstoneNectarItem(settings: Settings, private val structureRepairs: List
     }
 
     private fun getStructureStart(
-        world: ServerWorld,
+        world: ServerLevel,
         blockPos: BlockPos,
         it: StructureRepair
-    ) = world.structureAccessor.getStructureAt(blockPos, world.structureAccessor.registryManager.get(RegistryKeys.STRUCTURE).get(it.associatedStructure()))
+    ) = world.structureAccessor.getStructureAt(blockPos, world.structureAccessor.registryManager.get(Registries.STRUCTURE).get(it.associatedStructure()))
 
-    private fun playSound(world: World, user: PlayerEntity) {
+    private fun playSound(world: Level, user: Player) {
         world.playSound(
-            null as PlayerEntity?,
+            null as Player?,
             user.x,
             user.y,
             user.z,
             Mod.sounds.brimstone,
-            SoundCategory.NEUTRAL,
+            SoundSource.NEUTRAL,
             1.0f,
             world.getRandom().randomPitch()
         )

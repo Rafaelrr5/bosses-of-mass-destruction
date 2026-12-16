@@ -13,28 +13,28 @@ import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.*
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.data.TrackedData
-import net.minecraft.entity.mob.GuardianEntity
-import net.minecraft.util.hit.HitResult
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.RaycastContext
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.network.syncher.EntityDataAccessor
+import net.minecraft.world.entity.monster.Guardian
+import net.minecraft.world.phys.HitResult
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.ClipContext
 
 /**
- * Rendering based on [GuardianEntity]
+ * Rendering based on [Guardian]
  */
 class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler: EventScheduler) :
-    IEntityTick<ClientWorld>, ITrackedDataHandler, IStatusHandler {
+    IEntityTick<ClientLevel>, ITrackedDataHandler, IStatusHandler {
     private var cachedBeamTarget: LivingEntity? = null
     private val laserRenderPositions =
-        HistoricalData<Pair<Vec3d, Vec3d>>(Pair(Vec3d.ZERO, Vec3d.ZERO), LaserAction.laserLagTicks)
+        HistoricalData<Pair<Vec3, Vec3>>(Pair(Vec3.ZERO, Vec3.ZERO), LaserAction.laserLagTicks)
     val laserChargeParticles = ClientParticleBuilder(Particles.SPARKLES)
         .brightness(Particles.FULL_BRIGHT)
         .color(ModColors.LASER_RED)
         .colorVariation(0.2)
 
-    override fun tick(world: ClientWorld) {
+    override fun tick(world: ClientLevel) {
         val beamTarget = getBeamTarget()
         if (beamTarget != null) {
             val centerBoxOffset = beamTarget.boundingBox.center.subtract(beamTarget.pos)
@@ -53,25 +53,25 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
     fun shouldRenderLaser() = laserRenderPositions.getSize() > 1
 
     @Environment(EnvType.CLIENT)
-    fun getLaserRenderPos(): Pair<Vec3d, Vec3d> {
+    fun getLaserRenderPos(): Pair<Vec3, Vec3> {
         val laserPos = laserRenderPositions.getAll().first()
         val newPos = LaserAction.extendLaser(entity, laserPos.first)
         val prevPos = LaserAction.extendLaser(entity, laserPos.second)
         val newResult = entity.world.raycast(
-            RaycastContext(
+            ClipContext(
                 entity.eyePos(),
                 newPos,
-                RaycastContext.ShapeType.COLLIDER,
-                RaycastContext.FluidHandling.NONE,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
                 entity
             )
         )
         val prevResult = entity.world.raycast(
-            RaycastContext(
+            ClipContext(
                 entity.eyePos(),
                 prevPos,
-                RaycastContext.ShapeType.COLLIDER,
-                RaycastContext.FluidHandling.NONE,
+                ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE,
                 entity
             )
         )
@@ -80,16 +80,16 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
         return Pair(colNewPos, colPrevPos)
     }
 
-    private fun hasBeamTarget(): Boolean = entity.dataTracker.get(laserTarget) as Int != 0
+    private fun hasBeamTarget(): Boolean = entity.entityData.get(laserTarget) as Int != 0
 
     private fun getBeamTarget(): LivingEntity? {
         return if (!hasBeamTarget()) {
             null
-        } else if (entity.world.isClient) {
+        } else if (entity.world.isClientSide) {
             if (this.cachedBeamTarget != null) {
                 this.cachedBeamTarget
             } else {
-                val entity = entity.world.getEntityById((entity.dataTracker.get(laserTarget) as Int))
+                val entity = entity.world.getEntity((entity.entityData.get(laserTarget) as Int))
                 if (entity is LivingEntity) {
                     this.cachedBeamTarget = entity
                     this.cachedBeamTarget
@@ -102,7 +102,7 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
         }
     }
 
-    override fun onTrackedDataSet(data: TrackedData<*>) {
+    override fun onTrackedDataSet(data: EntityDataAccessor<*>) {
         if (laserTarget == data) {
             this.cachedBeamTarget = null
         }
@@ -114,7 +114,7 @@ class GauntletClientLaserHandler(val entity: GauntletEntity, val eventScheduler:
                 val lookVec = entity.rotationVector
                 for (i in 0..1) {
                     val circularOffset =
-                        lookVec.crossProduct(VecUtils.yAxis).rotateVector(lookVec, RandomUtils.range(0, 359).toDouble())
+                        lookVec.cross(VecUtils.yAxis).rotateVector(lookVec, RandomUtils.range(0, 359).toDouble())
                     val velocity = circularOffset.normalize().negate().multiply(0.07).add(entity.velocity.multiply(1.2))
                     val position = entity.eyePos().add(circularOffset).add(lookVec.multiply(0.5))
                     laserChargeParticles.build(position, velocity)

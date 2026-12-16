@@ -9,11 +9,11 @@ import net.barribob.boss.utils.ModUtils.shieldPiercing
 import net.barribob.boss.utils.NetworkUtils.Companion.sendVelocity
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.phys.Vec3
 
 class BurstAction(val entity: LivingEntity) :
     IActionWithCooldown {
@@ -29,16 +29,16 @@ class BurstAction(val entity: LivingEntity) :
     private fun placeRifts() {
         val riftBurst = RiftBurst(
             entity,
-            world as ServerWorld,
+            world as ServerLevel,
             Particles.OBSIDILITH_BURST_INDICATOR,
             Particles.OBSIDILITH_BURST,
             burstDelay,
             eventScheduler,
             ::damageEntity)
-        world.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundCategory.HOSTILE, 3.0f, 0.7f, 64.0)
+        world.playSound(entity.pos, Mod.sounds.obsidilithPrepareAttack, SoundSource.HOSTILE, 3.0f, 0.7f, 64.0)
 
         eventScheduler.addEvent(TimedEvent({
-            world.playSound(entity.pos, Mod.sounds.obsidilithBurst, SoundCategory.HOSTILE, 1.2f, range = 64.0)
+            world.playSound(entity.pos, Mod.sounds.obsidilithBurst, SoundSource.HOSTILE, 1.2f, range = 64.0)
         }, burstDelay, shouldCancel = { !entity.isAlive }))
 
         for (point in circlePoints) {
@@ -47,8 +47,8 @@ class BurstAction(val entity: LivingEntity) :
     }
 
     private fun damageEntity(livingEntity: LivingEntity) {
-        val damage = entity.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE).toFloat()
-        livingEntity.sendVelocity(Vec3d(livingEntity.velocity.x, 1.3, livingEntity.velocity.z))
+        val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
+        livingEntity.sendVelocity(Vec3(livingEntity.velocity.x, 1.3, livingEntity.velocity.z))
         livingEntity.damage(
             world.damageSources.shieldPiercing(world, entity),
             damage

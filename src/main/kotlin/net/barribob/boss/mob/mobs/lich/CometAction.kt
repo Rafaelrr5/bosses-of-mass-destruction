@@ -13,11 +13,11 @@ import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.eyePos
 import net.barribob.maelstrom.static_utilities.setPos
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 
 class CometAction(
     private val entity: LichEntity,
@@ -25,16 +25,16 @@ class CometAction(
     private val shouldCancel: () -> Boolean,
     private val lichConfig: LichConfig
 ) : IActionWithCooldown {
-    private val cometThrower = { offset: Vec3d ->
+    private val cometThrower = { offset: Vec3 ->
         ProjectileThrower {
             val projectile = CometProjectile(entity, entity.world, {
-                entity.world.createExplosion(
+                entity.world.explode(
                     entity,
                     it.x,
                     it.y,
                     it.z,
                     lichConfig.comet.explosionStrength,
-                    World.ExplosionSourceType.MOB
+                    Level.ExplosionInteraction.MOB
                 )
             }, listOf(MinionAction.summonEntityType))
             projectile.setPos(entity.eyePos().add(offset))
@@ -44,19 +44,19 @@ class CometAction(
 
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return cometThrowCooldown
+        if (target !is ServerPlayer) return cometThrowCooldown
         performCometThrow(target.serverWorld)
         return cometThrowCooldown
     }
 
-    private fun performCometThrow(serverWorld: ServerWorld) {
+    private fun performCometThrow(serverWorld: ServerLevel) {
         eventScheduler.addEvent(
             TimedEvent(
                 {
                     serverWorld.playSound(
                         entity.pos,
                         Mod.sounds.cometPrepare,
-                        SoundCategory.HOSTILE,
+                        SoundSource.HOSTILE,
                         3.0f,
                         range = 64.0
                     )
@@ -67,7 +67,7 @@ class CometAction(
             TimedEvent(
                 {
                     ThrowProjectileAction(entity, cometThrower(getCometLaunchOffset())).perform()
-                    serverWorld.playSound(entity.pos, Mod.sounds.cometShoot, SoundCategory.HOSTILE, 3.0f, range = 64.0)
+                    serverWorld.playSound(entity.pos, Mod.sounds.cometShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
                 },
                 cometThrowDelay,
                 shouldCancel = shouldCancel
@@ -79,6 +79,6 @@ class CometAction(
         const val cometThrowDelay = 60
         const val cometParticleSummonDelay = 15
         const val cometThrowCooldown = 80
-        fun getCometLaunchOffset(): Vec3d = VecUtils.yAxis.multiply(2.0)
+        fun getCometLaunchOffset(): Vec3 = VecUtils.yAxis.multiply(2.0)
     }
 }

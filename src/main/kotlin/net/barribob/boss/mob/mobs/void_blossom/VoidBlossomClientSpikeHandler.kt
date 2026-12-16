@@ -7,11 +7,11 @@ import net.barribob.boss.utils.ModColors
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
 
-class VoidBlossomClientSpikeHandler: IEntityTick<ClientWorld> {
+class VoidBlossomClientSpikeHandler: IEntityTick<ClientLevel> {
     private val maxAge = 10
     private val spikes = mutableMapOf<BlockPos, Spike>()
     private val spikeParticleFactory = ClientParticleBuilder(Particles.SPARKLES)
@@ -33,7 +33,7 @@ class VoidBlossomClientSpikeHandler: IEntityTick<ClientWorld> {
         )
     }
 
-    override fun tick(world: ClientWorld) {
+    override fun tick(world: ClientLevel) {
         val toRemove = mutableListOf<BlockPos>()
 
         for(kv in spikes) {
@@ -56,5 +56,5 @@ class VoidBlossomClientSpikeHandler: IEntityTick<ClientWorld> {
         }
     }
 
-    data class Spike(val pos: Vec3d, val offset: Vec3d, val height: Float, val maxAge: Int, var age: Int = 0)
+    data class Spike(val pos: Vec3, val offset: Vec3, val height: Float, val maxAge: Int, var age: Int = 0)
 }

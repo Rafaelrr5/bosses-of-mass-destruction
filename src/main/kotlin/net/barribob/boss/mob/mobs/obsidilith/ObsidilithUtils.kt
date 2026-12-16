@@ -11,13 +11,13 @@ import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.planeProject
-import net.minecraft.block.Blocks
-import net.minecraft.entity.LivingEntity
-import net.minecraft.inventory.LootableInventory
-import net.minecraft.sound.SoundEvents
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.RandomizableContainer
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
 import kotlin.math.pow
 
 object ObsidilithUtils {
@@ -36,7 +36,7 @@ object ObsidilithUtils {
     const val deathPillarHeight = 15
     const val ticksBetweenPillarLayer = 5
 
-    fun approximatePlayerNextPosition(previousPosition: List<Vec3d>, currentPos: Vec3d): Vec3d {
+    fun approximatePlayerNextPosition(previousPosition: List<Vec3>, currentPos: Vec3): Vec3 {
         return previousPosition
             .map { it.subtract(currentPos).planeProject(VecUtils.yAxis) }
             .reduce { acc, vec3d -> acc.add(vec3d) }
@@ -45,11 +45,11 @@ object ObsidilithUtils {
 
     fun onDeath(actor: LivingEntity, experienceDrop: Int) {
         val world = actor.world
-        if (!world.isClient) {
+        if (!world.isClientSide) {
             val blockPos = actor.blockPos
             val vecPos = actor.pos
             val eventScheduler = ModComponents.getWorldEventScheduler(world)
-            world.createExplosion(actor, actor.x, actor.y, actor.z, 2.0f, World.ExplosionSourceType.MOB)
+            world.explode(actor, actor.x, actor.y, actor.z, 2.0f, Level.ExplosionInteraction.MOB)
 
             for (y in 0..deathPillarHeight) {
                 eventScheduler.addEvent(TimedEvent({
@@ -66,7 +66,7 @@ object ObsidilithUtils {
             eventScheduler.addEvent(TimedEvent({
                 val chestPos = blockPos.up(deathPillarHeight + 1)
                 world.setBlockState(chestPos, Blocks.SHULKER_BOX.defaultState, 2)
-                LootableInventory.setLootTable(world, actor.random, chestPos, Mod.loot.obsidilith)
+                RandomizableContainer.setLootTable(world, actor.random, chestPos, Mod.loot.obsidilith)
             }, deathPillarHeight * ticksBetweenPillarLayer))
 
             val expTicks = 20

@@ -1,15 +1,15 @@
 package net.barribob.boss.particle
 
 import net.barribob.maelstrom.static_utilities.RandomUtils
-import net.minecraft.client.MinecraftClient
-import net.minecraft.client.render.Camera
-import net.minecraft.particle.ParticleEffect
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.Minecraft
+import net.minecraft.client.Camera
+import net.minecraft.core.particles.ParticleOptions
+import net.minecraft.world.phys.Vec3
 
-class ClientParticleBuilder(private val effect: ParticleEffect) {
-    private var getVel: ((SimpleParticle) -> Vec3d)? = null
-    private var continuousPos: ((SimpleParticle) -> Vec3d)? = null
-    private var color: ((Float) -> Vec3d)? = null
+class ClientParticleBuilder(private val effect: ParticleOptions) {
+    private var getVel: ((SimpleParticle) -> Vec3)? = null
+    private var continuousPos: ((SimpleParticle) -> Vec3)? = null
+    private var color: ((Float) -> Vec3)? = null
     private var brightness: ((Float) -> Int)? = null
     private var scale: ((Float) -> Float)? = null
     private var age: (() -> Int)? = null
@@ -21,22 +21,22 @@ class ClientParticleBuilder(private val effect: ParticleEffect) {
         return this
     }
 
-    fun continuousVelocity(velocity: (SimpleParticle) -> Vec3d): ClientParticleBuilder {
+    fun continuousVelocity(velocity: (SimpleParticle) -> Vec3): ClientParticleBuilder {
         this.getVel = velocity
         return this
     }
 
-    fun continuousPosition(positionProvider: (SimpleParticle) -> Vec3d): ClientParticleBuilder {
+    fun continuousPosition(positionProvider: (SimpleParticle) -> Vec3): ClientParticleBuilder {
         this.continuousPos = positionProvider
         return this
     }
 
-    fun color(color: ((Float) -> Vec3d)?): ClientParticleBuilder {
+    fun color(color: ((Float) -> Vec3)?): ClientParticleBuilder {
         this.color = color
         return this
     }
 
-    fun color(color: Vec3d): ClientParticleBuilder {
+    fun color(color: Vec3): ClientParticleBuilder {
         this.color = { color }
         return this
     }
@@ -81,8 +81,8 @@ class ClientParticleBuilder(private val effect: ParticleEffect) {
         return this
     }
 
-    fun build(pos: Vec3d, vel: Vec3d = Vec3d.ZERO) {
-        val client = MinecraftClient.getInstance()
+    fun build(pos: Vec3, vel: Vec3 = Vec3.ZERO) {
+        val client = Minecraft.getInstance()
         val camera: Camera = client.gameRenderer.camera
         if (client != null && camera.isReady && client.particleManager != null) {
             val particle = client.particleManager.addParticle(effect, pos.x, pos.y, pos.z, vel.x, vel.y, vel.z)

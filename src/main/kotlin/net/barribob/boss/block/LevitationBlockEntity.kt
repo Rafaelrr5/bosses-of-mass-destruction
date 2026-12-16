@@ -8,23 +8,23 @@ import net.barribob.boss.particle.Particles
 import net.barribob.boss.utils.ModColors
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
-import net.minecraft.block.Block
-import net.minecraft.block.BlockState
-import net.minecraft.block.entity.BlockEntityType
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.network.packet.s2c.play.PlayerAbilitiesS2CPacket
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.ChunkPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
-import software.bernie.geckolib.animatable.GeoBlockEntity
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache
-import software.bernie.geckolib.animation.AnimatableManager
-import software.bernie.geckolib.animation.AnimationController
-import software.bernie.geckolib.animation.RawAnimation
-import software.bernie.geckolib.util.GeckoLibUtil
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.entity.player.Player
+import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.level.ChunkPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
+import com.geckolib.animatable.GeoBlockEntity
+import com.geckolib.animatable.instance.AnimatableInstanceCache
+import com.geckolib.animatable.manager.AnimatableManager
+import com.geckolib.animation.AnimationController
+import com.geckolib.animation.RawAnimation
+import com.geckolib.util.GeckoLibUtil
 
 
 class LevitationBlockEntity(
@@ -43,7 +43,7 @@ class LevitationBlockEntity(
 
     companion object {
         val rotate: RawAnimation = RawAnimation.begin().thenLoop("rotate")
-        private val flight = HashSet<ServerPlayerEntity>()
+        private val flight = HashSet<ServerPlayer>()
         private val particlesFactory = ClientParticleBuilder(Particles.LINE)
             .color(ModColors.COMET_BLUE)
             .brightness(Particles.FULL_BRIGHT)
@@ -51,30 +51,30 @@ class LevitationBlockEntity(
             .scale(0.075f)
         private val tableOfElevationRadius = AutoConfig.getConfigHolder(ModConfig::class.java).config.generalConfig.tableOfElevationRadius.toDouble()
         
-        fun tick(world: World, pos: BlockPos, state: BlockState, entity: LevitationBlockEntity) {
+        fun tick(world: Level, pos: BlockPos, state: BlockState, entity: LevitationBlockEntity) {
             ChunkCacheBlockEntity.tick(world, pos, state, entity)
-            if (world.isClient) {
+            if (world.isClientSide) {
                 entity.animationAge++
                 val box = getAffectingBox(world, pos.asVec3d())
-                val playersInBox = world.getNonSpectatingEntities(PlayerEntity::class.java, box)
+                val playersInBox = world.getEntitiesOfClass(Player::class.java, box)
                 for (player in playersInBox) {
                     for (x in listOf(box.minX, box.maxX)) {
-                        val zRand = box.center.z + box.lengthZ * RandomUtils.double(0.5)
+                        val zRand = box.center.z + box.zsize * RandomUtils.double(0.5)
                         particlesFactory.build(randYPos(x, player, zRand))
                     }
 
                     for (z in listOf(box.minZ, box.maxZ)) {
-                        val xRand = box.center.x + box.lengthX * RandomUtils.double(0.5)
+                        val xRand = box.center.x + box.xsize * RandomUtils.double(0.5)
                         particlesFactory.build(randYPos(xRand, player, z))
                     }
                 }
             }
         }
 
-        private fun randYPos(x: Double, player: PlayerEntity, z: Double) =
-            Vec3d(x, player.y + RandomUtils.double(0.5) + 1, z)
+        private fun randYPos(x: Double, player: Player, z: Double) =
+            Vec3(x, player.y + RandomUtils.double(0.5) + 1, z)
 
-        fun tickFlight(player: ServerPlayerEntity) {
+        fun tickFlight(player: ServerPlayer) {
             val chunksToCheck = mutableListOf<ChunkPos>()
             for (x in -2..2) {
                 for (z in -2..2) {
@@ -105,7 +105,7 @@ class LevitationBlockEntity(
                     if (!player.isCreative && !player.isSpectator) {
                         player.abilities.allowFlying = false
                         player.abilities.flying = false
-                        player.networkHandler.sendPacket(PlayerAbilitiesS2CPacket(player.abilities))
+                        player.connection.sendPacket(ClientboundPlayerAbilitiesPacket(player.abilities))
                     }
                     flight.remove(player)
                 }
@@ -113,13 +113,13 @@ class LevitationBlockEntity(
                 flight.add(player)
                 if (!player.abilities.allowFlying) {
                     player.abilities.allowFlying = true
-                    player.networkHandler.sendPacket(PlayerAbilitiesS2CPacket(player.abilities))
+                    player.connection.sendPacket(ClientboundPlayerAbilitiesPacket(player.abilities))
                 }
             }
         }
 
-        private fun getAffectingBox(world: World, pos: Vec3d) : Box {
-            return Box(pos.x, world.bottomY.toDouble(), pos.z, (pos.x + 1), world.height.toDouble(), (pos.z + 1))
+        private fun getAffectingBox(world: Level, pos: Vec3) : AABB {
+            return AABB(pos.x, world.bottomY.toDouble(), pos.z, (pos.x + 1), world.height.toDouble(), (pos.z + 1))
                 .expand(tableOfElevationRadius, 0.0, tableOfElevationRadius)
         }
     }

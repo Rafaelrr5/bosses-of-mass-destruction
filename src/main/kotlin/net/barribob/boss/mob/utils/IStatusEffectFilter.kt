@@ -1,7 +1,7 @@
 package net.barribob.boss.mob.utils
 
-import net.minecraft.entity.effect.StatusEffectInstance
+import net.minecraft.world.effect.MobEffectInstance
 
 interface IStatusEffectFilter {
-    fun canHaveStatusEffect(effect: StatusEffectInstance): Boolean
+    fun canHaveStatusEffect(effect: MobEffectInstance): Boolean
 }

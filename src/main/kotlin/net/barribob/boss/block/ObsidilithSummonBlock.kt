@@ -12,80 +12,84 @@ import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.asVec3d
 import net.fabricmc.api.EnvType
 import net.fabricmc.api.Environment
-import net.minecraft.block.*
-import net.minecraft.item.ItemPlacementContext
-import net.minecraft.item.ItemUsageContext
-import net.minecraft.state.StateManager
-import net.minecraft.state.property.BooleanProperty
-import net.minecraft.state.property.Properties
-import net.minecraft.util.ActionResult
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Vec3d
-import net.minecraft.util.shape.VoxelShape
-import net.minecraft.util.shape.VoxelShapes
-import net.minecraft.world.BlockView
-import net.minecraft.world.World
+import net.minecraft.world.item.context.BlockPlaceContext
+import net.minecraft.world.item.context.UseOnContext
+import net.minecraft.world.level.block.state.StateDefinition
+import net.minecraft.world.level.block.state.properties.BooleanProperty
+import net.minecraft.world.level.block.state.properties.BlockStateProperties
+import net.minecraft.world.InteractionResult
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.phys.shapes.VoxelShape
+import net.minecraft.world.phys.shapes.Shapes
+import net.minecraft.world.level.BlockGetter
+import net.minecraft.world.level.Level
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable
 import kotlin.math.sin
+import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.EndPortalFrameBlock
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.shapes.CollisionContext
 
 open class ObsidilithSummonBlock(settings: Settings) : Block(settings) {
     init {
         defaultState = stateManager.defaultState.with(eye, false)
     }
 
-    override fun hasSidedTransparency(state: BlockState?): Boolean {
+    override fun useShapeForLightOcclusion(state: BlockState?): Boolean {
         return true
     }
 
-    override fun getOutlineShape(
+    override fun getShape(
         state: BlockState,
-        world: BlockView?,
+        world: BlockGetter?,
         pos: BlockPos?,
-        context: ShapeContext?
+        context: CollisionContext?
     ): VoxelShape? {
         return if (state.get(eye)) frameWithEyeShape else frameShape
     }
 
-    override fun getPlacementState(ctx: ItemPlacementContext): BlockState {
+    override fun getPlacementState(ctx: BlockPlaceContext): BlockState {
         return defaultState.with(eye, false) as BlockState
     }
 
-    override fun hasComparatorOutput(state: BlockState?): Boolean {
+    override fun hasAnalogOutputSignal(state: BlockState?): Boolean {
         return true
     }
 
-    override fun getComparatorOutput(state: BlockState, world: World?, pos: BlockPos?): Int {
+    override fun getComparatorOutput(state: BlockState, world: Level?, pos: BlockPos?): Int {
         return if (state.get(eye) as Boolean) 15 else 0
     }
 
-    override fun appendProperties(builder: StateManager.Builder<Block?, BlockState?>) {
+    override fun appendProperties(builder: StateDefinition.Builder<Block?, BlockState?>) {
         builder.add(eye)
     }
 
     companion object {
-        val eye: BooleanProperty = Properties.EYE
-        protected val frameShape: VoxelShape = createCuboidShape(0.0, 0.0, 0.0, 16.0, 13.0, 16.0)
-        protected val eyeShape: VoxelShape = createCuboidShape(4.0, 13.0, 4.0, 12.0, 16.0, 12.0)
-        protected val frameWithEyeShape: VoxelShape = VoxelShapes.union(frameShape, eyeShape)
+        val eye: BooleanProperty = BlockStateProperties.EYE
+        protected val frameShape: VoxelShape = box(0.0, 0.0, 0.0, 16.0, 13.0, 16.0)
+        protected val eyeShape: VoxelShape = box(4.0, 13.0, 4.0, 12.0, 16.0, 12.0)
+        protected val frameWithEyeShape: VoxelShape = Shapes.union(frameShape, eyeShape)
 
-        fun onEnderEyeUsed(context: ItemUsageContext, cir: CallbackInfoReturnable<ActionResult>) {
+        fun onEnderEyeUsed(context: UseOnContext, cir: CallbackInfoReturnable<InteractionResult>) {
             val world = context.world
             val blockPos = context.blockPos
             val blockState = world.getBlockState(blockPos)
             if (blockState.isOf(obsidilithSummonBlock) && !blockState.get(EndPortalFrameBlock.EYE)) {
                 val eventScheduler = ModComponents.getWorldEventScheduler(world)
-                if (world.isClient) {
-                    cir.returnValue = ActionResult.SUCCESS
+                if (world.isClientSide) {
+                    cir.sum = InteractionResult.SUCCESS
                     addSummonEntityEffects(eventScheduler, blockPos)
                 } else {
                     val blockState2 = blockState.with(EndPortalFrameBlock.EYE, true)
-                    pushEntitiesUpBeforeBlockChange(blockState, blockState2, world, blockPos)
+                    pushEntitiesUp(blockState, blockState2, world, blockPos)
                     world.setBlockState(blockPos, blockState2, 2)
-                    context.stack.decrement(1)
-                    world.syncWorldEvent(1503, blockPos, 0)
+                    context.stack.shrink(1)
+                    world.levelEvent(1503, blockPos, 0)
 
                     addSummonEntityEvent(eventScheduler, world, blockPos)
-                    cir.returnValue = ActionResult.PASS
+                    cir.sum = InteractionResult.PASS
                 }
             }
         }
@@ -111,15 +115,15 @@ open class ObsidilithSummonBlock(settings: Settings) : Block(settings) {
 
         private fun addSummonEntityEvent(
             eventScheduler: EventScheduler,
-            world: World,
+            world: Level,
             blockPos: BlockPos
         ) {
-            val pos = blockPos.asVec3d().add(Vec3d(0.5, 0.0, 0.5))
+            val pos = blockPos.asVec3d().add(Vec3(0.5, 0.0, 0.5))
             eventScheduler.addEvent(TimedEvent({
                 world.setBlockState(blockPos, Blocks.AIR.defaultState)
                 val obsidilithEntity = Entities.OBSIDILITH.create(world)
                 if (obsidilithEntity != null) {
-                    obsidilithEntity.updateTrackedPosition(pos.x, pos.y, pos.z)
+                    obsidilithEntity.syncPacketPositionCodec(pos.x, pos.y, pos.z)
                     obsidilithEntity.updatePosition(pos.x, pos.y, pos.z)
                     world.spawnEntity(obsidilithEntity)
                 }

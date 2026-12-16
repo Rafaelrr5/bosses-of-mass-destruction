@@ -1,15 +1,15 @@
 package net.barribob.boss.mob.spawn
 
 import net.barribob.maelstrom.general.random.IRandom
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.phys.Vec3
 
 class RangedSpawnPosition(
-    private val position: Vec3d,
+    private val position: Vec3,
     private val minDistance: Double,
     private val maxDistance: Double,
     private val random: IRandom,
 ) : ISpawnPosition {
-    override fun getPos(): Vec3d {
+    override fun getPos(): Vec3 {
         val randomOffset = random.getVector()
         val coercedRandomOffset = randomOffset.normalize()
             .multiply(randomOffset.length()

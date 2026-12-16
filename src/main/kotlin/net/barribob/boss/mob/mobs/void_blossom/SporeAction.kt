@@ -12,27 +12,27 @@ import net.barribob.boss.utils.ModUtils.playSound
 import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.EventSeries
 import net.barribob.maelstrom.general.event.TimedEvent
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.sound.SoundCategory
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundSource
 
 class SporeAction(private val entity: VoidBlossomEntity, private val eventScheduler: EventScheduler, private val shouldCancel: () -> Boolean) : IActionWithCooldown {
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return 80
+        if (target !is ServerPlayer) return 80
 
         eventScheduler.addEvent(
             EventSeries(
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Spore.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Spore.id)
                 }, 20, shouldCancel = shouldCancel),
                 TimedEvent({
-                    entity.dataTracker.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
+                    entity.entityData.set(VoidBlossomEntity.hitboxTrackedData, HitboxId.Idle.id)
                 }, 27)
             )
         )
 
         eventScheduler.addEvent(TimedEvent({
-            target.serverWorld.playSound(entity.pos, Mod.sounds.sporePrepare, SoundCategory.HOSTILE, 1.5f, range = 32.0)
+            target.serverWorld.playSound(entity.pos, Mod.sounds.sporePrepare, SoundSource.HOSTILE, 1.5f, range = 32.0)
         }, 26))
 
         eventScheduler.addEvent(TimedEvent({

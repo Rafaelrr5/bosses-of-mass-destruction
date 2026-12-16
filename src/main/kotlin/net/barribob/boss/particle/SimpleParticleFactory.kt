@@ -1,19 +1,19 @@
 package net.barribob.boss.particle
 
 import net.minecraft.client.particle.Particle
-import net.minecraft.client.particle.ParticleFactory
-import net.minecraft.client.particle.SpriteProvider
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.particle.SimpleParticleType
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.particle.ParticleProvider
+import net.minecraft.client.particle.SpriteSet
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.core.particles.SimpleParticleType
+import net.minecraft.world.phys.Vec3
 
 class SimpleParticleFactory(
-    private val spriteProvider: SpriteProvider,
+    private val spriteProvider: SpriteSet,
     private val particleFactory: (ParticleContext) -> Particle
-) : ParticleFactory<SimpleParticleType> {
+) : ParticleProvider<SimpleParticleType> {
     override fun createParticle(
         parameters: SimpleParticleType?,
-        world: ClientWorld,
+        world: ClientLevel,
         x: Double,
         y: Double,
         z: Double,
@@ -25,8 +25,8 @@ class SimpleParticleFactory(
             ParticleContext(
                 spriteProvider,
                 world,
-                Vec3d(x, y, z),
-                Vec3d(velocityX, velocityY, velocityZ)
+                Vec3(x, y, z),
+                Vec3(velocityX, velocityY, velocityZ)
             )
         )
     }

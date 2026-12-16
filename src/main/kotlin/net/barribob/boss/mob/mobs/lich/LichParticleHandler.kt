@@ -15,10 +15,10 @@ import net.barribob.boss.utils.ModColors
 import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.*
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.world.phys.Vec3
 
-class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventScheduler): IStatusHandler, IEntityTick<ClientWorld> {
+class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventScheduler): IStatusHandler, IEntityTick<ClientLevel> {
     private val summonMissileParticleBuilder = ParticleFactories.soulFlame().age(2).colorVariation(0.5)
     private val teleportParticleBuilder = ClientParticleBuilder(Particles.DISAPPEARING_SWIRL)
         .color(ModColors.TELEPORT_PURPLE)
@@ -51,7 +51,7 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
         .colorVariation(0.5)
         .scale { 0.25f - (it * 0.1f) }
 
-    override fun tick(world: ClientWorld) {
+    override fun tick(world: ClientLevel) {
         if (entity.random.nextDouble() > 0.9) idleParticles.build(
             entity.pos.subtract(VecUtils.yAxis).add(RandomUtils.randVec().multiply(2.0)), entity.velocity
         )
@@ -144,7 +144,7 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
             }, i * CometRageAction.delayBetweenRageComets, CometRageAction.initialRageCometDelay, ::shouldCancelParticles))
         }
         eventScheduler.addEvent(TimedEvent({
-            MathUtils.circleCallback(3.0, 72, entity.rotationVector) {
+            MathUtils.circleCallback(3.0, 72, entity.lookAngle) {
                 flameRingFactory.build(it.add(entity.eyePos()))
             }
         }, 0, CometRageAction.rageCometsMoveDuration, ::shouldCancelParticles))
@@ -189,13 +189,13 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
                 .multiply(3.0)))
     }
 
-    private fun animatedParticleMagicCircle(radius: Double, points: Int, time: Int, rotationDegrees: Float): Vec3d? {
+    private fun animatedParticleMagicCircle(radius: Double, points: Int, time: Int, rotationDegrees: Float): Vec3? {
         val spellPos = entity.pos
-        val circlePoints = MathUtils.circlePoints(radius, points, entity.rotationVector)
+        val circlePoints = MathUtils.circlePoints(radius, points, entity.lookAngle)
         val timeScale = time / points.toFloat()
         circlePoints.mapIndexed { index, off ->
             eventScheduler.addEvent(TimedEvent({
-                off.rotateY(rotationDegrees)
+                off.yRot(rotationDegrees)
                 summonRingFactory.build(off.add(spellPos))
             }, (index * timeScale).toInt()))
         }

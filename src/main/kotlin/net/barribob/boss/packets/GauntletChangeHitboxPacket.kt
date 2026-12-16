@@ -1,25 +1,25 @@
 package net.barribob.boss.packets
 
 import net.barribob.boss.Mod
-import net.minecraft.network.RegistryByteBuf
-import net.minecraft.network.codec.PacketCodec
-import net.minecraft.network.packet.CustomPayload
+import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.StreamCodec
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 
-data class GauntletChangeHitboxPacket(val entityId: Int, val open: Boolean) : CustomPayload {
+data class GauntletChangeHitboxPacket(val entityId: Int, val open: Boolean) : CustomPacketPayload {
     companion object {
-        val ID: CustomPayload.Id<GauntletChangeHitboxPacket> = CustomPayload.Id(Mod.identifier("change_hitbox"))
-        val CODEC: PacketCodec<RegistryByteBuf, GauntletChangeHitboxPacket> = PacketCodec.ofStatic(::encode, ::decode);
+        val ID: CustomPacketPayload.Type<GauntletChangeHitboxPacket> = CustomPacketPayload.Type(Mod.identifier("change_hitbox"))
+        val CODEC: StreamCodec<RegistryFriendlyByteBuf, GauntletChangeHitboxPacket> = StreamCodec.of(::encode, ::decode);
 
-        private fun encode(buf: RegistryByteBuf, packet: GauntletChangeHitboxPacket) {
+        private fun encode(buf: RegistryFriendlyByteBuf, packet: GauntletChangeHitboxPacket) {
             buf.writeInt(packet.entityId);
             buf.writeBoolean(packet.open);
         }
-        private fun decode(buf: RegistryByteBuf): GauntletChangeHitboxPacket {
-            return GauntletChangeHitboxPacket(buf.readInt(), buf.readBoolean());
+        private fun decode(buf: RegistryFriendlyByteBuf): GauntletChangeHitboxPacket {
+            return GauntletChangeHitboxPacket(buf.readAccounted(), buf.readBoolean());
         }
     }
     
-    override fun getId(): CustomPayload.Id<out CustomPayload> {
+    override fun getId(): CustomPacketPayload.Type<out CustomPacketPayload> {
         return ID
     }
 }

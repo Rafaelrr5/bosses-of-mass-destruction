@@ -1,53 +1,53 @@
 package net.barribob.boss.item
 
-import net.minecraft.item.tooltip.TooltipType
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.item.Item
-import net.minecraft.item.ItemStack
-import net.minecraft.sound.SoundCategory
-import net.minecraft.sound.SoundEvents
-import net.minecraft.stat.Stats
-import net.minecraft.text.Text
-import net.minecraft.util.Formatting
-import net.minecraft.util.Hand
-import net.minecraft.util.TypedActionResult
-import net.minecraft.world.World
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
+import net.minecraft.sounds.SoundSource
+import net.minecraft.sounds.SoundEvents
+import net.minecraft.stats.Stats
+import net.minecraft.network.chat.Component
+import net.minecraft.ChatFormatting
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.level.Level
 
 class ChargedEnderPearlItem(settings: Settings?) : Item(settings) {
     val itemCooldown = 180
 
-    override fun use(world: World, user: PlayerEntity, hand: Hand?): TypedActionResult<ItemStack>? {
-        val itemStack = user.getStackInHand(hand)
+    override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
+        val itemStack = user.getItemInHand(hand)
         world.playSound(
-            null as PlayerEntity?,
+            null as Player?,
             user.x,
             user.y,
             user.z,
             SoundEvents.ENTITY_ENDER_PEARL_THROW,
-            SoundCategory.NEUTRAL,
+            SoundSource.NEUTRAL,
             0.5f,
             0.4f / (world.getRandom().nextFloat() * 0.4f + 0.8f)
         )
 
-        user.itemCooldownManager[this] = itemCooldown
+        user.cooldowns[this] = itemCooldown
 
-        if (!world.isClient) {
+        if (!world.isClientSide) {
             val projectile = ChargedEnderPearlEntity(world, user)
             projectile.setItem(itemStack)
             projectile.setVelocity(user, user.pitch, user.yaw, 0.0f, 1.5f, 1.0f)
             world.spawnEntity(projectile)
         }
-        user.incrementStat(Stats.USED.getOrCreateStat(this))
-        return TypedActionResult.success(itemStack, world.isClient())
+        user.awardStat(Stats.USED.get(this))
+        return InteractionResultHolder.success(itemStack, world.isClientSide())
     }
 
     override fun appendTooltip(
         stack: ItemStack?,
         context: TooltipContext?,
-        tooltip: MutableList<Text>,
-        type: TooltipType?
+        tooltip: MutableList<Component>,
+        type: TooltipFlag?
     ) {
-        tooltip.add(Text.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip").formatted(Formatting.DARK_GRAY))
-        tooltip.add(Text.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip2").formatted(Formatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip").formatted(ChatFormatting.DARK_GRAY))
+        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.charged_ender_pearl.tooltip2").formatted(ChatFormatting.DARK_GRAY))
     }
 }

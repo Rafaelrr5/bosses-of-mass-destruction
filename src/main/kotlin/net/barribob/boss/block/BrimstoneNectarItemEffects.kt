@@ -9,8 +9,8 @@ import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.yOffset
-import net.minecraft.client.world.ClientWorld
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.multiplayer.ClientLevel
+import net.minecraft.world.phys.Vec3
 
 class BrimstoneNectarItemEffects : Vec3dReceiver {
     private val horizontalRodParticle = ClientParticleBuilder(Particles.HORIZONTAL_ROD)
@@ -31,7 +31,7 @@ class BrimstoneNectarItemEffects : Vec3dReceiver {
         .brightness(Particles.FULL_BRIGHT)
         .age(40, 50)
 
-    override fun clientHandler(world: ClientWorld, vec3d: Vec3d) {
+    override fun clientHandler(world: ClientLevel, vec3d: Vec3) {
         for (i in 1..3) {
             spawnHorizontalRods(i.toDouble(), vec3d.yOffset(0.1))
         }
@@ -49,10 +49,10 @@ class BrimstoneNectarItemEffects : Vec3dReceiver {
         }
     }
 
-    private fun spawnHorizontalRods(radius: Double, pos: Vec3d) {
+    private fun spawnHorizontalRods(radius: Double, pos: Vec3) {
         val numPoints = radius * 6
         MathUtils.circleCallback(radius, numPoints.toInt(), VecUtils.yAxis) {
-            val offset = it.add(Vec3d(RandomUtils.range(-0.5, 0.5), 0.0, RandomUtils.range(-0.5, 0.5)))
+            val offset = it.add(Vec3(RandomUtils.range(-0.5, 0.5), 0.0, RandomUtils.range(-0.5, 0.5)))
             horizontalRodParticle
                 .rotation(-MathUtils.directionToYaw(offset).toFloat() + 90)
                 .build(pos.add(offset))

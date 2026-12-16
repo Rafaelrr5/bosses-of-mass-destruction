@@ -8,18 +8,18 @@ import net.barribob.maelstrom.static_utilities.MathUtils
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
 import net.barribob.maelstrom.static_utilities.planeProject
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.Entity
-import net.minecraft.util.math.Vec3d
+import net.minecraft.client.renderer.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.phys.Vec3
 
 class PetalBladeParticleRenderer<T : Entity> : IRenderer<T> {
     private val petalParticleFactory = ClientParticleBuilder(Particles.PETAL)
         .color {
             if (it < 0.7) {
-                MathUtils.lerpVec(it, ModColors.PINK, Vec3d(1.0, 0.85, 0.95))
+                MathUtils.lerpVec(it, ModColors.PINK, Vec3(1.0, 0.85, 0.95))
             } else {
-                MathUtils.lerpVec(it, Vec3d(1.0, 0.85, 0.95), ModColors.ULTRA_DARK_PURPLE)
+                MathUtils.lerpVec(it, Vec3(1.0, 0.85, 0.95), ModColors.ULTRA_DARK_PURPLE)
             }
         }
         .brightness(Particles.FULL_BRIGHT)
@@ -30,11 +30,11 @@ class PetalBladeParticleRenderer<T : Entity> : IRenderer<T> {
         entity: T,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
-        val prevPos = Vec3d(entity.prevX, entity.prevY, entity.prevZ)
+        val prevPos = Vec3(entity.xo, entity.yo, entity.zo)
         val pos = MathUtils.lerpVec(partialTicks, prevPos, entity.pos)
         val dir = entity.pos.subtract(prevPos).normalize()
 

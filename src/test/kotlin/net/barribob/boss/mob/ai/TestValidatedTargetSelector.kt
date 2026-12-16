@@ -5,7 +5,7 @@ import net.barribob.boss.testing_utilities.StubEntity
 import net.barribob.maelstrom.general.random.IRandom
 import net.barribob.maelstrom.static_utilities.RandomUtils
 import net.barribob.maelstrom.static_utilities.VecUtils
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.phys.Vec3
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -33,9 +33,9 @@ class TestValidatedTargetSelector {
         val error = 0.0001
 
         assertAll(
-            { assertEquals(expected.x, target.x, error) },
-            { assertEquals(expected.y, target.y, error) },
-            { assertEquals(expected.z, target.z, error) })
+            { assertValueEqual(expected.x, target.x, error) },
+            { assertValueEqual(expected.y, target.y, error) },
+            { assertValueEqual(expected.z, target.z, error) })
     }
 
     @Test
@@ -44,27 +44,27 @@ class TestValidatedTargetSelector {
             createTargetSelector(StubEntity(position = VecUtils.unit), { true }, { VecUtils.xAxis }, { 0.0 })
 
         val target = targetSelector.getTarget()
-        val expected = Vec3d(2.0, 1.0, 1.0)
+        val expected = Vec3(2.0, 1.0, 1.0)
         val error = 0.0001
 
         assertAll(
-            { assertEquals(expected.x, target.x, error) },
-            { assertEquals(expected.y, target.y, error) },
-            { assertEquals(expected.z, target.z, error) })
+            { assertValueEqual(expected.x, target.x, error) },
+            { assertValueEqual(expected.y, target.y, error) },
+            { assertValueEqual(expected.z, target.z, error) })
     }
 
     private fun createTargetSelector(
         entity: IEntity,
-        validator: (Vec3d) -> Boolean,
-        randomVec: () -> Vec3d,
+        validator: (Vec3) -> Boolean,
+        randomVec: () -> Vec3,
         randomDouble: () -> Double
     ) = ValidatedTargetSelector(entity, validator, StubRandom(randomVec, randomDouble))
 
     private class StubRandom(
-        val randomVec: () -> Vec3d,
+        val randomVec: () -> Vec3,
         val randomDouble: () -> Double
     ) : IRandom {
         override fun getDouble(): Double = randomDouble()
-        override fun getVector(): Vec3d = randomVec()
+        override fun getVector(): Vec3 = randomVec()
     }
 }

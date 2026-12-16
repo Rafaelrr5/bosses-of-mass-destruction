@@ -2,7 +2,7 @@ package net.barribob.boss.mob.ai.goals
 
 import net.barribob.boss.mob.ai.action.IAction
 import net.barribob.boss.mob.ai.action.IActionStop
-import net.minecraft.entity.ai.goal.Goal
+import net.minecraft.world.entity.ai.goal.Goal
 
 class ActionGoal(
     val hasTarget: () -> Boolean,
@@ -11,9 +11,9 @@ class ActionGoal(
     private val startAction: IAction = IAction{},
     private val endAction: IActionStop = IActionStop{}
 ) : Goal() {
-    override fun canStart(): Boolean = hasTarget()
-    override fun shouldRunEveryTick() = true
-    override fun shouldContinue(): Boolean = canContinue()
+    override fun canUse(): Boolean = hasTarget()
+    override fun requiresUpdateEveryTick() = true
+    override fun canContinueToUse(): Boolean = canContinue()
 
     override fun start() {
         startAction.perform()

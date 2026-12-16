@@ -1,13 +1,13 @@
 package net.barribob.boss.cardinalComponents
 
 import net.barribob.maelstrom.general.data.HistoricalData
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.registry.RegistryWrapper
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.player.Player
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.core.HolderLookup
+import net.minecraft.world.phys.Vec3
 
-class PlayerMoveHistory(val player: PlayerEntity) : IPlayerMoveHistoryComponent {
-    private val positionalHistory = HistoricalData<Vec3d>(Vec3d.ZERO, 10)
+class PlayerMoveHistory(val player: Player) : IPlayerMoveHistoryComponent {
+    private val positionalHistory = HistoricalData<Vec3>(Vec3.ZERO, 10)
 
     override fun serverTick() {
         val previousPosition = positionalHistory.get()
@@ -21,10 +21,10 @@ class PlayerMoveHistory(val player: PlayerEntity) : IPlayerMoveHistoryComponent 
         positionalHistory.set(newPosition)
     }
 
-    override fun getHistoricalPositions(): List<Vec3d> = positionalHistory.getAll()
-    override fun readFromNbt(tag: NbtCompound, registryLookup: RegistryWrapper.WrapperLookup) {
+    override fun getHistoricalPositions(): List<Vec3> = positionalHistory.getAll()
+    override fun readFromNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
     }
 
-    override fun writeToNbt(tag: NbtCompound, registryLookup: RegistryWrapper.WrapperLookup) {
+    override fun writeToNbt(tag: CompoundTag, registryLookup: HolderLookup.Provider) {
     }
 }

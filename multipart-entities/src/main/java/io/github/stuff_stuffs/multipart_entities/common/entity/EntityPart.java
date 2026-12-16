@@ -2,7 +2,7 @@ package io.github.stuff_stuffs.multipart_entities.common.entity;
 
 import io.github.stuff_stuffs.multipart_entities.common.util.OrientedBox;
 import io.github.stuff_stuffs.multipart_entities.common.util.QuaternionD;
-import net.minecraft.util.math.Box;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -12,19 +12,19 @@ public final class EntityPart {
     private boolean changed = true;
     private double offX,offY,offZ;
     private double x, y, z;
-    private final Box box;
+    private final AABB box;
     private double px, py, pz;
     private QuaternionD rotation;
     private @Nullable EntityPart parent;
 
-    EntityPart(final @Nullable EntityPart parent, Box box, final boolean center, double offX, double offY, double offZ) {
+    EntityPart(final @Nullable EntityPart parent, AABB box, final boolean center, double offX, double offY, double offZ) {
         this.parent = parent;
         this.offX = offX;
         this.offY = offY;
         this.offZ = offZ;
         rotation = QuaternionD.IDENTITY;
         if (center) {
-            box = box.offset(-box.minX - box.getLengthX() / 2, -box.minY - box.getLengthX() / 2, -box.minZ - box.getLengthX() / 2);
+            box = box.offset(-box.minX - box.getXsize() / 2, -box.minY - box.getXsize() / 2, -box.minZ - box.getXsize() / 2);
         }
         this.box = box;
         setX(0.0);

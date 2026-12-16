@@ -2,7 +2,7 @@ package net.barribob.boss.mob.damage
 
 import net.barribob.boss.mob.utils.IEntityStats
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.entity.damage.DamageSource
+import net.minecraft.world.damagesource.DamageSource
 
 class StagedDamageHandler(
     private val hpPercentRageModes: List<Float>,

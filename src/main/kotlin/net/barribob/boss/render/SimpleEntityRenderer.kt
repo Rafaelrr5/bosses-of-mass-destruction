@@ -1,15 +1,15 @@
 package net.barribob.boss.render
 
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.entity.EntityRenderer
-import net.minecraft.client.render.entity.EntityRendererFactory
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.entity.Entity
-import net.minecraft.util.Identifier
-import net.minecraft.util.math.BlockPos
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.entity.EntityRenderer
+import net.minecraft.client.renderer.entity.EntityRendererProvider
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.Entity
+import net.minecraft.resources.Identifier
+import net.minecraft.core.BlockPos
 
 class SimpleEntityRenderer<T : Entity>(
-    renderManager: EntityRendererFactory.Context,
+    renderManager: EntityRendererProvider.Context,
     private val renderer: IRenderer<T>,
     private val textureProvider: ITextureProvider<T>,
     private val brightness: IRenderLight<T>? = null,
@@ -18,8 +18,8 @@ class SimpleEntityRenderer<T : Entity>(
         entity: T,
         yaw: Float,
         tickDelta: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
         renderer.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)

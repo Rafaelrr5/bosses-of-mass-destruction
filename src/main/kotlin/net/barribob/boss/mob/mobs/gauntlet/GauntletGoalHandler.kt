@@ -8,13 +8,13 @@ import net.barribob.boss.mob.utils.IEntityStats
 import net.barribob.boss.mob.utils.IMoveHandler
 import net.barribob.boss.mob.utils.INbtHandler
 import net.barribob.maelstrom.general.event.EventScheduler
-import net.minecraft.entity.MovementType
-import net.minecraft.entity.ai.goal.GoalSelector
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.player.PlayerEntity
-import net.minecraft.nbt.NbtCompound
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.entity.MoverType
+import net.minecraft.world.entity.ai.goal.GoalSelector
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.player.Player
+import net.minecraft.nbt.CompoundTag
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.phys.Vec3
 
 class GauntletGoalHandler(
     val entity: GauntletEntity,
@@ -28,30 +28,30 @@ class GauntletGoalHandler(
 
     private fun addGoals() {
         val serverWorld = entity.world
-        if (serverWorld is ServerWorld) {
+        if (serverWorld is ServerLevel) {
             val attackHelper = GauntletAttacks(entity, eventScheduler, mobConfig, serverWorld)
             val attackGoal = CompositeGoal(movementHelper.buildAttackMovement(), attackHelper.buildAttackGoal())
 
             goalSelector.add(2, CompositeGoal()) // Idle goal
             goalSelector.add(3, attackGoal)
 
-            targetSelector.add(2, FindTargetGoal(entity, PlayerEntity::class.java, { entity.boundingBox.expand(it) }))
+            targetSelector.add(2, FindTargetGoal(entity, Player::class.java, { entity.boundingBox.expand(it) }))
         }
     }
 
-    override fun toTag(tag: NbtCompound): NbtCompound {
+    override fun toTag(tag: CompoundTag): CompoundTag {
         tag.putBoolean(::isAggroed.name, isAggroed)
         return tag
     }
 
-    override fun fromTag(tag: NbtCompound) {
+    override fun fromTag(tag: CompoundTag) {
         if (tag.contains(::isAggroed.name)) {
             isAggroed = tag.getBoolean(::isAggroed.name)
             if (isAggroed) addGoals()
         }
     }
 
-    override fun canMove(type: MovementType, movement: Vec3d): Boolean = isAggroed
+    override fun canMove(type: MoverType, movement: Vec3): Boolean = isAggroed
 
     override fun afterDamage(stats: IEntityStats, damageSource: DamageSource, amount: Float, result: Boolean) {
         if (result && !isAggroed) {

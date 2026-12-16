@@ -11,24 +11,24 @@ import net.barribob.boss.mob.damage.DamageMemory
 import net.barribob.boss.mob.utils.*
 import net.barribob.boss.utils.ModUtils
 import net.barribob.boss.utils.VanillaCopies
-import net.minecraft.block.BlockState
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.boss.BossBar
-import net.minecraft.entity.boss.ServerBossBar
-import net.minecraft.entity.damage.DamageSource
-import net.minecraft.entity.data.DataTracker
-import net.minecraft.entity.data.TrackedData
-import net.minecraft.entity.data.TrackedDataHandlerRegistry
-import net.minecraft.entity.effect.StatusEffects
-import net.minecraft.entity.mob.PathAwareEntity
-import net.minecraft.server.world.ServerWorld
-import net.minecraft.util.math.BlockPos
-import net.minecraft.util.math.Box
-import net.minecraft.util.math.Vec3d
-import net.minecraft.world.World
-import software.bernie.geckolib.animation.AnimatableManager
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.BossEvent
+import net.minecraft.server.level.ServerBossEvent
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.network.syncher.EntityDataAccessor
+import net.minecraft.network.syncher.EntityDataSerializers
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.entity.PathfinderMob
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.core.BlockPos
+import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
+import net.minecraft.world.level.Level
+import com.geckolib.animatable.manager.AnimatableManager
 
-class GauntletEntity(entityType: EntityType<out PathAwareEntity>, world: World, mobConfig: GauntletConfig) :
+class GauntletEntity(entityType: EntityType<out PathfinderMob>, world: Level, mobConfig: GauntletConfig) :
     BaseEntity(entityType, world),
     MultipartAwareEntity {
     val hitboxHelper = GauntletHitboxes(this)
@@ -55,9 +55,9 @@ class GauntletEntity(entityType: EntityType<out PathAwareEntity>, world: World, 
     override val statusHandler = CompositeStatusHandler(animationHandler, laserHandler, clientBlindnessHandler)
     override val trackedDataHandler = CompositeTrackedDataHandler(laserHandler, energyShieldHandler)
     override val clientTick = laserHandler
-    override val serverTick = IEntityTick<ServerWorld> { if (target == null) heal(mobConfig.idleHealingPerTick) }
-    override val bossBar: ServerBossBar = ServerBossBar(displayName, BossBar.Color.RED, BossBar.Style.NOTCHED_6)
-    override val statusEffectHandler = StatusImmunity(StatusEffects.WITHER.value(), StatusEffects.POISON.value())
+    override val serverTick = IEntityTick<ServerLevel> { if (target == null) heal(mobConfig.idleHealingPerTick) }
+    override val bossBar: ServerBossEvent = ServerBossEvent(displayName, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_6)
+    override val statusEffectHandler = StatusImmunity(MobEffects.WITHER.value(), MobEffects.POISON.value())
     override val moveHandler = gauntletGoalHandler
     override val nbtHandler = gauntletGoalHandler
     override val deathClientTick = ClientGauntletDeathHandler(this)
@@ -67,8 +67,8 @@ class GauntletEntity(entityType: EntityType<out PathAwareEntity>, world: World, 
         ignoreCameraFrustum = true
     }
     
-    override fun initDataTracker(builder: DataTracker.Builder) {
-        super.initDataTracker(builder)
+    override fun defineSynchedData(builder: SynchedEntityData.Builder) {
+        super.defineSynchedData(builder)
         builder.add(laserTarget, 0)
         builder.add(isEnergized, false)
     }
@@ -85,7 +85,7 @@ class GauntletEntity(entityType: EntityType<out PathAwareEntity>, world: World, 
     ) {
     }
 
-    override fun travel(movementInput: Vec3d) {
+    override fun travel(movementInput: Vec3) {
         VanillaCopies.travel(movementInput, this, 0.85f)
     }
 
@@ -97,13 +97,13 @@ class GauntletEntity(entityType: EntityType<out PathAwareEntity>, world: World, 
         if (hitboxHelper != null) hitboxHelper.updatePosition()
     }
 
-    override fun isClimbing(): Boolean = false
-    override fun handleFallDamage(fallDistance: Float, damageMultiplier: Float, damageSource: DamageSource?) = false
-    override fun getMaxLookPitchChange(): Int = 90
-    override fun getCompoundBoundingBox(box: Box): CompoundOrientedBox = hitboxHelper.getHitbox().getBox(box)
+    override fun onClimbable(): Boolean = false
+    override fun causeFallDamage(fallDistance: Float, damageMultiplier: Float, damageSource: DamageSource?) = false
+    override fun getMaxHeadXRot(): Int = 90
+    override fun getCompoundBoundingBox(box: AABB): CompoundOrientedBox = hitboxHelper.getHitbox().getBox(box)
     override fun getBounds(): EntityBounds = hitboxHelper.getHitbox()
-    override fun isInsideWall(): Boolean = false
-    override fun getArmor(): Int = if (target != null) super.getArmor() else 24
+    override fun isInWall(): Boolean = false
+    override fun getArmorValue(): Int = if (target != null) super.getArmorValue() else 24
     override fun getAmbientSound() = Mod.sounds.gauntletIdle
     override fun getHurtSound(source: DamageSource?) = Mod.sounds.gauntletHurt
     override fun getDeathSound() = Mod.sounds.gauntletDeath
@@ -111,9 +111,9 @@ class GauntletEntity(entityType: EntityType<out PathAwareEntity>, world: World, 
     override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, world)
 
     companion object {
-        val laserTarget: TrackedData<Int> =
-            DataTracker.registerData(GauntletEntity::class.java, TrackedDataHandlerRegistry.INTEGER)
-        val isEnergized: TrackedData<Boolean> =
-            DataTracker.registerData(GauntletEntity::class.java, TrackedDataHandlerRegistry.BOOLEAN)
+        val laserTarget: EntityDataAccessor<Int> =
+            SynchedEntityData.defineId(GauntletEntity::class.java, EntityDataSerializers.INTEGER)
+        val isEnergized: EntityDataAccessor<Boolean> =
+            SynchedEntityData.defineId(GauntletEntity::class.java, EntityDataSerializers.BOOLEAN)
     }
 }

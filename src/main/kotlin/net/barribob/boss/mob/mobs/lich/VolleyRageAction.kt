@@ -10,11 +10,11 @@ import net.barribob.boss.utils.ModUtils.playSound
 import net.barribob.maelstrom.general.event.EventScheduler
 import net.barribob.maelstrom.general.event.TimedEvent
 import net.barribob.maelstrom.static_utilities.*
-import net.minecraft.entity.effect.StatusEffectInstance
-import net.minecraft.entity.effect.StatusEffects
-import net.minecraft.server.network.ServerPlayerEntity
-import net.minecraft.sound.SoundCategory
-import net.minecraft.util.math.Vec3d
+import net.minecraft.world.effect.MobEffectInstance
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.server.level.ServerPlayer
+import net.minecraft.sounds.SoundSource
+import net.minecraft.world.phys.Vec3
 
 class VolleyRageAction(
     private val entity: LichEntity,
@@ -24,11 +24,11 @@ class VolleyRageAction(
 ) : IActionWithCooldown {
     private val missileStatusDuration = mobConfig.missile.statusEffectDuration
     private val missileStatusPotency = mobConfig.missile.statusEffectPotency
-    private val missileThrower = { offset: Vec3d ->
+    private val missileThrower = { offset: Vec3 ->
         ProjectileThrower {
             val projectile = MagicMissileProjectile(entity, entity.world, {
-                it.addStatusEffect(
-                    StatusEffectInstance(StatusEffects.SLOWNESS,
+                it.addEffect(
+                    MobEffectInstance(MobEffects.SLOWNESS,
                         missileStatusDuration,
                         missileStatusPotency)
                 )
@@ -40,20 +40,20 @@ class VolleyRageAction(
 
     override fun perform(): Int {
         val target = entity.target
-        if (target !is ServerPlayerEntity) return 80
+        if (target !is ServerPlayer) return 80
         return performVolley(target)
     }
 
-    private fun performVolley(target: ServerPlayerEntity) : Int {
+    private fun performVolley(target: ServerPlayer) : Int {
         val rageMissileVolleys = getRageMissileVolleys(entity).size
-        target.serverWorld.playSound(entity.pos, Mod.sounds.missilePrepare, SoundCategory.HOSTILE, 4.0f, range = 64.0)
+        target.serverWorld.playSound(entity.pos, Mod.sounds.missilePrepare, SoundSource.HOSTILE, 4.0f, range = 64.0)
         for (i in 0 until rageMissileVolleys) {
             eventScheduler.addEvent(TimedEvent({
                 val targetPos = target.boundingBox.center
                 for (offset in getRageMissileVolleys(entity)[i]) {
                     missileThrower(offset).throwProjectile(targetPos.add(offset))
                 }
-                target.serverWorld.playSound(entity.pos, Mod.sounds.missileShoot, SoundCategory.HOSTILE, 3.0f, range = 64.0)
+                target.serverWorld.playSound(entity.pos, Mod.sounds.missileShoot, SoundSource.HOSTILE, 3.0f, range = 64.0)
             },
                 ragedMissileVolleyInitialDelay + (i * ragedMissileVolleyBetweenVolleyDelay),
                 shouldCancel = shouldCancel))
@@ -66,21 +66,21 @@ class VolleyRageAction(
         const val ragedMissileVolleyBetweenVolleyDelay = 30
         const val ragedMissileParticleDelay = 30
 
-        fun getRageMissileVolleys(entity: LichEntity): List<List<Vec3d>> {
+        fun getRageMissileVolleys(entity: LichEntity): List<List<Vec3>> {
             val xOffset = 3.0
             val zOffset = 4.0
             val numPoints = 9
-            val lineStart = MathUtils.axisOffset(entity.rotationVector, VecUtils.xAxis
+            val lineStart = MathUtils.axisOffset(entity.lookAngle, VecUtils.xAxis
                 .multiply(xOffset)
                 .add(VecUtils.zAxis.multiply(zOffset)))
-            val lineEnd = MathUtils.axisOffset(entity.rotationVector, VecUtils.xAxis
+            val lineEnd = MathUtils.axisOffset(entity.lookAngle, VecUtils.xAxis
                 .multiply(xOffset)
                 .add(VecUtils.zAxis.multiply(-zOffset)))
-            val lineAcross = mutableListOf<Vec3d>()
+            val lineAcross = mutableListOf<Vec3>()
             MathUtils.lineCallback(lineStart, lineEnd, numPoints) { v, _ -> lineAcross.add(v) }
-            val lineUpDown = lineAcross.map { it.rotateVector(entity.rotationVector, 90.0) }
+            val lineUpDown = lineAcross.map { it.rotateVector(entity.lookAngle, 90.0) }
             val cross = lineAcross + lineUpDown
-            val xVolley = cross.map { it.rotateVector(entity.rotationVector, 45.0) }
+            val xVolley = cross.map { it.rotateVector(entity.lookAngle, 45.0) }
 
             return listOf(lineAcross, lineUpDown, cross, xVolley)
         }

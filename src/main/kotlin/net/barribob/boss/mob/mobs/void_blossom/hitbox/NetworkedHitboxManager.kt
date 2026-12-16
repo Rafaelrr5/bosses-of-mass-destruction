@@ -2,9 +2,9 @@ package net.barribob.boss.mob.mobs.void_blossom.hitbox
 
 import io.github.stuff_stuffs.multipart_entities.common.entity.EntityBounds
 import net.barribob.boss.mob.utils.BaseEntity
-import net.minecraft.entity.data.TrackedData
+import net.minecraft.network.syncher.EntityDataAccessor
 
-class NetworkedHitboxManager(private val entity: BaseEntity, private val hitboxMap: Map<Byte, ICompoundHitbox>, val hitbox: TrackedData<Byte>) :
+class NetworkedHitboxManager(private val entity: BaseEntity, private val hitboxMap: Map<Byte, ICompoundHitbox>, val hitbox: EntityDataAccessor<Byte>) :
     ICompoundHitbox {
     override fun updatePosition() {
         for (hitbox in hitboxMap.values) {
@@ -12,9 +12,9 @@ class NetworkedHitboxManager(private val entity: BaseEntity, private val hitboxM
         }
     }
 
-    override fun getBounds(): EntityBounds = hitboxMap[entity.dataTracker[hitbox]]!!.getBounds()
+    override fun getBounds(): EntityBounds = hitboxMap[entity.entityData[hitbox]]!!.getBounds()
 
     override fun setNextDamagedPart(part: String?) {
-        hitboxMap[entity.dataTracker[hitbox]]!!.setNextDamagedPart(part)
+        hitboxMap[entity.entityData[hitbox]]!!.setNextDamagedPart(part)
     }
 }

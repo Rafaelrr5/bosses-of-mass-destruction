@@ -3,20 +3,20 @@ package net.barribob.boss.projectile
 import net.barribob.boss.Mod
 import net.barribob.boss.mob.Entities
 import net.barribob.boss.projectile.util.ExemptEntities
-import net.minecraft.entity.EntityType
-import net.minecraft.entity.LivingEntity
-import net.minecraft.entity.attribute.EntityAttributes
-import net.minecraft.entity.projectile.thrown.ThrownItemEntity
-import net.minecraft.util.hit.BlockHitResult
-import net.minecraft.util.hit.EntityHitResult
-import net.minecraft.world.World
+import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.ai.attributes.Attributes
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.EntityHitResult
+import net.minecraft.world.level.Level
 
 class MagicMissileProjectile : BaseThrownItemEntity {
     private var entityHit: ((LivingEntity) -> Unit)? = null
 
-    constructor(entityType: EntityType<out ThrownItemEntity>, world: World?) : super(entityType, world)
+    constructor(entityType: EntityType<out ThrowableItemProjectile>, world: Level?) : super(entityType, world)
 
-    constructor(livingEntity: LivingEntity, world: World, entityHit: (LivingEntity) -> Unit, exemptEntities: List<EntityType<*>>) : super(
+    constructor(livingEntity: LivingEntity, world: Level, entityHit: (LivingEntity) -> Unit, exemptEntities: List<EntityType<*>>) : super(
         Entities.MAGIC_MISSILE,
         livingEntity,
         world,
@@ -31,7 +31,7 @@ class MagicMissileProjectile : BaseThrownItemEntity {
         if (owner != null && owner is LivingEntity) {
             entity.damage(
                 entity.world.damageSources.thrown(this, owner),
-                owner.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE).toFloat()
+                owner.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
             )
             if (entity is LivingEntity) {
                 entityHit?.let { it(entity ) }
@@ -40,8 +40,8 @@ class MagicMissileProjectile : BaseThrownItemEntity {
         discard()
     }
 
-    override fun onBlockHit(blockHitResult: BlockHitResult?) {
-        super.onBlockHit(blockHitResult)
+    override fun onHitBlock(blockHitResult: BlockHitResult?) {
+        super.onHitBlock(blockHitResult)
         playSound(Mod.sounds.blueFireballLand, 1.0f, 1.0f)
         discard()
     }

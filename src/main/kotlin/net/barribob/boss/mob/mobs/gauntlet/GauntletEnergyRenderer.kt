@@ -4,34 +4,34 @@ import net.barribob.boss.Mod
 import net.barribob.boss.render.IBoneLight
 import net.barribob.boss.render.IRenderer
 import net.barribob.boss.render.IRendererWithModel
-import net.minecraft.client.render.OverlayTexture
-import net.minecraft.client.render.RenderLayer
-import net.minecraft.client.render.VertexConsumer
-import net.minecraft.client.render.VertexConsumerProvider
-import net.minecraft.client.render.entity.EntityRendererFactory
-import net.minecraft.client.util.math.MatrixStack
-import net.minecraft.util.math.ColorHelper
-import net.minecraft.util.math.MathHelper
+import net.minecraft.client.renderer.texture.OverlayTexture
+import net.minecraft.client.renderer.rendertype.RenderType
+import com.mojang.blaze3d.vertex.VertexConsumer
+import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.entity.EntityRendererProvider
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.util.FastColor
+import net.minecraft.util.Mth
 import software.bernie.geckolib.cache.`object`.BakedGeoModel
 import software.bernie.geckolib.cache.`object`.GeoCube
-import software.bernie.geckolib.model.GeoModel
-import software.bernie.geckolib.renderer.GeoEntityRenderer
+import com.geckolib.model.GeoModel
+import com.geckolib.renderer.GeoEntityRenderer
 
-class GauntletEnergyRenderer(val geoModel: GeoModel<GauntletEntity>,  val context: EntityRendererFactory.Context) : IRendererWithModel,
+class GauntletEnergyRenderer(val geoModel: GeoModel<GauntletEntity>,  val context: EntityRendererProvider.Context) : IRendererWithModel,
     IRenderer<GauntletEntity> {
     private val armorTexture = Mod.identifier("textures/entity/obsidilith_armor.png")
     private var geoModelProvider: RenderHelper? = null 
 
     private var energyBuffer: VertexConsumer? = null
     private var gauntletEntity: GauntletEntity? = null
-    private var layer: RenderLayer? = null
+    private var layer: RenderType? = null
 
     override fun render(
         entity: GauntletEntity,
         yaw: Float,
         partialTicks: Float,
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider,
+        matrices: PoseStack,
+        vertexConsumers: MultiBufferSource,
         light: Int
     ) {
         val renderAge: Float = entity.age + partialTicks
@@ -39,14 +39,14 @@ class GauntletEnergyRenderer(val geoModel: GeoModel<GauntletEntity>,  val contex
         if (geoModelProvider == null)
             geoModelProvider = RenderHelper(entity, geoModel, context)
         gauntletEntity = entity
-        layer = RenderLayer.getEnergySwirl(armorTexture, textureOffset, textureOffset)
+        layer = RenderType.energySwirl(armorTexture, textureOffset, textureOffset)
     }
 
     override fun render(
         model: BakedGeoModel,
         partialTicks: Float,
-        matrixStackIn: MatrixStack,
-        renderTypeBuffer: VertexConsumerProvider?,
+        matrixStackIn: PoseStack,
+        renderTypeBuffer: MultiBufferSource?,
         packedLightIn: Int,
         packedOverlayIn: Int,
         red: Float,
@@ -60,8 +60,8 @@ class GauntletEnergyRenderer(val geoModel: GeoModel<GauntletEntity>,  val contex
         val renderType = layer ?: return
         val renderAlpha = entity.energyShieldHandler.getRenderAlpha()
         if(renderAlpha == 0f) return
-        val lerpedAlpha = MathHelper.lerp(partialTicks, renderAlpha - 0.1f, renderAlpha)
-        val color = ColorHelper.Argb.fromFloats(
+        val lerpedAlpha = Mth.lerp(partialTicks, renderAlpha - 0.1f, renderAlpha)
+        val color = FastColor.ARGB32.colorFromFloat(
             lerpedAlpha,
             0.8f * lerpedAlpha,
             0.2f * lerpedAlpha,
@@ -81,8 +81,8 @@ class GauntletEnergyRenderer(val geoModel: GeoModel<GauntletEntity>,  val contex
         )
     }
 
-    private class RenderHelper(val gauntletEntity: GauntletEntity, parentModel: GeoModel<GauntletEntity>, context: EntityRendererFactory.Context) : GeoEntityRenderer<GauntletEntity>(context, parentModel) {
-        override fun renderCube(matrixStack: MatrixStack, cube: GeoCube?, buffer: VertexConsumer?, packedLight: Int, packedOverlay: Int, colour: Int) {
+    private class RenderHelper(val gauntletEntity: GauntletEntity, parentModel: GeoModel<GauntletEntity>, context: EntityRendererProvider.Context) : GeoEntityRenderer<GauntletEntity>(context, parentModel) {
+        override fun renderCube(matrixStack: PoseStack, cube: GeoCube?, buffer: VertexConsumer?, packedLight: Int, packedOverlay: Int, colour: Int) {
             matrixStack.push()
             matrixStack.scale(1.1f, 1.05f, 1.1f)
             super.renderCube(matrixStack, cube, buffer, IBoneLight.fullbright, packedOverlay, colour)

@@ -9,9 +9,9 @@ import net.barribob.maelstrom.general.io.ILogger
 import net.barribob.maelstrom.mixin.ArgumentTypeAccessor
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.loader.api.FabricLoader
-import net.minecraft.command.argument.serialize.ConstantArgumentSerializer
-import net.minecraft.registry.Registries
-import net.minecraft.util.Identifier
+import net.minecraft.commands.synchronization.SingletonArgumentInfo
+import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.resources.Identifier
 import org.apache.logging.log4j.LogManager
 
 object MaelstromMod {
@@ -31,8 +31,8 @@ fun init() {
 
 private fun initDev() {
     CommandRegistrationCallback.EVENT.register(MaelstromMod.testCommand)
-    ArgumentTypeAccessor.register(Registries.COMMAND_ARGUMENT_TYPE,
+    ArgumentTypeAccessor.register(BuiltInRegistries.COMMAND_ARGUMENT_TYPE,
         "${MaelstromMod.MODID}:libtest",
         TestArgumentType::class.java,
-        ConstantArgumentSerializer.of { _ -> TestArgumentType(MaelstromMod.testCommand) })
+        SingletonArgumentInfo.of { _ -> TestArgumentType(MaelstromMod.testCommand) })
 }
