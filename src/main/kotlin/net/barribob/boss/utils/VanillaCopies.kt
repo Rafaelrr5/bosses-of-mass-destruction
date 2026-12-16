@@ -161,7 +161,7 @@ object VanillaCopies {
             .setUv(
                 textureU.toFloat(),
                 textureV.toFloat()
-            ).setOverlay(OverlayTexture.DEFAULT_UV).light(light)
+            ).setOverlay(OverlayTexture.DEFAULT_UV).setLight(light)
             .normal(normalMatrix, 0.0f, 1.0f, 0.0f)
     }
 
@@ -402,7 +402,7 @@ object VanillaCopies {
             .setColor(i, j, k, 255)
             .setUv(l, m)
             .setOverlay(OverlayTexture.DEFAULT_UV)
-            .light(15728800)
+            .setLight(15728800)
             .normal(matrix3f, 0.0f, 0.0f, -1.0f) // Changed from normal(0, 1, 0) because that brightened it for some reason that I cannot fathom with my pathetic opengl knowledge
             
     }
