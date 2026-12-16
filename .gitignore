@@ -17,3 +17,6 @@ run/
 minecraft/
 *.log
 run2/
+
+# kotlin compiler daemon
+.kotlin/
