@@ -51,7 +51,8 @@
     "cardinal-components-level": ">=8.1.0",
     "cardinal-components-entity": ">=8.1.0",
     "geckolib": ">=5.5",
-    "cloth-config": ">=26.3"
+    "cloth-config": ">=26.3",
+    "multipart_entities": "*"
   },
   "custom":  {
     "cardinal-components": [
