@@ -12,7 +12,7 @@ class TargetSwitcher(private val entity: Mob, private val damageMemory : DamageM
         val newTarget = damageMemory.getDamageHistory()
             .filter (::filterTargetableEntities)
             .filter { h -> h.ageWhenDamaged + ageToRemember >= entity.tickCount }
-            .groupBy { h -> h.source.causingEntity }
+            .groupBy { h -> h.source.entity }
             .maxByOrNull { kv -> kv.value.sumOf { h -> h.amount.toDouble() } }?.key
 
         if(newTarget != null && newTarget != entity.target && entity.random.nextInt(2) == 0) {
@@ -21,10 +21,10 @@ class TargetSwitcher(private val entity: Mob, private val damageMemory : DamageM
     }
 
     private fun filterTargetableEntities(damageHistory: DamageMemory.DamageHistory): Boolean {
-        val attacker = damageHistory.source.causingEntity
+        val attacker = damageHistory.source.entity
         if (attacker is LivingEntity) {
             val canSee = entity.sensing.hasLineOfSight(attacker)
-            val followRange = entity.getAttributeValue(Attributes.GENERIC_FOLLOW_RANGE)
+            val followRange = entity.getAttributeValue(Attributes.FOLLOW_RANGE)
             val inRange = entity.distanceToSqr(attacker) < followRange * followRange
             return canSee && inRange && entity.canAttack(attacker)
         }

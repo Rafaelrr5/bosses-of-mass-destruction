@@ -31,7 +31,7 @@ class BlossomAction(
         VecUtils.xAxis.add(VecUtils.zAxis.reverse()),
         VecUtils.xAxis.reverse().add(VecUtils.zAxis),
         VecUtils.xAxis.reverse().add(VecUtils.zAxis.reverse())
-    ).map { it.normalize().multiply(15.0) }
+    ).map { it.normalize().scale(15.0) }
 
     override fun perform(): Int {
         val serverWorld = entity.level()
@@ -64,7 +64,7 @@ class BlossomAction(
                 val blossomPos = positions[i]
                 world.setBlockAndUpdate(blossomPos, Blocks.MOSS_BLOCK.defaultBlockState())
                 world.setBlockAndUpdate(blossomPos.above(), ModBlocks.voidBlossom.defaultBlockState())
-                entity.sendPlacePacket(blossomPos.asVec3d().add(VecUtils.unit.multiply(0.5)))
+                entity.sendPlacePacket(blossomPos.asVec3d().add(VecUtils.unit.scale(0.5)))
                 world.playSound(blossomPos.asVec3d(), Mod.sounds.petalBlade, SoundSource.HOSTILE, 1.0f, entity.random.randomPitch(), 64.0)
 
                 if(i < protectedPositions) {

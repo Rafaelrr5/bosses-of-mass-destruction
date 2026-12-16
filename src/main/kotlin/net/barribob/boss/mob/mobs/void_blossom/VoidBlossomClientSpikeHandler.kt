@@ -23,11 +23,11 @@ class VoidBlossomClientSpikeHandler: IEntityTick<ClientLevel> {
     fun getSpikes() = spikes.toMap()
 
     fun addSpike(pos: BlockPos) {
-        val center = pos.asVec3d().add(VecUtils.unit.multiply(0.5))
+        val center = pos.asVec3d().add(VecUtils.unit.scale(0.5))
         val spikeHeight = 4.0 + RandomUtils.double(0.5)
         spikes[pos] = Spike(
             center,
-            RandomUtils.randVec().add(VecUtils.yAxis.multiply(spikeHeight)).normalize(),
+            RandomUtils.randVec().add(VecUtils.yAxis.scale(spikeHeight)).normalize(),
             (spikeHeight).toFloat(),
             maxAge
         )
@@ -42,7 +42,7 @@ class VoidBlossomClientSpikeHandler: IEntityTick<ClientLevel> {
             if (age == maxAge - 5) {
                 spikeParticleFactory.build(
                     kv.key.asVec3d()
-                        .add(RandomUtils.randVec().add(VecUtils.yAxis.multiply(2.5 + RandomUtils.double(2.0))))
+                        .add(RandomUtils.randVec().add(VecUtils.yAxis.scale(2.5 + RandomUtils.double(2.0))))
                 )
             }
 

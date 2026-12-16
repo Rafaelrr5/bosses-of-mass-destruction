@@ -1,16 +1,16 @@
 package net.barribob.boss.mob.mobs.void_blossom
 
-import net.barribob.boss.mob.GeoModel
 import net.barribob.boss.mob.utils.animation.ICodeAnimations
 import net.barribob.boss.projectile.SporeBallProjectile
 import net.minecraft.util.Mth
-import software.bernie.geckolib.animation.AnimationState
+import com.geckolib.renderer.base.BoneSnapshots
 
 class SporeCodeAnimations : ICodeAnimations<SporeBallProjectile> {
-    override fun animate(animatable: SporeBallProjectile, data: AnimationState<*>, geoModel: GeoModel<SporeBallProjectile>) {
-        val pitch = if(animatable.impacted) animatable.xRot else Mth.lerpAngleDegrees(data.partialTick, animatable.xRot - 5, animatable.xRot)
+    override fun extract(animatable: SporeBallProjectile, partialTicks: Float): (BoneSnapshots) -> Unit {
+        val pitch = if(animatable.impacted) animatable.xRot else Mth.rotLerp(partialTicks, animatable.xRot - 5, animatable.xRot)
 
-        val model = geoModel.getBakedModel(geoModel.getModelResource(animatable))
-        model.getBone("root1").ifPresent { it.rotX = Math.toRadians(pitch.toDouble()).toFloat() }
+        return { snapshots ->
+            snapshots.ifPresent("root1") { it.setRotX(Math.toRadians(pitch.toDouble()).toFloat()) }
+        }
     }
 }

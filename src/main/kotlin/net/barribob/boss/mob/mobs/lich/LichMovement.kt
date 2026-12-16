@@ -78,10 +78,10 @@ class LichMovement(val entity: LichEntity) {
     }
 
     private fun createSteering() =
-        VelocitySteering(iEntity, entity.getAttributeValue(Attributes.GENERIC_FLYING_SPEED), 120.0)
+        VelocitySteering(iEntity, entity.getAttributeValue(Attributes.FLYING_SPEED), 120.0)
 
     private fun getWithinDistancePredicate(distance: Double, targetPos: () -> Vec3): (Vec3) -> Boolean = {
-        val target = entity.position().add(it.multiply(reactionDistance))
+        val target = entity.position().add(it.scale(reactionDistance))
         MathUtils.withinDistance(target, targetPos(), distance)
     }
 

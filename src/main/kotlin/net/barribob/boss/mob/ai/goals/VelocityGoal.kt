@@ -12,7 +12,7 @@ class VelocityGoal(
     private val targetSelector: ITargetSelector
 ) : Goal() {
     init {
-        controls = EnumSet.of(Control.MOVE, Control.LOOK)
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK))
     }
 
     override fun canUse(): Boolean = true

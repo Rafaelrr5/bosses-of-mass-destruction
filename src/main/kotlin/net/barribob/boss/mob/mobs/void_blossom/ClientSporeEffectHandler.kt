@@ -23,9 +23,9 @@ class ClientSporeEffectHandler(private val entity: VoidBlossomEntity, private va
     }
 
     private fun spawnParticles() {
-        val pos = entity.eyePosition.add(RandomUtils.randVec().multiply(3.0))
-            .subtract(entity.forward.multiply(2.0))
-        val vel = VecUtils.yAxis.multiply(0.1)
+        val pos = entity.eyePosition.add(RandomUtils.randVec().scale(3.0))
+            .subtract(entity.forward.scale(2.0))
+        val vel = VecUtils.yAxis.scale(0.1)
         projectileParticles.build(pos, vel)
     }
 }

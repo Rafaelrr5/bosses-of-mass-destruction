@@ -71,11 +71,11 @@ class VolleyRageAction(
             val zOffset = 4.0
             val numPoints = 9
             val lineStart = MathUtils.axisOffset(entity.lookAngle, VecUtils.xAxis
-                .multiply(xOffset)
-                .add(VecUtils.zAxis.multiply(zOffset)))
+                .scale(xOffset)
+                .add(VecUtils.zAxis.scale(zOffset)))
             val lineEnd = MathUtils.axisOffset(entity.lookAngle, VecUtils.xAxis
-                .multiply(xOffset)
-                .add(VecUtils.zAxis.multiply(-zOffset)))
+                .scale(xOffset)
+                .add(VecUtils.zAxis.scale(-zOffset)))
             val lineAcross = mutableListOf<Vec3>()
             MathUtils.lineCallback(lineStart, lineEnd, numPoints) { v, _ -> lineAcross.add(v) }
             val lineUpDown = lineAcross.map { it.rotateVector(entity.lookAngle, 90.0) }

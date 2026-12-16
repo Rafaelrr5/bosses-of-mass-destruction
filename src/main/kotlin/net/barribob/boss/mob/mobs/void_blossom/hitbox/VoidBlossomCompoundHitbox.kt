@@ -43,9 +43,9 @@ class VoidBlossomCompoundHitbox(
         nextDamagedPart = null
 
         if (result) {
-            if (spikedBoxes.contains(part) && !damageSource.is(DamageTypeTags.IS_PROJECTILE)) {
-                val damage = entity.getAttributeValue(Attributes.GENERIC_ATTACK_DAMAGE).toFloat()
-                damageSource.causingEntity?.hurtClient(entity.level().damageSources.thorns(entity), damage)
+            if (spikedBoxes.contains(part) && !damageSource.`is`(DamageTypeTags.IS_PROJECTILE)) {
+                val damage = entity.getAttributeValue(Attributes.ATTACK_DAMAGE).toFloat()
+                damageSource.entity?.hurt(entity.level().damageSources().thorns(entity), damage)
             }
         }
     }

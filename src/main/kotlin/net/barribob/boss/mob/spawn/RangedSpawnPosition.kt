@@ -12,7 +12,7 @@ class RangedSpawnPosition(
     override fun getPos(): Vec3 {
         val randomOffset = random.getVector()
         val coercedRandomOffset = randomOffset.normalize()
-            .multiply(randomOffset.length()
+            .scale(randomOffset.length()
                 .coerceAtLeast(minDistance)
                 .coerceAtMost(maxDistance))
         return position.add(coercedRandomOffset)

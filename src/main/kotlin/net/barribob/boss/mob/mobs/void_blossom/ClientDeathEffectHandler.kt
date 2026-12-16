@@ -21,12 +21,12 @@ class ClientDeathEffectHandler(private val entity: VoidBlossomEntity, private va
         if(status.toInt() == 3) {
             val delay = 30
             val fallDirection = entity.forward.planeProject(VecUtils.yAxis).yRot(180f)
-            val originPos = entity.position().add(VecUtils.yAxis.multiply(2.0))
+            val originPos = entity.position().add(VecUtils.yAxis.scale(2.0))
             eventScheduler.addEvent(TimedEvent({
                 val pos = originPos
-                    .add(RandomUtils.randVec().multiply(5.0))
-                    .add(fallDirection.multiply(RandomUtils.double(6.0) + 6.0))
-                val vel = RandomUtils.randVec().add(VecUtils.yAxis).multiply(0.05)
+                    .add(RandomUtils.randVec().scale(5.0))
+                    .add(fallDirection.scale(RandomUtils.double(6.0) + 6.0))
+                val vel = RandomUtils.randVec().add(VecUtils.yAxis).scale(0.05)
                 deathParticle.build(pos, vel)
             }, delay, LightBlockRemover.deathMaxAge.toInt() - delay))
         }

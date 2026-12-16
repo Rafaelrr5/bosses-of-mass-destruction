@@ -40,8 +40,8 @@ class BladeAction(private val entity: VoidBlossomEntity, private val eventSchedu
             val left = dir.cross(VecUtils.yAxis).normalize()
             val rotation = RandomUtils.randSign() * 20.0
             val angled = left.rotateVector(dir, rotation)
-            val lineStart = eyePos.add(angled.multiply(7.0))
-            val lineEnd = eyePos.add(angled.multiply(-7.0))
+            val lineStart = eyePos.add(angled.scale(7.0))
+            val lineEnd = eyePos.add(angled.scale(-7.0))
             val projectileThrower = ProjectileThrower {
                 val projectile = PetalBladeProjectile(entity, entity.level(), {}, listOf(entity.type), rotation.toFloat())
                 projectile.setPos(entity.eyePosition.add(VecUtils.yAxis))

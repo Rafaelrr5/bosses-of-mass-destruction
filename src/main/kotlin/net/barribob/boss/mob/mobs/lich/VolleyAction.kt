@@ -85,11 +85,11 @@ class VolleyAction(
         const val missileParticleSummonDelay = 16
 
         fun getMissileLaunchOffsets(entity: Entity): List<Vec3> = listOf(
-            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.add(VecUtils.zAxis.multiply(2.0))),
-            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.multiply(1.5).add(VecUtils.zAxis)),
-            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.multiply(2.0)),
-            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.multiply(1.5).add(VecUtils.zAxis.negateServer())),
-            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.add(VecUtils.zAxis.negateServer().multiply(2.0)))
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.add(VecUtils.zAxis.scale(2.0))),
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.scale(1.5).add(VecUtils.zAxis)),
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.scale(2.0)),
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.scale(1.5).add(VecUtils.zAxis.negateServer())),
+            MathUtils.axisOffset(entity.lookAngle, VecUtils.yAxis.add(VecUtils.zAxis.negateServer().scale(2.0)))
         )
     }
 }

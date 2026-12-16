@@ -11,7 +11,8 @@ import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.world.effect.MobEffectInstance
 import net.minecraft.world.entity.PathfinderMob
-import net.minecraft.nbt.CompoundTag
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.network.chat.Component
@@ -75,17 +76,16 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
         sensing.tick()
     }
 
-    override fun customServerAiStep() {
-        super.customServerAiStep()
+    override fun customServerAiStep(level: ServerLevel) {
+        super.customServerAiStep(level)
         bossBar?.progress = this.health / this.maxHealth
     }
 
-    override fun readNbt(nbt: CompoundTag) {
-        super.load(nbt)
+    override fun load(input: ValueInput) {
+        super.load(input)
         if (hasCustomName()) {
             bossBar?.name = this.displayName
         }
-        nbtHandler?.fromTag(nbt)
     }
 
     final override fun setCustomName(@Nullable name: Component?) {
@@ -93,51 +93,45 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
         bossBar?.name = this.displayName
     }
 
-    override fun startSeenByPlayer(player: ServerPlayer?) {
+    override fun startSeenByPlayer(player: ServerPlayer) {
         super.startSeenByPlayer(player)
         bossBar?.addPlayer(player)
     }
 
-    override fun stopSeenByPlayer(player: ServerPlayer?) {
+    override fun stopSeenByPlayer(player: ServerPlayer) {
         super.stopSeenByPlayer(player)
         bossBar?.removePlayer(player)
     }
 
-    final override fun readAdditionalSaveData(nbt: CompoundTag?) {
-        super.readAdditionalSaveData(nbt)
+    final override fun readAdditionalSaveData(input: ValueInput) {
+        super.readAdditionalSaveData(input)
+        nbtHandler?.fromTag(input)
     }
 
     // Todo: Make handler hooks final [handleStatus, onTrackedDataSet, move, fromTag, toTag]
-    override fun handleStatus(status: Byte) {
+    override fun handleEntityEvent(status: Byte) {
         statusHandler?.handleClientStatus(status)
         super.handleEntityEvent(status)
     }
 
-    override fun onTrackedDataSet(data: EntityDataAccessor<*>) {
+    override fun onSyncedDataUpdated(data: EntityDataAccessor<*>) {
         super.onSyncedDataUpdated(data)
         trackedDataHandler?.onTrackedDataSet(data)
     }
 
-    final override fun canHaveStatusEffect(effect: MobEffectInstance): Boolean {
+    final override fun canBeAffected(effect: MobEffectInstance): Boolean {
         val statusEffectHandler = statusEffectHandler
         if (statusEffectHandler != null) return statusEffectHandler.canHaveStatusEffect(effect)
         return super.canBeAffected(effect)
     }
 
-    final override fun damage(source: DamageSource, amount: Float): Boolean {
+    final override fun hurtServer(level: ServerLevel, source: DamageSource, amount: Float): Boolean {
         val stats = EntityStats(this)
         val handler = damageHandler
-        if (!level().isClientSide) {
-            handler?.beforeDamage(stats, source, amount)
-        }
-        val result = if (handler != null) {
-            handler.shouldDamage(this, source, amount) && super.hurtClient(source, amount)
-        } else {
-            super.hurtClient(source, amount)
-        }
-        if (!level().isClientSide) {
-            handler?.afterDamage(stats, source, amount, result)
-        }
+        handler?.beforeDamage(stats, source, amount)
+        val result = (handler == null || handler.shouldDamage(this, source, amount)) &&
+            super.hurtServer(level, source, amount)
+        handler?.afterDamage(stats, source, amount, result)
         return result
     }
 
@@ -151,9 +145,9 @@ abstract class BaseEntity(entityType: EntityType<out PathfinderMob>, world: Leve
         if (moveHandler == null || shouldDoDefault) super.move(type, movement)
     }
 
-    override fun writeNbt(nbt: CompoundTag?): CompoundTag {
-        val superTag = super.saveWithoutId(nbt)
-        return nbtHandler?.toTag(superTag) ?: superTag
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        super.addAdditionalSaveData(output)
+        nbtHandler?.toTag(output)
     }
 
     fun safeGetTargetPos(): Vec3 {

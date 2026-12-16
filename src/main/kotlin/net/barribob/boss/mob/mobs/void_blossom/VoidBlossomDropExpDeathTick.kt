@@ -25,12 +25,12 @@ class VoidBlossomDropExpDeathTick(
         val expTicks = 20
         val expPerTick = (exp / expTicks.toFloat()).toInt()
         val fallDirection = entity.forward.planeProject(VecUtils.yAxis).yRot(180f)
-        val originPos = entity.position().add(VecUtils.yAxis.multiply(2.0))
+        val originPos = entity.position().add(VecUtils.yAxis.scale(2.0))
 
         eventScheduler.addEvent(TimedEvent({
             val pos = originPos
-                .add(RandomUtils.randVec().multiply(2.0))
-                .add(fallDirection.multiply(RandomUtils.double(6.0) + 6.0))
+                .add(RandomUtils.randVec().scale(2.0))
+                .add(fallDirection.scale(RandomUtils.double(6.0) + 6.0))
 
             VanillaCopies.awardExperience(
                 expPerTick,

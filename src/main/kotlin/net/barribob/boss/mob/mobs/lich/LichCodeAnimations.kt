@@ -1,19 +1,18 @@
 package net.barribob.boss.mob.mobs.lich
 
-import net.barribob.boss.mob.GeoModel
 import net.barribob.boss.mob.utils.animation.ICodeAnimations
 import net.barribob.maelstrom.static_utilities.MathUtils
 import net.minecraft.util.Mth
-import software.bernie.geckolib.animation.AnimationState
+import com.geckolib.renderer.base.BoneSnapshots
 
 class LichCodeAnimations : ICodeAnimations<LichEntity> {
-    override fun animate(animatable: LichEntity, data: AnimationState<*>, geoModel: GeoModel<LichEntity>) {
-        val bodyYaw = Mth.lerpAngleDegrees(data.partialTick, animatable.yBodyRotO, animatable.yBodyRot)
-        val headYaw = Mth.lerpAngleDegrees(data.partialTick, animatable.yHeadRotO, animatable.yHeadRot)
+    override fun extract(animatable: LichEntity, partialTicks: Float): (BoneSnapshots) -> Unit {
+        val bodyYaw = Mth.rotLerp(partialTicks, animatable.yBodyRotO, animatable.yBodyRot)
+        val headYaw = Mth.rotLerp(partialTicks, animatable.yHeadRotO, animatable.yHeadRot)
 
-        val headPitch = Mth.lerp(data.partialTick, animatable.xRotO, animatable.xRot)
+        val headPitch = Mth.lerp(partialTicks, animatable.xRotO, animatable.xRot)
 
-        val velocity = MathUtils.lerpVec(data.partialTick, animatable.velocityHistory.get(1), animatable.velocityHistory.get())
+        val velocity = MathUtils.lerpVec(partialTicks, animatable.velocityHistory.get(1), animatable.velocityHistory.get())
 
         val neutralPoseDegree = 30
         val maxDegreeVariation = 15
@@ -22,9 +21,10 @@ class LichCodeAnimations : ICodeAnimations<LichEntity> {
         val yaw = headYaw - bodyYaw
         val adjustedHeadPitch = headPitch - bodyPitch
 
-        val model = geoModel.getBakedModel(geoModel.getModelResource(animatable))
-        model.getBone("code_root").ifPresent { it.rotX = -Math.toRadians(bodyPitch).toFloat() }
-        model.getBone("headBase").ifPresent { it.rotX = -Math.toRadians(adjustedHeadPitch).toFloat() }
-        model.getBone("headBase").ifPresent { it.rotY = Math.toRadians(yaw.toDouble()).toFloat() }
+        return { snapshots ->
+            snapshots.ifPresent("code_root") { it.setRotX(-Math.toRadians(bodyPitch).toFloat()) }
+            snapshots.ifPresent("headBase") { it.setRotX(-Math.toRadians(adjustedHeadPitch).toFloat()) }
+            snapshots.ifPresent("headBase") { it.setRotY(Math.toRadians(yaw.toDouble()).toFloat()) }
+        }
     }
 }

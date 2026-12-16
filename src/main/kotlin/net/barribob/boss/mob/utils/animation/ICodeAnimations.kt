@@ -1,9 +1,8 @@
 package net.barribob.boss.mob.utils.animation
 
-import net.barribob.boss.mob.GeoModel
 import com.geckolib.animatable.GeoAnimatable
-import software.bernie.geckolib.animation.AnimationState
+import com.geckolib.renderer.base.BoneSnapshots
 
-fun interface ICodeAnimations<T>  where T : GeoAnimatable {
-    fun animate(animatable: T, data: AnimationState<*>, geoModel: GeoModel<T>)
+fun interface ICodeAnimations<T> where T : GeoAnimatable {
+    fun extract(animatable: T, partialTicks: Float): ((BoneSnapshots) -> Unit)?
 }

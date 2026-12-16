@@ -114,7 +114,7 @@ class SpikeWaveAction(
         pitch: Float
     ) {
         for (dir in Direction.Plane.HORIZONTAL) {
-            val pos = entity.position().add(Vec3(dir.step()).multiply(radius))
+            val pos = entity.position().add(Vec3(dir.step()).scale(radius))
             world.playSound(pos, soundEvent, SoundSource.HOSTILE, volume, pitch, 64.0)
         }
     }

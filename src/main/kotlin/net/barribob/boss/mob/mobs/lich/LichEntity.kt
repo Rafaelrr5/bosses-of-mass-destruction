@@ -29,7 +29,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal
 import net.minecraft.world.BossEvent
 import net.minecraft.server.level.ServerBossEvent
 import net.minecraft.world.damagesource.DamageSource
-import net.minecraft.world.entity.monster.Phantom
+import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.player.Player
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.level.ServerLevel
@@ -85,13 +85,11 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
         StagedDamageHandler(hpPercentRageModes) { world.broadcastEntityEvent(this, hpBelowThresholdStatus) },
         DamagedAttackerNotSeen(this) { if(it is ServerPlayer) teleportAction.performTeleport(it) },
         moveLogic, damageMemory )
-    override val bossBar = ServerBossEvent(this.displayName, BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS)
+    override val bossBar = ServerBossEvent(java.util.UUID.randomUUID(), this.displayName, BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS)
     override val serverTick = CompositeEntityTick(cappedHeal, moveLogic)
     override val clientTick = lichParticles
 
     init {
-        ignoreCameraFrustum = true
-
         if (!world.isClientSide) {
             val attackHelper = LichActions(this, moveLogic)
             val moveHelper = LichMovement(this)
@@ -106,14 +104,14 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
 
     override fun registerControllers(data: AnimatableManager.ControllerRegistrar) {
         animationHolder.registerControllers(data)
-        data.add(AnimationController(this, "skull_float", 0, AnimationUtils.createIdlePredicate("skull_float")))
-        data.add(AnimationController(this, "float", 0, AnimationUtils.createIdlePredicate("float")))
-        data.add(AnimationController(this, "book_idle", 0, AnimationUtils.createIdlePredicate("book_idle")))
+        data.add(AnimationController("skull_float", 0, AnimationUtils.createIdlePredicate("skull_float")))
+        data.add(AnimationController("float", 0, AnimationUtils.createIdlePredicate("float")))
+        data.add(AnimationController("book_idle", 0, AnimationUtils.createIdlePredicate("book_idle")))
     }
 
     fun inLineOfSight(target: Entity) : Boolean {
-        val hasDirectLineOfSight = VanillaCopies.hasDirectLineOfSight(eyePos, target.eyePos(), level(), this)
-        val directionToLich = MathUtils.unNormedDirection(target.eyePos(), eyePos)
+        val hasDirectLineOfSight = VanillaCopies.hasDirectLineOfSight(eyePos(), target.eyePos(), level(), this)
+        val directionToLich = MathUtils.unNormedDirection(target.eyePos(), eyePos())
         val facingSameDirection = MathUtils.facingSameDirection(target.lookAngle, directionToLich)
         return hasDirectLineOfSight && facingSameDirection
     }
@@ -124,12 +122,16 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
 
     override fun serverTick(serverWorld: ServerLevel) {
         if (shouldSetToNighttime) {
-            serverWorld.dayTime = LichUtils.timeToNighttime(serverWorld.dayTime)
+            serverWorld.dimensionType().defaultClock().ifPresent { clock ->
+                val ticks = serverWorld.clockManager().getInstance(clock).totalTicks()
+                val nighttime = LichUtils.timeToNighttime(ticks)
+                if (ticks != nighttime) serverWorld.clockManager().setTotalTicks(clock, nighttime)
+            }
         }
     }
 
-    override fun canCollideWith(other: Entity?): Boolean = collides
-    override fun causeFallDamage(fallDistance: Float, damageMultiplier: Float, damageSource: DamageSource?) = false
+    override fun canCollideWith(other: Entity): Boolean = collides
+    override fun causeFallDamage(fallDistance: Double, damageMultiplier: Float, damageSource: DamageSource) = false
     override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, level())
     override fun getHurtSound(source: DamageSource) = Mod.sounds.lichHurt
     override fun getDeathSound(): SoundEvent = Mod.sounds.lichDeath
@@ -137,23 +139,27 @@ class LichEntity(entityType: EntityType<out LichEntity>, world: Level, private v
     override fun onClimbable(): Boolean = false
     private fun cancelAttackAction() = isDeadOrDying || target == null
 
-    override fun onDeath(source: DamageSource?) {
+    override fun die(source: DamageSource) {
         val expTicks = 18
         val expPerTick = (mobConfig.experienceDrop / expTicks.toFloat()).toInt()
         preTickEvents.addEvent(TimedEvent({
             VanillaCopies.awardExperience(expPerTick, eyePos(), level())
         }, 0, expTicks))
 
-        level().getEntities(EntityType.PHANTOM, AABB(blockPosition()).inflate(100.0, 100.0, 100.0)) { true }.forEach(Phantom::kill)
+        val world = level()
+        if (world is ServerLevel) {
+            world.getEntities(EntityTypes.PHANTOM, AABB(blockPosition()).inflate(100.0, 100.0, 100.0)) { true }
+                .forEach { it.kill(world) }
+        }
 
         super.die(source)
     }
 
-    override fun fall(
+    override fun checkFallDamage(
         heightDifference: Double,
         onGround: Boolean,
-        landedState: BlockState?,
-        landedPosition: BlockPos?,
+        landedState: BlockState,
+        landedPosition: BlockPos,
     ) {
     }
 

@@ -66,7 +66,7 @@ class VoidBlossomEntity(entityType: EntityType<out PathfinderMob>, world: Level,
     private val targetSwitcher = TargetSwitcher(this, damageMemory)
     private var shouldSpawnBlossoms = BooleanFlag()
     private val hpDetector = StagedDamageHandler(hpMilestones) { shouldSpawnBlossoms.flag() }
-    override val bossBar = ServerBossEvent(this.displayName, BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.NOTCHED_12)
+    override val bossBar = ServerBossEvent(java.util.UUID.randomUUID(), this.displayName, BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.NOTCHED_12)
     val clientSpikeHandler = VoidBlossomClientSpikeHandler()
     override val clientTick = clientSpikeHandler
     override val serverTick = CompositeEntityTick(
@@ -80,7 +80,6 @@ class VoidBlossomEntity(entityType: EntityType<out PathfinderMob>, world: Level,
     )
     override val damageHandler = CompositeDamageHandler(hpDetector, hitboxes.getDamageHandlers(), damageMemory)
     init {
-        ignoreCameraFrustum = true
 
         if (!world.isClientSide && world is ServerLevel) {
             val attackHandler = VoidBlossomAttacks(this, preTickEvents, { shouldSpawnBlossoms.getAndReset() }, targetSwitcher)
@@ -123,7 +122,7 @@ class VoidBlossomEntity(entityType: EntityType<out PathfinderMob>, world: Level,
     override fun getCompoundBoundingBox(bounds: AABB?): CompoundOrientedBox = hitboxHelper.getBounds().getBox(bounds)
     override fun getBounds(): EntityBounds = hitboxHelper.getBounds()
     override fun isInWall(): Boolean = false
-    override fun getHurtSound(source: DamageSource?): SoundEvent = Mod.sounds.voidBlossomHurt
+    override fun getHurtSound(source: DamageSource): SoundEvent = Mod.sounds.voidBlossomHurt
     override fun getDeathSound(): SoundEvent = Mod.sounds.voidBlossomHurt
     override fun getSoundVolume(): Float = 1.5f
     override fun checkDespawn() = ModUtils.preventDespawnExceptPeaceful(this, level())

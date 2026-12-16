@@ -12,7 +12,7 @@ class VelocitySteering(private val entity: IEntity, private val maxVelocity: Dou
     override fun accelerateTo(target: Vec3): Vec3 = target
         .subtract(entity.getPos())
         .normalize()
-        .multiply(maxVelocity)
+        .scale(maxVelocity)
         .subtract(entity.getVel())
-        .multiply(inverseMass)
+        .scale(inverseMass)
 }

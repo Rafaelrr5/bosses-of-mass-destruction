@@ -23,7 +23,7 @@ class VoidBlossomHitboxes(entity: VoidBlossomEntity) {
             .add(neck).setBoundOrigin(1.0, 1.0, 3.5).setStructurePos(.0, 3.75, 1.25).setParent(rootBoxYaw).build()
             .add(flower).setBoundOrigin(4.0, 4.0, 1.0).setStructurePos(.0, 3.75, 3.5).setParent(rootBoxYaw).build()
             .add(flowerBottom).setBoundOrigin(1.0, 1.0, 0.5).setStructurePos(0.0, -2.5, -.5).setParent(flower).build()
-            .overrideCollisionBox(collisionHitbox).factory.create(),
+            .overrideCollisionBox(collisionHitbox).asProvider().create(),
         rootBoxYaw,
         collisionHitbox,
         listOf(neck, rootBoxYaw)
@@ -34,7 +34,7 @@ class VoidBlossomHitboxes(entity: VoidBlossomEntity) {
             .add(rootBoxYaw).setBoundOrigin(1.0, 5.5, 1.5).setStructurePos(.0, 2.75, 0.0).build()
             .add(neck).setBoundOrigin(1.0, 1.0, 1.0).setStructurePos(.0, 2.25, 1.25).setParent(rootBoxYaw).build()
             .add(flower).setBoundOrigin(4.0, 4.0, 1.0).setStructurePos(.0, 2.0, 2.0).setParent(rootBoxYaw).build()
-            .overrideCollisionBox(collisionHitbox).factory.create(),
+            .overrideCollisionBox(collisionHitbox).asProvider().create(),
         rootBoxYaw,
         collisionHitbox,
         listOf(neck, rootBoxYaw)
@@ -44,7 +44,7 @@ class VoidBlossomHitboxes(entity: VoidBlossomEntity) {
         EntityBounds.builder()
             .add(rootBoxYaw).setBoundOrigin(1.0, 9.0, 1.0).setStructurePos(.0, 4.5, 0.0).build()
             .add(flower).setBoundOrigin(4.0, 1.0, 4.0).setStructurePos(.0, 5.0, 0.0).setParent(rootBoxYaw).build()
-            .overrideCollisionBox(collisionHitbox).factory.create(),
+            .overrideCollisionBox(collisionHitbox).asProvider().create(),
         rootBoxYaw,
         collisionHitbox,
         listOf(rootBoxYaw)
@@ -54,7 +54,7 @@ class VoidBlossomHitboxes(entity: VoidBlossomEntity) {
         EntityBounds.builder()
             .add(rootBoxYaw).setBoundOrigin(1.0, 6.5, 1.0).setStructurePos(.0, 3.25, 0.0).build()
             .add(flower).setBoundOrigin(4.0, 1.0, 4.0).setStructurePos(.0, 3.75, 0.0).setParent(rootBoxYaw).build()
-            .overrideCollisionBox(collisionHitbox).factory.create(),
+            .overrideCollisionBox(collisionHitbox).asProvider().create(),
         rootBoxYaw,
         collisionHitbox,
         listOf(rootBoxYaw)
@@ -64,7 +64,7 @@ class VoidBlossomHitboxes(entity: VoidBlossomEntity) {
         EntityBounds.builder()
             .add(rootBoxYaw).setBoundOrigin(1.0, 4.0, 1.0).setStructurePos(.0, 2.0, 0.0).build()
             .add(flower).setBoundOrigin(4.0, 1.0, 4.0).setStructurePos(.0, 2.5, 0.0).setParent(rootBoxYaw).build()
-            .overrideCollisionBox(collisionHitbox).factory.create(),
+            .overrideCollisionBox(collisionHitbox).asProvider().create(),
         rootBoxYaw,
         collisionHitbox,
         listOf(rootBoxYaw)
@@ -73,7 +73,7 @@ class VoidBlossomHitboxes(entity: VoidBlossomEntity) {
         entity,
         EntityBounds.builder()
             .add(rootBoxYaw).setBoundOrigin(1.5, 3.75, 1.5).setStructurePos(.0, 3.75 * 0.5, 0.0).build()
-            .overrideCollisionBox(collisionHitbox).factory.create(),
+            .overrideCollisionBox(collisionHitbox).asProvider().create(),
         rootBoxYaw,
         collisionHitbox,
         listOf(rootBoxYaw)
@@ -83,7 +83,7 @@ class VoidBlossomHitboxes(entity: VoidBlossomEntity) {
         EntityBounds.builder()
             .add(rootBoxYaw).setBoundOrigin(1.0, 8.0, 1.0).setStructurePos(.0, 4.0, 0.0).build()
             .add(flower).setBoundOrigin(2.0, 3.0, 3.0).setStructurePos(.0, 5.5, -1.0).setParent(rootBoxYaw).build()
-            .overrideCollisionBox(collisionHitbox).factory.create(),
+            .overrideCollisionBox(collisionHitbox).asProvider().create(),
         rootBoxYaw,
         collisionHitbox,
         listOf(rootBoxYaw)

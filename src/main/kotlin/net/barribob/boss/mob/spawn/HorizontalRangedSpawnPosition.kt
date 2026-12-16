@@ -15,7 +15,7 @@ class HorizontalRangedSpawnPosition(
         val randomOffset = random.getVector().normalize()
         val horizontalAddition = randomOffset.planeProject(VecUtils.yAxis).normalize()
         val coercedRandomOffset = randomOffset.add(horizontalAddition).normalize()
-            .multiply(randomOffset.length()
+            .scale(randomOffset.length()
                 .coerceAtLeast(minDistance)
                 .coerceAtMost(maxDistance))
         return position.add(coercedRandomOffset)

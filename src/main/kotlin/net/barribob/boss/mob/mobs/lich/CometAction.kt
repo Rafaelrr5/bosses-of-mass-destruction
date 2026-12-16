@@ -79,6 +79,6 @@ class CometAction(
         const val cometThrowDelay = 60
         const val cometParticleSummonDelay = 15
         const val cometThrowCooldown = 80
-        fun getCometLaunchOffset(): Vec3 = VecUtils.yAxis.multiply(2.0)
+        fun getCometLaunchOffset(): Vec3 = VecUtils.yAxis.scale(2.0)
     }
 }

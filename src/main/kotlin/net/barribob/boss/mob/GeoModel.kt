@@ -1,26 +1,35 @@
 package net.barribob.boss.mob
 
-import net.barribob.boss.mob.utils.animation.ICodeAnimations
-import net.barribob.boss.render.ITextureProvider
-import net.minecraft.client.renderer.rendertype.RenderType
-import net.minecraft.resources.Identifier
 import com.geckolib.animatable.GeoAnimatable
-import software.bernie.geckolib.animation.AnimationState
+import com.geckolib.constant.dataticket.DataTicket
 import com.geckolib.model.GeoModel
+import com.geckolib.renderer.base.GeoRenderState
+import net.barribob.boss.mob.utils.animation.ICodeAnimations
+import net.barribob.boss.render.CodeAnimationTask
+import net.barribob.boss.render.ITextureProvider
+import net.minecraft.resources.Identifier
 
 class GeoModel<T>(
     private val modelLocation: (T) -> Identifier,
     private val textureProvider: ITextureProvider<T>,
     private val animationLocation: Identifier,
-    private val codeAnimations: ICodeAnimations<T> = ICodeAnimations { _, _, _ -> },
-    private val renderLayer: (Identifier) -> RenderType = { RenderType.getEntityCutout(it) } 
+    private val codeAnimations: ICodeAnimations<T> = ICodeAnimations { _, _ -> null },
 ) : GeoModel<T>() where T : GeoAnimatable {
-    override fun getModelResource(animatable: T): Identifier = modelLocation(animatable)
-    override fun getTextureResource(animatable: T): Identifier = textureProvider.getTexture(animatable)
+    override fun getModelResource(state: GeoRenderState): Identifier = requireNotNull(state.getGeckolibData(MODEL))
+    override fun getTextureResource(state: GeoRenderState): Identifier = requireNotNull(state.getGeckolibData(TEXTURE))
     override fun getAnimationResource(animatable: T): Identifier = animationLocation
-    override fun getRenderType(animatable: T, texture: Identifier): RenderType = renderLayer(texture)
 
-    override fun setCustomAnimations(entity: T, instanceId: Long, customPredicate: AnimationState<T>?) {
-        if (customPredicate != null) codeAnimations.animate(entity, customPredicate, this)
+    override fun addAdditionalStateData(animatable: T, relatedObject: Any?, state: GeoRenderState) {
+        super.addAdditionalStateData(animatable, relatedObject, state)
+        state.addGeckolibData(MODEL, modelLocation(animatable))
+        state.addGeckolibData(TEXTURE, textureProvider.getTexture(animatable))
+        codeAnimations.extract(animatable, state.getPartialTick())?.let {
+            state.addGeckolibData(CodeAnimationTask.TICKET, CodeAnimationTask(it))
+        }
+    }
+
+    companion object {
+        private val MODEL = DataTicket.create("bomd:model_resource", Identifier::class.java)
+        private val TEXTURE = DataTicket.create("bomd:texture_resource", Identifier::class.java)
     }
 }

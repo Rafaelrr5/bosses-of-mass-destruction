@@ -1,47 +1,43 @@
 package net.barribob.boss.mob.mobs.void_blossom
 
+import com.geckolib.cache.model.GeoBone
+import net.barribob.boss.render.EntityRenderTask
 import net.barribob.boss.render.IBoneLight
 import net.barribob.boss.render.IRenderer
 import net.barribob.maelstrom.static_utilities.MathUtils
-import net.minecraft.client.renderer.MultiBufferSource
-import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.world.entity.Entity
 import org.joml.Vector4f
-import software.bernie.geckolib.cache.`object`.GeoBone
 
 class VoidBlossomBoneLight : IBoneLight, IRenderer<VoidBlossomEntity> {
-    private var entity: VoidBlossomEntity? = null
-    private var partialTicks: Float? = null
+    private var colorMultiplier = 1f
 
     override fun getLightForBone(bone: GeoBone, packedLight: Int): Int {
-        return if (bone.name.contains("Spike") || bone.name.contains("Thorn") || bone.name.contains("FlowerCenter")) {
+        val name = bone.name()
+        return if (name.contains("Spike") || name.contains("Thorn") || name.contains("FlowerCenter")) {
             IBoneLight.fullbright
         } else {
             packedLight
         }
     }
 
-    override fun getColorForBone(bone: GeoBone, rgbaColor: Vector4f): Vector4f {
-        val entity = entity ?: return rgbaColor
-        val partialTicks = partialTicks ?: 0f
-        val newColor = Vector4f(rgbaColor.x, rgbaColor.y, rgbaColor.z, rgbaColor.w)
+    override fun captureFor(entity: Entity): IBoneLight {
+        val multiplier = colorMultiplier
+        return object : IBoneLight {
+            override fun getLightForBone(bone: GeoBone, packedLight: Int) =
+                this@VoidBlossomBoneLight.getLightForBone(bone, packedLight)
 
-        if(entity.isDeadOrDying) {
-            val interceptedTime = MathUtils.ratioLerp(entity.deathTime.toFloat(), 0.5f, LightBlockRemover.deathMaxAge, partialTicks)
-            newColor.mul(1f - interceptedTime * 0.5f)
+            override fun getColorForBone(bone: GeoBone, rgbaColor: Vector4f): Vector4f =
+                Vector4f(rgbaColor).mul(multiplier)
         }
-
-        return newColor
     }
 
-    override fun render(
-        entity: VoidBlossomEntity,
-        yaw: Float,
-        partialTicks: Float,
-        matrices: PoseStack,
-        vertexConsumers: MultiBufferSource,
-        light: Int
-    ) {
-        this.entity = entity
-        this.partialTicks = partialTicks
+    override fun extractRenderTask(entity: VoidBlossomEntity, partialTicks: Float): EntityRenderTask? {
+        colorMultiplier = if (entity.isDeadOrDying) {
+            val deathProgress = MathUtils.ratioLerp(entity.deathTime.toFloat(), 0.5f, LightBlockRemover.deathMaxAge, partialTicks)
+            1f - deathProgress * 0.5f
+        } else {
+            1f
+        }
+        return null
     }
 }

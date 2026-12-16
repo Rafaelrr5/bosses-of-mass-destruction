@@ -12,10 +12,9 @@ import net.barribob.maelstrom.general.random.ModRandom
 import net.minecraft.world.entity.Entity
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.TagParser
-import net.minecraft.core.registries.BuiltInRegistries
+import net.minecraft.world.entity.EntityTypes
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundSource
-import net.minecraft.resources.Identifier
 import net.minecraft.world.phys.Vec3
 
 class MinionAction(
@@ -68,7 +67,7 @@ class MinionAction(
         const val minionSummonParticleDelay = 10
         const val minionSummonCooldown = 80
         const val summonId = "minecraft:phantom"
-        val summonNbt: CompoundTag = TagParser.parse("{Health:14,Size:2,Attributes:[{Name:\"generic.max_health\",Base:14f}]}")
-        val summonEntityType = BuiltInRegistries.ENTITY_TYPE[Identifier.of(summonId)]
+        val summonNbt: CompoundTag = TagParser.parseCompoundFully("{Health:14,size:2,attributes:[{id:\"minecraft:max_health\",base:14.0d}]}")
+        val summonEntityType = EntityTypes.PHANTOM
     }
 }

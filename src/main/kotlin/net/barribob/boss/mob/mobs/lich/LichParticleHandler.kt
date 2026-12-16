@@ -26,7 +26,7 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
         .brightness(Particles.FULL_BRIGHT)
     private val summonCometParticleBuilder = ParticleFactories.cometTrail().colorVariation(0.5)
     private val flameRingFactory = ParticleFactories.soulFlame()
-        .color { MathUtils.lerpVec(it, ModColors.WHITE, ModColors.WHITE.multiply(0.5)) }
+        .color { MathUtils.lerpVec(it, ModColors.WHITE, ModColors.WHITE.scale(0.5)) }
         .age(0, 7)
     private val minionSummonParticleBuilder = ParticleFactories.soulFlame()
         .color(ModColors.WHITE)
@@ -53,7 +53,7 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
 
     override fun tick(world: ClientLevel) {
         if (entity.random.nextDouble() > 0.9) idleParticles.build(
-            entity.position().subtract(VecUtils.yAxis).add(RandomUtils.randVec().multiply(2.0)), entity.deltaMovement
+            entity.position().subtract(VecUtils.yAxis).add(RandomUtils.randVec().scale(2.0)), entity.deltaMovement
         )
     }
 
@@ -101,13 +101,13 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
     private fun minionEffect() {
         eventScheduler.addEvent(TimedEvent({
             minionSummonParticleBuilder.build(entity.eyePos()
-                .add(VecUtils.yAxis.multiply(1.0))
+                .add(VecUtils.yAxis.scale(1.0))
                 .add(
                     RandomUtils.randVec()
                     .planeProject(VecUtils.yAxis)
                     .normalize()
-                    .multiply(entity.random.nextGaussian())),
-                VecUtils.yAxis.multiply(RandomUtils.double(0.2) + 0.2))
+                    .scale(entity.random.nextGaussian())),
+                VecUtils.yAxis.scale(RandomUtils.double(0.2) + 0.2))
         },
             minionSummonParticleDelay,
             minionSummonDelay - minionSummonParticleDelay,
@@ -186,7 +186,7 @@ class LichParticleHandler(val entity: LichEntity, val eventScheduler: EventSched
     private fun spawnTeleportParticles() {
         teleportParticleBuilder.build(entity.eyePos()
             .add(RandomUtils.randVec()
-                .multiply(3.0)))
+                .scale(3.0)))
     }
 
     private fun animatedParticleMagicCircle(radius: Double, points: Int, time: Int, rotationDegrees: Float): Vec3? {

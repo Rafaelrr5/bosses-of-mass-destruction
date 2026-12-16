@@ -1,8 +1,9 @@
 package net.barribob.boss.mob.utils
 
-import net.minecraft.nbt.CompoundTag
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 
 interface INbtHandler {
-    fun toTag(tag: CompoundTag): CompoundTag
-    fun fromTag(tag: CompoundTag)
+    fun toTag(tag: ValueOutput)
+    fun fromTag(tag: ValueInput)
 }
