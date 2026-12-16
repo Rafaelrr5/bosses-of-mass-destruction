@@ -51,6 +51,8 @@ dependencies {
             'org.hamcrest:hamcrest-library:2.2'
     )
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${project.junit_version}")
+    // Gradle 9 no longer ships the JUnit Platform launcher with the test worker
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
 
     // Vendored MultipartEntities (MIT), bundled jar-in-jar like the upstream jitpack artifact was
     implementation project(path: ":multipart-entities")
