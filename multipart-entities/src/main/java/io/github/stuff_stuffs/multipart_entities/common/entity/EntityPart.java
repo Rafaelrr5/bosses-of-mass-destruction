@@ -24,7 +24,7 @@ public final class EntityPart {
         this.offZ = offZ;
         rotation = QuaternionD.IDENTITY;
         if (center) {
-            box = box.offset(-box.minX - box.getXsize() / 2, -box.minY - box.getXsize() / 2, -box.minZ - box.getXsize() / 2);
+            box = box.move(-box.minX - box.getXsize() / 2, -box.minY - box.getXsize() / 2, -box.minZ - box.getXsize() / 2);
         }
         this.box = box;
         setX(0.0);

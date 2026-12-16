@@ -44,6 +44,10 @@ public final class CompoundOrientedBox extends AABB implements Iterable<Oriented
     }
 
     @Override
+    public AABB inflate(final double x, final double y, final double z) {
+        return expand(x, y, z);
+    }
+
     public AABB expand(final double x, final double y, final double z) {
         final List<OrientedBox> orientedBoxes = new ObjectArrayList<>(boxes.size());
         for (final OrientedBox box : boxes) {
@@ -52,16 +56,20 @@ public final class CompoundOrientedBox extends AABB implements Iterable<Oriented
 
         MutableBox overrideBox = null;
         if(this.overrideBox != null) {
-            overrideBox = new MutableBox(this.overrideBox.getBox().expand(x, y, z));
+            overrideBox = new MutableBox(this.overrideBox.getBox().inflate(x, y, z));
         }
 
         if (cached != null) {
-            return new CompoundOrientedBox(minX - x, minY - y, minZ - z, maxX + x, maxY + y, maxZ + z, orientedBoxes, cached.offset(x, y, z), overrideBox);
+            return new CompoundOrientedBox(minX - x, minY - y, minZ - z, maxX + x, maxY + y, maxZ + z, orientedBoxes, cached.move(x, y, z), overrideBox);
         }
         return new CompoundOrientedBox(minX - x, minY - y, minZ - z, maxX + x, maxY + y, maxZ + z, orientedBoxes, overrideBox);
     }
 
     @Override
+    public AABB move(final double x, final double y, final double z) {
+        return offset(x, y, z);
+    }
+
     public AABB offset(final double x, final double y, final double z) {
         final List<OrientedBox> orientedBoxes = new ObjectArrayList<>(boxes.size());
         for (final OrientedBox box : boxes) {
@@ -70,21 +78,29 @@ public final class CompoundOrientedBox extends AABB implements Iterable<Oriented
 
         MutableBox overrideBox = null;
         if(this.overrideBox != null) {
-            overrideBox = new MutableBox(this.overrideBox.getBox().offset(x, y, z));
+            overrideBox = new MutableBox(this.overrideBox.getBox().move(x, y, z));
         }
 
         if (cached != null) {
-            return new CompoundOrientedBox(minX + x, minY + y, minZ + z, maxX + x, maxY + y, maxZ + z, orientedBoxes, cached.offset(x, y, z), overrideBox);
+            return new CompoundOrientedBox(minX + x, minY + y, minZ + z, maxX + x, maxY + y, maxZ + z, orientedBoxes, cached.move(x, y, z), overrideBox);
         }
         return new CompoundOrientedBox(minX + x, minY + y, minZ + z, maxX + x, maxY + y, maxZ + z, orientedBoxes, overrideBox);
     }
 
     @Override
+    public AABB move(final BlockPos blockPos) {
+        return offset(blockPos);
+    }
+
     public AABB offset(final BlockPos blockPos) {
         return offset(blockPos.getX(), blockPos.getY(), blockPos.getZ());
     }
 
     @Override
+    public Optional<Vec3> clip(final Vec3 min, final Vec3 max) {
+        return raycast(min, max);
+    }
+
     public Optional<Vec3> raycast(final Vec3 min, final Vec3 max) {
         double t = Double.MAX_VALUE;
         for (final OrientedBox box : boxes) {
@@ -129,16 +145,16 @@ public final class CompoundOrientedBox extends AABB implements Iterable<Oriented
             return cached;
         }
         if(overrideBox != null) {
-            cached = Shapes.cuboid(overrideBox.getBox());
+            cached = Shapes.create(overrideBox.getBox());
             return cached;
         }
-        final double minX = getMin(Direction.Axis.X) + 0.0001;
-        final double minY = getMin(Direction.Axis.Y) + 0.0001;
-        final double minZ = getMin(Direction.Axis.Z) + 0.0001;
+        final double minX = min(Direction.Axis.X) + 0.0001;
+        final double minY = min(Direction.Axis.Y) + 0.0001;
+        final double minZ = min(Direction.Axis.Z) + 0.0001;
 
-        final double deltaX = getMax(Direction.Axis.X) - minX;
-        final double deltaY = getMax(Direction.Axis.Y) - minY;
-        final double deltaZ = getMax(Direction.Axis.Z) - minZ;
+        final double deltaX = max(Direction.Axis.X) - minX;
+        final double deltaY = max(Direction.Axis.Y) - minY;
+        final double deltaZ = max(Direction.Axis.Z) - minZ;
         double resolution = 4.0;
         final int xResolution = (int) Math.ceil(deltaX * resolution + 0.0001);
         final int yResolution = (int) Math.ceil(deltaY * resolution + 0.0001);
@@ -153,7 +169,7 @@ public final class CompoundOrientedBox extends AABB implements Iterable<Oriented
                     final double y = minY + k / resolution;
                     final AABB box = new AABB(x, y, z, x + 0.9999 / xResolution, y + 0.9999 / yResolution, z + 0.9999 / zResolution);
                     if (intersects(box)) {
-                        bitSet.set(i, k, j);
+                        bitSet.fill(i, k, j);
                     }
                 }
             }
@@ -189,7 +205,7 @@ public final class CompoundOrientedBox extends AABB implements Iterable<Oriented
 
     public double calculateMaxDistance(final Direction.Axis axis, final VoxelShape voxelShape, double maxDist) {
         for (final AABB boundingBox : toVoxelShape().toAabbs()) {
-            maxDist = voxelShape.calculateMaxDistance(axis, boundingBox, maxDist);
+            maxDist = voxelShape.collide(axis, boundingBox, maxDist);
             if (Math.abs(maxDist) < 0.0001) {
                 return 0;
             }

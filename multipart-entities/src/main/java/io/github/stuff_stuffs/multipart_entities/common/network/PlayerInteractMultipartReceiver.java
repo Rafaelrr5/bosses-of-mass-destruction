@@ -19,16 +19,22 @@ public class PlayerInteractMultipartReceiver {
         final InteractionHand hand = interactPacket.hand();
         final boolean isSneaking = interactPacket.isSneaking();
         minecraftServer.execute(() -> {
-            serverPlayerEntity.setShiftKeyDown(isSneaking);
-            final ServerLevel world = serverPlayerEntity.getServerWorld();
+            final ServerLevel world = serverPlayerEntity.level();
             final Entity entity = world.getEntity(entityId);
-            assert entity != null;
+            if (!(entity instanceof MultipartAwareEntity multipart) || !multipart.getBounds().hasPart(part)
+                    || !world.getWorldBorder().isWithinBounds(entity.blockPosition())
+                    || !serverPlayerEntity.isWithinEntityInteractionRange(entity, 3.0)) {
+                return;
+            }
+            serverPlayerEntity.setShiftKeyDown(isSneaking);
             if (interactionType == PlayerInteractMultipartEntity.InteractionType.INTERACT) {
-                entity.interact(serverPlayerEntity, hand);
+                // The original payload names a part but does not carry an exact hit position.
+                entity.interact(serverPlayerEntity, hand, multipart.getBounds().getPart(part).getBox().getCenter().subtract(entity.position()));
             } else if (interactionType == PlayerInteractMultipartEntity.InteractionType.ATTACK) {
-                if (entity instanceof MultipartAwareEntity) {
-                    ((MultipartAwareEntity) entity).setNextDamagedPart(part);
+                if (serverPlayerEntity.isSpectator() || !entity.isAttackable() || entity == serverPlayerEntity) {
+                    return;
                 }
+                multipart.setNextDamagedPart(part);
                 serverPlayerEntity.attack(entity);
             } else {
                 throw new RuntimeException();
@@ -37,9 +43,9 @@ public class PlayerInteractMultipartReceiver {
     }
 
     public static void init() {
-        PayloadTypeRegistry.playC2S().register(InteractPacket.PACKET_ID, InteractPacket.PACKET_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(InteractPacket.PACKET_ID, InteractPacket.PACKET_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(InteractPacket.PACKET_ID, (payload, context) -> {
-            PlayerInteractMultipartReceiver.receive(context.player().server, context.player(), payload);
+            PlayerInteractMultipartReceiver.receive(context.server(), context.player(), payload);
         });
     }
 }

@@ -12,14 +12,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 public abstract class MixinEntity {
-    @Inject(method = "getBoundingBox", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getBoundingBox()Lnet/minecraft/world/phys/AABB;", at = @At("RETURN"), cancellable = true)
     private void getBoundingBox(CallbackInfoReturnable<AABB> cir) {
         if (this instanceof MultipartEntity) {
             cir.setReturnValue(((MultipartEntity) this).getCompoundBoundingBox(cir.getReturnValue()));
         }
     }
 
-    @Inject(method = "setPos", at = @At("TAIL"), cancellable = true)
+    @Inject(method = "setPos(DDD)V", at = @At("TAIL"))
     private void setPos(double x, double y, double z, CallbackInfo ci) {
         if (this instanceof MultipartAwareEntity) {
             ((MultipartAwareEntity)this).onSetPos(x, y, z);

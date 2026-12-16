@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AABB.class)
 public class MixinBox {
-    @Inject(method = "intersects(Lnet/minecraft/util/math/AABB;)Z", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "intersects(Lnet/minecraft/world/phys/AABB;)Z", at = @At("HEAD"), cancellable = true)
     private void hook(final AABB box, final CallbackInfoReturnable<Boolean> cir) {
         if (box instanceof CompoundOrientedBox) {
             cir.setReturnValue(box.intersects((AABB) (Object) this));

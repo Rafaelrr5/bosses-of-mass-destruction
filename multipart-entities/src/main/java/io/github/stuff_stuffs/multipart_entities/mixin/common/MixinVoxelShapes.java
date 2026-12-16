@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Shapes.class)
 public class MixinVoxelShapes {
-    @Inject(method = "cuboid(Lnet/minecraft/util/math/AABB;)Lnet/minecraft/world/phys/shapes/VoxelShape;", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "create(Lnet/minecraft/world/phys/AABB;)Lnet/minecraft/world/phys/shapes/VoxelShape;", at = @At("HEAD"), cancellable = true)
     private static void hook(final AABB box, final CallbackInfoReturnable<VoxelShape> cir) {
         if (box instanceof CompoundOrientedBox) {
             cir.setReturnValue(((CompoundOrientedBox) box).toVoxelShape());

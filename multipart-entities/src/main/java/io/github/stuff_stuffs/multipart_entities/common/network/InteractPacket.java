@@ -8,7 +8,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.resources.Identifier;
 
 public record InteractPacket(int id, String part, PlayerInteractMultipartEntity.InteractionType interactionType, InteractionHand hand, boolean isSneaking) implements CustomPacketPayload {
-    public static final CustomPacketPayload.Type<InteractPacket> PACKET_ID = new CustomPacketPayload.Type<>(Identifier.of("multipart_entities", "interact"));
+    public static final CustomPacketPayload.Type<InteractPacket> PACKET_ID = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("multipart_entities", "interact"));
     public static final StreamCodec<RegistryFriendlyByteBuf, InteractPacket> PACKET_CODEC = StreamCodec.of(InteractPacket::write2, InteractPacket::new);
 
     public static void write2(RegistryFriendlyByteBuf buf, InteractPacket packet) {
@@ -20,11 +20,15 @@ public record InteractPacket(int id, String part, PlayerInteractMultipartEntity.
     }
     
     public InteractPacket(RegistryFriendlyByteBuf buf) {
-        this(buf.readVarInt(), buf.readString(32767), buf.readEnum(PlayerInteractMultipartEntity.InteractionType.class), buf.readEnum(InteractionHand.class), buf.readBoolean());
+        this(buf.readVarInt(), buf.readUtf(32767), buf.readEnum(PlayerInteractMultipartEntity.InteractionType.class), buf.readEnum(InteractionHand.class), buf.readBoolean());
     }
 
     @Override
-    public Id<? extends CustomPacketPayload> getId() {
+    public Type<? extends CustomPacketPayload> type() {
         return PACKET_ID;
+    }
+
+    public Type<? extends CustomPacketPayload> getId() {
+        return type();
     }
 }

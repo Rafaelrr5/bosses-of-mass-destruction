@@ -58,7 +58,7 @@ public final class OrientedBox {
 
     public AABB getExtents() {
         if (extents == null) {
-            extents = new AABB(halfExtents.multiply(-1), halfExtents);
+            extents = new AABB(halfExtents.scale(-1), halfExtents);
         }
         return extents;
     }
@@ -136,9 +136,9 @@ public final class OrientedBox {
 
     private static double get(final AABB box, final Direction.AxisDirection direction, final Direction.Axis axis) {
         if (direction == Direction.AxisDirection.NEGATIVE) {
-            return box.getMin(axis);
+            return box.min(axis);
         } else {
-            return box.getMax(axis);
+            return box.max(axis);
         }
     }
 

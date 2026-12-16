@@ -12,29 +12,29 @@ import net.minecraft.world.phys.Vec3;
 public class PlayerInteractMultipartEntity {
 
     public static void attack(final Minecraft client, final InteractionHand hand, final MultipartAwareEntity entity) {
-        final Vec3 pos = client.cameraEntity.getEyePosition(client.getTimer().getGameTimeDeltaPartialTick(true));
-        final Vec3 dir = client.cameraEntity.getViewVector(client.getTimer().getGameTimeDeltaPartialTick(true));
+        final Vec3 pos = client.getCameraEntity().getEyePosition(client.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+        final Vec3 dir = client.getCameraEntity().getViewVector(client.getDeltaTracker().getGameTimeDeltaPartialTick(true));
         final double reach = client.player.entityInteractionRange();
-        final String part = entity.getBounds().raycast(pos, pos.add(dir.multiply(reach)));
+        final String part = entity.getBounds().raycast(pos, pos.add(dir.scale(reach)));
         if (part != null) {
             var id = ((Entity) entity).getId();
             var interactionType = InteractionType.ATTACK;
-            var isSneaking = client.cameraEntity.isSneaking();
+            var isSneaking = client.getCameraEntity().isShiftKeyDown();
             ClientPlayNetworking.send(new InteractPacket(id, part, interactionType, hand, isSneaking));
         }
     }
 
     public static InteractionResult interact(final Minecraft client, final InteractionHand hand, final MultipartAwareEntity entity) {
-        final Vec3 pos = client.cameraEntity.getEyePosition(client.getTimer().getGameTimeDeltaPartialTick(true));
-        final Vec3 dir = client.cameraEntity.getViewVector(client.getTimer().getGameTimeDeltaPartialTick(true));
+        final Vec3 pos = client.getCameraEntity().getEyePosition(client.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+        final Vec3 dir = client.getCameraEntity().getViewVector(client.getDeltaTracker().getGameTimeDeltaPartialTick(true));
         final double reach = client.player.entityInteractionRange();
-        final String part = entity.getBounds().raycast(pos, pos.add(dir.multiply(reach)));
+        final String part = entity.getBounds().raycast(pos, pos.add(dir.scale(reach)));
         if (part != null) {
             var id = ((Entity) entity).getId();
             var interactionType = InteractionType.INTERACT;
-            var isSneaking = client.cameraEntity.isSneaking();
+            var isSneaking = client.getCameraEntity().isShiftKeyDown();
             ClientPlayNetworking.send(new InteractPacket(id, part, interactionType, hand, isSneaking));
-            return entity.interact(client.cameraEntity, hand, part);
+            return entity.interact(client.getCameraEntity(), hand, part);
         }
         return InteractionResult.PASS;
     }

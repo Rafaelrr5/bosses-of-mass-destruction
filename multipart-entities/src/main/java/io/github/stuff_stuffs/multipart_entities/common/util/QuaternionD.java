@@ -23,9 +23,9 @@ public final class QuaternionD {
         }
 
         final double f = Math.sin(rotationAngle / 2.0);
-        x = axis.getX() * f;
-        y = axis.getY() * f;
-        z = axis.getZ() * f;
+        x = axis.x() * f;
+        y = axis.y() * f;
+        z = axis.z() * f;
         w = Math.cos(rotationAngle / 2.0);
     }
 

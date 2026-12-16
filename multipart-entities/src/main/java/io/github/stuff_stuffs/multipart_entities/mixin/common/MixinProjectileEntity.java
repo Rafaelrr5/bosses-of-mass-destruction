@@ -19,14 +19,14 @@ public abstract class MixinProjectileEntity extends Entity {
         super(type, world);
     }
 
-    @Inject(method = "onHit", at = @At("HEAD"))
+    @Inject(method = "onHit(Lnet/minecraft/world/phys/HitResult;)V", at = @At("HEAD"))
     private void onHit(HitResult hitResult, CallbackInfo ci) {
         HitResult.Type type = hitResult.getType();
         if (type == HitResult.Type.ENTITY && hitResult instanceof EntityHitResult) {
             Entity target = ((EntityHitResult) hitResult).getEntity();
             if (target instanceof MultipartAwareEntity) {
                 MultipartAwareEntity multipartAwareEntity = (MultipartAwareEntity) target;
-                String nextDamagedPart = multipartAwareEntity.getBounds().raycast(getPos(), getPos().add(getVelocity()));
+                String nextDamagedPart = multipartAwareEntity.getBounds().raycast(position(), position().add(getDeltaMovement()));
                 multipartAwareEntity.setNextDamagedPart(nextDamagedPart);
             }
         }

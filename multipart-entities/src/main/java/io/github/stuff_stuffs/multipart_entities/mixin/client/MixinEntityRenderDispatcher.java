@@ -2,10 +2,9 @@ package io.github.stuff_stuffs.multipart_entities.mixin.client;
 
 import io.github.stuff_stuffs.multipart_entities.common.util.CompoundOrientedBox;
 import io.github.stuff_stuffs.multipart_entities.common.util.OrientedBox;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.debug.EntityHitboxDebugRenderer;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -14,24 +13,31 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(EntityRenderDispatcher.class)
+@Mixin(EntityHitboxDebugRenderer.class)
 public class MixinEntityRenderDispatcher {
-    @Inject(method = "renderHitbox", at = @At("RETURN"))
-    private static void drawOrientedBoxes(PoseStack matrix, VertexConsumer vertices, Entity entity, float tickDelta, float red, float green, float blue, CallbackInfo ci) {
-        final AABB box = entity.getBoundingBox();
-        if (box instanceof final CompoundOrientedBox compoundOrientedBox) {
-            matrix.push();
-            matrix.translate(-entity.getX(), -entity.getY(), -entity.getZ());
-            for (final OrientedBox orientedBox : compoundOrientedBox) {
-                matrix.push();
-                final Vec3 center = orientedBox.getCenter();
-                matrix.translate(center.x, center.y, center.z);
-                matrix.multiply(orientedBox.getRotation().toFloatQuat());
-                LevelRenderer.drawBox(matrix, vertices, orientedBox.getExtents(), 0, 0, 1, 1);
-                matrix.pop();
+    @Inject(method = "showHitboxes(Lnet/minecraft/world/entity/Entity;FZ)V", at = @At("RETURN"))
+    private void drawOrientedBoxes(final Entity entity, final float tickDelta, final boolean serverSide, final CallbackInfo ci) {
+        if (entity.getBoundingBox() instanceof CompoundOrientedBox compound) {
+            final Vec3 offset = entity.getPosition(tickDelta).subtract(entity.position());
+            for (final OrientedBox box : compound) {
+                final Vec3 center = box.getCenter().add(offset);
+                final Vec3[] vertices = OrientedBox.getVertices(box.getExtents());
+                for (int i = 0; i < vertices.length; i++) {
+                    vertices[i] = box.getMatrix().transform(vertices[i]).add(center);
+                }
+                // Each bit selects one axis endpoint; flipping one bit gives an edge.
+                for (int i = 0; i < vertices.length; i++) {
+                    for (int axis = 1; axis < vertices.length; axis <<= 1) {
+                        if ((i & axis) == 0) {
+                            Gizmos.line(vertices[i], vertices[i | axis], 0xFF0000FF);
+                        }
+                    }
+                }
             }
-            compoundOrientedBox.toVoxelShape().forAllBoxes((minX, minY, minZ, maxX, maxY, maxZ) -> LevelRenderer.drawBox(matrix, vertices, minX, minY, minZ, maxX, maxY, maxZ, 0, 1, 0, 1f));
-            matrix.pop();
+            final GizmoStyle collisionStyle = GizmoStyle.stroke(0xFF00FF00);
+            for (final AABB box : compound.toVoxelShape().toAabbs()) {
+                Gizmos.cuboid(box.move(offset), collisionStyle);
+            }
         }
     }
 }

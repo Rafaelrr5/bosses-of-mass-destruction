@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(VoxelShape.class)
 public class MixinVoxelShape {
-    @Inject(method = "calculateMaxDistance(Lnet/minecraft/core/Direction$Axis;Lnet/minecraft/util/math/AABB;D)D", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "collide(Lnet/minecraft/core/Direction$Axis;Lnet/minecraft/world/phys/AABB;D)D", at = @At("HEAD"), cancellable = true)
     private void hook(final Direction.Axis axis, final AABB box, final double maxDist, final CallbackInfoReturnable<Double> cir) {
         if (box instanceof CompoundOrientedBox) {
             cir.setReturnValue(((CompoundOrientedBox) box).calculateMaxDistance(axis, (VoxelShape) (Object) this, maxDist));
