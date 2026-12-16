@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.stuff_stuffs.multipart_entities.mixin",
+  "compatibilityLevel": "JAVA_16",
+  "mixins": [
+    "common.InvokerArrayVoxelShape",
+    "common.MixinBox",
+    "common.MixinEntity",
+    "common.MixinProjectileEntity",
+    "common.MixinVoxelShape",
+    "common.MixinVoxelShapes"
+  ],
+  "client": [
+    "client.MixinClientPlayerInteractionManager",
+    "client.MixinEntityRenderDispatcher"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
