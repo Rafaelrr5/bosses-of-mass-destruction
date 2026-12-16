@@ -1,5 +1,8 @@
 package net.barribob.boss.block
 
+import net.minecraft.core.Direction
+import net.minecraft.world.entity.EntitySpawnReason
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties
 import net.barribob.boss.block.ModBlocks.obsidilithSummonBlock
 import net.barribob.boss.cardinalComponents.ModComponents
 import net.barribob.boss.mob.Entities
@@ -32,37 +35,37 @@ import net.minecraft.world.level.block.EndPortalFrameBlock
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.shapes.CollisionContext
 
-open class ObsidilithSummonBlock(settings: properties()) : Block(settings) {
+open class ObsidilithSummonBlock(settings: Properties) : Block(settings) {
     init {
-        defaultState = stateDefinition.defaultState.with(eye, false)
+        registerDefaultState(stateDefinition.any().setValue(eye, false))
     }
 
-    override fun useShapeForLightOcclusion(state: BlockState?): Boolean {
+    override fun useShapeForLightOcclusion(state: BlockState): Boolean {
         return true
     }
 
     override fun getShape(
         state: BlockState,
-        world: BlockGetter?,
-        pos: BlockPos?,
-        context: CollisionContext?
-    ): VoxelShape? {
+        world: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
+    ): VoxelShape {
         return if (state.getValue(eye)) frameWithEyeShape else frameShape
     }
 
-    override fun getPlacementState(ctx: BlockPlaceContext): BlockState {
-        return defaultBlockState().with(eye, false) as BlockState
+    override fun getStateForPlacement(ctx: BlockPlaceContext): BlockState {
+        return defaultBlockState().setValue(eye, false)
     }
 
-    override fun hasAnalogOutputSignal(state: BlockState?): Boolean {
+    override fun hasAnalogOutputSignal(state: BlockState): Boolean {
         return true
     }
 
-    override fun getComparatorOutput(state: BlockState, world: Level?, pos: BlockPos?): Int {
-        return if (state.getValue(eye) as Boolean) 15 else 0
+    override fun getAnalogOutputSignal(state: BlockState, world: Level, pos: BlockPos, direction: Direction): Int {
+        return if (state.getValue(eye)) 15 else 0
     }
 
-    override fun appendProperties(builder: StateDefinition.Builder<Block?, BlockState?>) {
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
         builder.add(eye)
     }
 
@@ -70,26 +73,26 @@ open class ObsidilithSummonBlock(settings: properties()) : Block(settings) {
         val eye: BooleanProperty = BlockStateProperties.EYE
         protected val frameShape: VoxelShape = box(0.0, 0.0, 0.0, 16.0, 13.0, 16.0)
         protected val eyeShape: VoxelShape = box(4.0, 13.0, 4.0, 12.0, 16.0, 12.0)
-        protected val frameWithEyeShape: VoxelShape = Shapes.union(frameShape, eyeShape)
+        protected val frameWithEyeShape: VoxelShape = Shapes.or(frameShape, eyeShape)
 
         fun onEnderEyeUsed(context: UseOnContext, cir: CallbackInfoReturnable<InteractionResult>) {
             val world = context.level
             val blockPos = context.clickedPos
             val blockState = world.getBlockState(blockPos)
-            if (blockState.is(obsidilithSummonBlock) && !blockState.getValue(EndPortalFrameBlock.EYE)) {
+            if (blockState.`is`(obsidilithSummonBlock) && !blockState.getValue(EndPortalFrameBlock.HAS_EYE)) {
                 val eventScheduler = ModComponents.getWorldEventScheduler(world)
                 if (world.isClientSide) {
-                    cir.sum = InteractionResult.SUCCESS
+                    cir.returnValue = InteractionResult.SUCCESS
                     addSummonEntityEffects(eventScheduler, blockPos)
                 } else {
-                    val blockState2 = blockState.setValue(EndPortalFrameBlock.EYE, true)
+                    val blockState2 = blockState.setValue(EndPortalFrameBlock.HAS_EYE, true)
                     pushEntitiesUp(blockState, blockState2, world, blockPos)
                     world.setBlock(blockPos, blockState2, 2)
-                    context.itemStack.shrink(1)
+                    context.itemInHand.shrink(1)
                     world.levelEvent(1503, blockPos, 0)
 
                     addSummonEntityEvent(eventScheduler, world, blockPos)
-                    cir.sum = InteractionResult.PASS
+                    cir.returnValue = InteractionResult.PASS
                 }
             }
         }
@@ -103,11 +106,11 @@ open class ObsidilithSummonBlock(settings: properties()) : Block(settings) {
             eventScheduler: EventScheduler,
             blockPos: BlockPos
         ) {
-            val centralPos = blockPos.above().asVec3d().add(VecUtils.unit.multiply(0.5))
-            val particleVel = VecUtils.yAxis.multiply(-0.03)
+            val centralPos = blockPos.above().asVec3d().add(VecUtils.unit.scale(0.5))
+            val particleVel = VecUtils.yAxis.scale(-0.03)
             eventScheduler.addEvent(TimedEvent({
                 activateParticleFactory.build(
-                    centralPos.add(RandomUtils.randVec().multiply(2.0)),
+                    centralPos.add(RandomUtils.randVec().scale(2.0)),
                     particleVel
                 )
             }, 0, 80))
@@ -121,7 +124,7 @@ open class ObsidilithSummonBlock(settings: properties()) : Block(settings) {
             val pos = blockPos.asVec3d().add(Vec3(0.5, 0.0, 0.5))
             eventScheduler.addEvent(TimedEvent({
                 world.setBlockAndUpdate(blockPos, Blocks.AIR.defaultBlockState())
-                val obsidilithEntity = Entities.OBSIDILITH.create(world)
+                val obsidilithEntity = Entities.OBSIDILITH.create(world, EntitySpawnReason.TRIGGERED)
                 if (obsidilithEntity != null) {
                     obsidilithEntity.syncPacketPositionCodec(pos.x, pos.y, pos.z)
                     obsidilithEntity.absSnapTo(pos.x, pos.y, pos.z)

@@ -1,5 +1,7 @@
 package net.barribob.boss.block
 
+import net.minecraft.world.item.component.TooltipDisplay
+import java.util.function.Consumer
 import net.barribob.boss.Mod
 import net.barribob.boss.block.structure_repair.StructureRepair
 import net.barribob.boss.cardinalComponents.ModComponents
@@ -18,21 +20,22 @@ import net.minecraft.stats.Stats
 import net.minecraft.network.chat.Component
 import net.minecraft.ChatFormatting
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.InteractionResultHolder
+import net.minecraft.world.InteractionResult
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.Level
 
-class BrimstoneNectarItem(settings: Settings, private val structureRepairs: List<StructureRepair>) : Item(settings) {
-    override fun appendTooltip(
-        stack: ItemStack?,
-        context: TooltipContext?,
-        tooltip: MutableList<Component>,
-        type: TooltipFlag?
+class BrimstoneNectarItem(settings: Properties, private val structureRepairs: List<StructureRepair>) : Item(settings) {
+    override fun appendHoverText(
+        stack: ItemStack,
+        context: TooltipContext,
+        display: TooltipDisplay,
+        tooltip: Consumer<Component>,
+        type: TooltipFlag
     ) {
-        tooltip.add(Component.translatable("item.bosses_of_mass_destruction.brimstone_nectar.tooltip").withStyle(ChatFormatting.DARK_GRAY))
+        tooltip.accept(Component.translatable("item.bosses_of_mass_destruction.brimstone_nectar.tooltip").withStyle(ChatFormatting.DARK_GRAY))
     }
 
-    override fun use(world: Level, user: Player, hand: InteractionHand?): InteractionResultHolder<ItemStack>? {
+    override fun use(world: Level, user: Player, hand: InteractionHand): InteractionResult {
         val itemStack = user.getItemInHand(hand)
         if (!world.isClientSide && world is ServerLevel) {
             val usePos = user.blockPosition()
@@ -41,19 +44,19 @@ class BrimstoneNectarItem(settings: Settings, private val structureRepairs: List
             if(structuresToRepair.isNotEmpty()) {
                 scheduleStructureRepair(world, structuresToRepair, usePos)
                 playSound(world, user)
-                user.cooldowns[this] = 80
+                user.cooldowns.addCooldown(itemStack, 80)
                 world.sendVec3dPacket(user.position(), VecId.BrimstoneParticleEffect)
 
                 if (!user.abilities.instabuild) {
                     itemStack.shrink(1)
                 }
 
-                user.awardStat(Stats.USED.get(this))
-                return InteractionResultHolder.success(itemStack, world.isClientSide())
+                user.awardStat(Stats.ITEM_USED.get(this))
+                return InteractionResult.SUCCESS_SERVER
             }
         }
 
-        return InteractionResultHolder.pass(itemStack)
+        return InteractionResult.PASS
     }
 
     private fun findStructuresToRepair(
@@ -79,7 +82,7 @@ class BrimstoneNectarItem(settings: Settings, private val structureRepairs: List
         world: ServerLevel,
         blockPos: BlockPos,
         it: StructureRepair
-    ) = world.structureManager().getStructureAt(blockPos, world.structureManager().registryAccess().get(Registries.STRUCTURE).get(it.associatedStructure()))
+    ) = world.structureManager().getStructureAt(blockPos, world.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValueOrThrow(it.associatedStructure()))
 
     private fun playSound(world: Level, user: Player) {
         world.playSound(

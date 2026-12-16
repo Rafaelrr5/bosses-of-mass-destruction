@@ -1,5 +1,7 @@
 package net.barribob.boss.block
 
+import net.minecraft.world.level.ScheduledTickAccess
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties
 import net.barribob.boss.cardinalComponents.ModComponents
 import net.barribob.boss.mob.Entities
 import net.barribob.boss.mob.mobs.lich.LichUtils
@@ -32,7 +34,7 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.LevelAccessor
 import net.minecraft.world.level.LevelReader
 
-class VoidBlossomBlock(settings: properties()?) : Block(settings) {
+class VoidBlossomBlock(settings: Properties) : Block(settings) {
     private val shape = box(2.0, 0.0, 2.0, 14.0, 3.0, 14.0)
     private val spikeParticleFactory = ClientParticleBuilder(Particles.LINE)
         .color { MathUtils.lerpVec(it, ModColors.VOID_PURPLE, ModColors.ULTRA_DARK_PURPLE) }
@@ -46,11 +48,11 @@ class VoidBlossomBlock(settings: properties()?) : Block(settings) {
             ModComponents.getWorldEventScheduler(world).addEvent(TimedEvent({
                 LichUtils.cappedHeal(EntityAdapter(it), EntityStats(it), VoidBlossomEntity.hpMilestones, 10f, it::heal)
             }, healAnimationDelay))
-            it.sendHealPacket(pos.asVec3d().add(VecUtils.unit.multiply(0.5)), it.position().add(VecUtils.yAxis.multiply(5.0)))
+            it.sendHealPacket(pos.asVec3d().add(VecUtils.unit.scale(0.5)), it.position().add(VecUtils.yAxis.scale(5.0)))
         }
     }
 
-    override fun scheduledTick(state: BlockState, world: ServerLevel, pos: BlockPos, random: RandomSource) {
+    override fun tick(state: BlockState, world: ServerLevel, pos: BlockPos, random: RandomSource) {
         world.scheduleTick(pos, this, healDelay)
         healNearbyEntities(world, pos)
     }
@@ -65,27 +67,29 @@ class VoidBlossomBlock(settings: properties()?) : Block(settings) {
         world.scheduleTick(pos, this, 1)
     }
 
-    override fun canPlaceAt(state: BlockState?, world: LevelReader, pos: BlockPos): Boolean {
+    override fun canSurvive(state: BlockState, world: LevelReader, pos: BlockPos): Boolean {
         return canSupportCenter(world, pos.below(), Direction.UP) && !world.isWaterAt(pos)
     }
 
     override fun updateShape(
         state: BlockState,
-        direction: Direction,
-        neighborState: BlockState?,
-        world: LevelAccessor,
+        world: LevelReader,
+        ticks: ScheduledTickAccess,
         pos: BlockPos,
-        neighborPos: BlockPos?
-    ): BlockState? {
-        return if (direction == Direction.DOWN && !canPlaceAt(state, world, pos)) {
-            destroy(world, pos, state)
+        direction: Direction,
+        neighborPos: BlockPos,
+        neighborState: BlockState,
+        random: RandomSource
+    ): BlockState {
+        return if (direction == Direction.DOWN && !canSurvive(state, world, pos)) {
+            if (world is LevelAccessor) destroy(world, pos, state)
             Blocks.AIR.defaultBlockState()
         } else {
-            super.updateShape(state, direction, neighborState, world, pos, neighborPos)
+            super.updateShape(state, world, ticks, pos, direction, neighborPos, neighborState, random)
         }
     }
 
-    override fun onBroken(world: LevelAccessor, pos: BlockPos, state: BlockState) {
+    override fun destroy(world: LevelAccessor, pos: BlockPos, state: BlockState) {
         for(x in -1..1) {
             for (z in -1..1) {
                 for(y in -1..1) {
@@ -101,18 +105,18 @@ class VoidBlossomBlock(settings: properties()?) : Block(settings) {
     }
 
     override fun getShape(
-        state: BlockState?,
-        world: BlockGetter?,
-        pos: BlockPos?,
-        context: CollisionContext?
+        state: BlockState,
+        world: BlockGetter,
+        pos: BlockPos,
+        context: CollisionContext
     ): VoxelShape = shape
 
-    override fun onBreak(world: Level, pos: BlockPos, state: BlockState?, player: Player): BlockState? {
+    override fun playerWillDestroy(world: Level, pos: BlockPos, state: BlockState, player: Player): BlockState {
         if (world.isClientSide) {
             for (i in 0 until 12) {
-                val vel = VecUtils.yAxis.multiply(RandomUtils.range(0.1, 0.2))
+                val vel = VecUtils.yAxis.scale(RandomUtils.range(0.1, 0.2))
                 val spawnPos =
-                    pos.asVec3d().add(VecUtils.unit.multiply(0.5)).add(RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().multiply(0.5))
+                    pos.asVec3d().add(VecUtils.unit.scale(0.5)).add(RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().scale(0.5))
                 spikeParticleFactory.build(spawnPos, vel)
             }
         }
@@ -144,9 +148,9 @@ class VoidBlossomBlock(settings: properties()?) : Block(settings) {
 
         @Environment(EnvType.CLIENT)
         private fun spawnChargeParticle(source: Vec3, world: ClientLevel) {
-            val particlePos = source.add(VecUtils.yAxis.multiply(0.25))
+            val particlePos = source.add(VecUtils.yAxis.scale(0.25))
             ModComponents.getWorldEventScheduler(world).addEvent(TimedEvent({
-                healParticleFactory.build(particlePos.add(RandomUtils.randVec().multiply(0.2)))
+                healParticleFactory.build(particlePos.add(RandomUtils.randVec().scale(0.2)))
             }, 32, 32))
         }
 
@@ -173,14 +177,14 @@ class VoidBlossomBlock(settings: properties()?) : Block(settings) {
 
         fun handleVoidBlossomPlace(pos: Vec3) {
             for (i in 0..12) {
-                val spawnPos = pos.add(RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().multiply(0.5))
-                val vel = VecUtils.yAxis.multiply(RandomUtils.range(0.1, 0.3))
+                val spawnPos = pos.add(RandomUtils.randVec().planeProject(VecUtils.yAxis).normalize().scale(0.5))
+                val vel = VecUtils.yAxis.scale(RandomUtils.range(0.1, 0.3))
                 val randomRot = RandomUtils.range(0, 360)
                 val angularMomentum = RandomUtils.randSign() * 4f
 
                 petalParticleFactory
                     .continuousRotation { randomRot + it.getAge() * angularMomentum }
-                    .continuousVelocity { vel.multiply(1.0 - it.ageRatio) }
+                    .continuousVelocity { vel.scale(1.0 - it.ageRatio) }
                     .build(spawnPos, vel)
             }
         }

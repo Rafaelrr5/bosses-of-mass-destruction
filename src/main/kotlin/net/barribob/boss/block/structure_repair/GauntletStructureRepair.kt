@@ -18,7 +18,7 @@ class GauntletStructureRepair : StructureRepair {
     override fun repairStructure(world: ServerLevel, structureStart: StructureStart) {
         val pos = runeCenter(structureStart)
 
-        world.spawnParticle(Particles.GAUNTLET_REVIVE_SPARKLES, pos.above(5).asVec3d(), VecUtils.unit.multiply(3.0), 100)
+        world.spawnParticle(Particles.GAUNTLET_REVIVE_SPARKLES, pos.above(5).asVec3d(), VecUtils.unit.scale(3.0), 100)
 
         spawnBlocks(world, pos)
     }

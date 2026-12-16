@@ -60,7 +60,7 @@ class VoidBlossomStructureRepair : StructureRepair {
             ModComponents.getWorldEventScheduler(world).addEvent(TimedEvent({
                 ModUtils.spawnRotatingParticles(
                     ModUtils.RotatingParticles(
-                        pos.add(VecUtils.yAxis.multiply(RandomUtils.range(1.0, 10.0))),
+                        pos.add(VecUtils.yAxis.scale(RandomUtils.range(1.0, 10.0))),
                         particleBuilder,
                         1.0,
                         2.0,

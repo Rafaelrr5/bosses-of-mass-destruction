@@ -1,5 +1,7 @@
 package net.barribob.boss.block
 
+import net.minecraft.core.Direction
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties
 import net.barribob.boss.mob.mobs.lich.LichUtils
 import net.barribob.boss.particle.ClientParticleBuilder
 import net.barribob.boss.particle.ParticleFactories
@@ -16,19 +18,19 @@ import net.minecraft.core.BlockPos
 import net.minecraft.util.RandomSource
 import net.minecraft.world.level.Level
 
-open class ChiseledStoneAltarBlock(settings: properties()) : Block(settings) {
+open class ChiseledStoneAltarBlock(settings: Properties) : Block(settings) {
     init {
-        defaultState = stateDefinition.defaultState.with(lit, false)
+        registerDefaultState(stateDefinition.any().setValue(lit, false))
     }
 
-    override fun getPlacementState(ctx: BlockPlaceContext) = defaultBlockState().with(lit, false) as BlockState
+    override fun getStateForPlacement(ctx: BlockPlaceContext) = defaultBlockState().setValue(lit, false)
 
-    override fun hasAnalogOutputSignal(state: BlockState?) = true
-    override fun getComparatorOutput(state: BlockState, world: Level?, pos: BlockPos?): Int {
-        return if (state.getValue(lit) as Boolean) 15 else 0
+    override fun hasAnalogOutputSignal(state: BlockState) = true
+    override fun getAnalogOutputSignal(state: BlockState, world: Level, pos: BlockPos, direction: Direction): Int {
+        return if (state.getValue(lit)) 15 else 0
     }
 
-    override fun appendProperties(builder: StateDefinition.Builder<Block?, BlockState?>) {
+    override fun createBlockStateDefinition(builder: StateDefinition.Builder<Block, BlockState>) {
         builder.add(lit)
     }
 
@@ -37,14 +39,14 @@ open class ChiseledStoneAltarBlock(settings: properties()) : Block(settings) {
             if(random.nextInt(3) == 0) {
                 blueFireParticleFactory.build(
                     pos.asVec3d().add(0.5, 1.0, 0.5)
-                        .add(RandomUtils.randVec().planeProject(VecUtils.yAxis).multiply(0.5)),
-                    VecUtils.yAxis.multiply(0.05)
+                        .add(RandomUtils.randVec().planeProject(VecUtils.yAxis).scale(0.5)),
+                    VecUtils.yAxis.scale(0.05)
                 )
             }
         } else {
             paleSparkleParticleFactory.build(
-                pos.asVec3d().add(0.5, 2.0, 0.5).add(RandomUtils.randVec().multiply(0.5)),
-                VecUtils.yAxis.multiply(-0.05)
+                pos.asVec3d().add(0.5, 2.0, 0.5).add(RandomUtils.randVec().scale(0.5)),
+                VecUtils.yAxis.scale(-0.05)
             )
         }
     }

@@ -8,10 +8,10 @@ enum class TripleBlockPart : StringRepresentable {
     BOTTOM;
 
     override fun toString(): String {
-        return asString()
+        return getSerializedName()
     }
 
-    override fun asString(): String {
+    override fun getSerializedName(): String {
         return when {
             this == TOP -> "top"
             this == MIDDLE -> "middle"

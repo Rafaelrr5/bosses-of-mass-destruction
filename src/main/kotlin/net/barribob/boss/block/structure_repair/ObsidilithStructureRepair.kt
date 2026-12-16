@@ -14,7 +14,7 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundSource
-import net.minecraft.sounds.SoundEvents
+import net.minecraft.world.level.block.SoundType
 import net.minecraft.world.level.levelgen.structure.StructureStart
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
@@ -30,7 +30,7 @@ class ObsidilithStructureRepair : StructureRepair {
 
         for (y in 0..ObsidilithUtils.deathPillarHeight) {
             worldEventScheduler.addEvent(TimedEvent({
-                world.playSound(null, topCenter, SoundEvents.BLOCK_STONE_PLACE, SoundSource.BLOCKS, 1.0f, world.random.randomPitch())
+                world.playSound(null, topCenter, SoundType.STONE.placeSound, SoundSource.BLOCKS, 1.0f, world.random.randomPitch())
                 for (pos in ObsidilithUtils.circlePos) {
                     world.removeBlock(BlockPos(pos.x.toInt(), y, pos.z.toInt()).offset(topCenter), false)
                 }
@@ -43,7 +43,7 @@ class ObsidilithStructureRepair : StructureRepair {
 
     private fun getTopCenter(structureStart: StructureStart): BlockPos {
         val centerPos = structureStart.boundingBox.center
-        return BlockPos(centerPos.x, structureStart.boundingBox.maxY, centerPos.z)
+        return BlockPos(centerPos.x, structureStart.boundingBox.maxY(), centerPos.z)
     }
 
     override fun shouldRepairStructure(world: ServerLevel, structureStart: StructureStart): Boolean {

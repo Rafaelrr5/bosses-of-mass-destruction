@@ -45,7 +45,7 @@ class LichStructureRepair : StructureRepair {
         boundingBox: BoundingBox,
         world: ServerLevel,
         xzPair: Pair<Int, Int>,
-    ) = (boundingBox.minY..boundingBox.maxY).count {
+    ) = (boundingBox.minY()..boundingBox.maxY()).count {
         world.getBlockState(
             BlockPos(
                 xzPair.first,

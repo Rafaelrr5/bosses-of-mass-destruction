@@ -10,8 +10,8 @@ import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.Level
 
 open class ChunkCacheBlockEntity(
-    private val block: Block, type: BlockEntityType<*>?,
-    pos: BlockPos?, state: BlockState?
+    private val block: Block, type: BlockEntityType<*>,
+    pos: BlockPos, state: BlockState
 ) : BlockEntity(type, pos, state) {
     private var added = false
 
@@ -19,7 +19,7 @@ open class ChunkCacheBlockEntity(
         fun tick(world: Level, pos: BlockPos, state: BlockState, entity: ChunkCacheBlockEntity) {
             if (!entity.added) {
                 ModComponents.getChunkBlockCache(world).ifPresent {
-                    it.addToChunk(ChunkPos(pos), entity.block, pos)
+                    it.addToChunk(ChunkPos.containing(pos), entity.block, pos)
                     entity.added = true
                 }
             }
@@ -30,7 +30,7 @@ open class ChunkCacheBlockEntity(
         val world = level
         if (world != null) {
             ModComponents.getChunkBlockCache(world).ifPresent {
-                it.removeFromChunk(ChunkPos(worldPosition), block, worldPosition)
+                it.removeFromChunk(ChunkPos.containing(worldPosition), block, worldPosition)
             }
             added = false
         }

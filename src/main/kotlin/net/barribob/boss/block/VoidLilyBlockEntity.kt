@@ -1,5 +1,8 @@
 package net.barribob.boss.block
 
+import com.mojang.serialization.Codec
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.barribob.boss.Mod
 import net.barribob.boss.cardinalComponents.ModComponents
 import net.barribob.boss.particle.ClientParticleBuilder
@@ -12,33 +15,31 @@ import net.barribob.maelstrom.static_utilities.asVec3d
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
-import net.minecraft.nbt.CompoundTag
-import net.minecraft.core.HolderLookup
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.core.BlockPos
 import net.minecraft.world.phys.Vec3
 import net.minecraft.world.level.Level
 import kotlin.math.sin
 
-class VoidLilyBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, state: BlockState?) :
+class VoidLilyBlockEntity(type: BlockEntityType<*>, pos: BlockPos, state: BlockState) :
     BlockEntity(type, pos, state) {
     private var structureDirection: Vec3? = null
 
-    override fun readNbt(nbt: CompoundTag, registryLookup: HolderLookup.Provider?) {
-        if (nbt.contains("dirX")) {
-            structureDirection = Vec3(nbt.getDouble("dirX"), nbt.getDouble("dirY"), nbt.getDouble("dirZ"))
-        }
-        super.loadAdditional(nbt, registryLookup)
+    override fun loadAdditional(input: ValueInput) {
+        super.loadAdditional(input)
+        structureDirection = input.read("dirX", Codec.DOUBLE).map { x ->
+            Vec3(x, input.getDoubleOr("dirY", 0.0), input.getDoubleOr("dirZ", 0.0))
+        }.orElse(null)
     }
 
-    override fun writeNbt(nbt: CompoundTag, registryLookup: HolderLookup.Provider?) {
+    override fun saveAdditional(output: ValueOutput) {
         val dir = structureDirection
         if (dir != null) {
-            nbt.putDouble("dirX", dir.x)
-            nbt.putDouble("dirY", dir.y)
-            nbt.putDouble("dirZ", dir.z)
+            output.putDouble("dirX", dir.x)
+            output.putDouble("dirY", dir.y)
+            output.putDouble("dirZ", dir.z)
         }
-        super.saveAdditional(nbt, registryLookup)
+        super.saveAdditional(output)
     }
 
     companion object {
@@ -73,19 +74,19 @@ class VoidLilyBlockEntity(type: BlockEntityType<*>?, pos: BlockPos?, state: Bloc
             .age(30)
 
         fun spawnVoidLilyParticles(world: Level, pos: Vec3, dir: Vec3) {
-            val streakPos = pos.add(Vec3(0.5, 0.7, 0.5)).add(RandomUtils.randVec().multiply(0.5))
+            val streakPos = pos.add(Vec3(0.5, 0.7, 0.5)).add(RandomUtils.randVec().scale(0.5))
             val right = dir.cross(VecUtils.yAxis).normalize()
             val sinCurve = RandomUtils.range(8.0, 11.0) * RandomUtils.randSign()
             val curveLength = RandomUtils.range(1.2, 1.6)
             val particleAmount = RandomUtils.range(7, 10)
 
             ModComponents.getWorldEventScheduler(world).addEvent(TimedEvent({
-                val particlePos = streakPos.add(RandomUtils.randVec().multiply(0.05))
+                val particlePos = streakPos.add(RandomUtils.randVec().scale(0.05))
                 pollenParticles
                     .continuousPosition { p ->
                         val age = p.ageRatio
-                        val forward = dir.multiply(age.toDouble() * curveLength)
-                        val sinSide = right.multiply(sin(age * sinCurve) * 0.1)
+                        val forward = dir.scale(age.toDouble() * curveLength)
+                        val sinSide = right.scale(sin(age * sinCurve) * 0.1)
                         particlePos.add(forward).add(sinSide)
                     }
                     .build(particlePos)

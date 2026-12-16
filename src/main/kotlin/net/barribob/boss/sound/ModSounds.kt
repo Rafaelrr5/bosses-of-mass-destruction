@@ -100,12 +100,12 @@ class ModSounds {
     }
 
     private fun registerSound(event: SoundEvent) {
-        Registry.register(BuiltInRegistries.SOUND_EVENT, soundIdMap[event], event)
+        Registry.register(BuiltInRegistries.SOUND_EVENT, soundIdMap.getValue(event), event)
     }
 
     private fun newSound(id: String): SoundEvent {
         val identifier = Mod.identifier(id)
-        val soundEvent = SoundEvent.of(identifier)
+        val soundEvent = SoundEvent.createVariableRangeEvent(identifier)
         soundIdMap[soundEvent] = identifier
         return soundEvent
     }

@@ -28,12 +28,12 @@ import com.geckolib.util.GeckoLibUtil
 
 
 class LevitationBlockEntity(
-    block: Block, type: BlockEntityType<*>?,
-    pos: BlockPos?, state: BlockState?
+    block: Block, type: BlockEntityType<*>,
+    pos: BlockPos, state: BlockState
 ) : ChunkCacheBlockEntity(block, type, pos, state), GeoBlockEntity {
     override fun registerControllers(data: AnimatableManager.ControllerRegistrar) {
         data.add(
-            AnimationController(this) { it.setAndContinue(rotate) }
+            AnimationController<LevitationBlockEntity> { it.setAndContinue(rotate) }
         )
     }
 
@@ -78,7 +78,7 @@ class LevitationBlockEntity(
             val chunksToCheck = mutableListOf<ChunkPos>()
             for (x in -2..2) {
                 for (z in -2..2) {
-                    chunksToCheck.add(ChunkPos(player.blockPosition().offset(ChunkPos(x, z).getBlockAt(0, 0, 0))))
+                    chunksToCheck.add(ChunkPos.containing(player.blockPosition().offset(ChunkPos(x, z).getBlockAt(0, 0, 0))))
                 }
             }
             val hasLevitationBlock = chunksToCheck.any { it ->
@@ -103,7 +103,7 @@ class LevitationBlockEntity(
             if (!hasLevitationBlock) {
                 if (flight.contains(player)) {
                     if (!player.isCreative && !player.isSpectator) {
-                        player.abilities.allowFlying = false
+                        player.abilities.mayfly = false
                         player.abilities.flying = false
                         player.connection.send(ClientboundPlayerAbilitiesPacket(player.abilities))
                     }
@@ -112,7 +112,7 @@ class LevitationBlockEntity(
             } else if (!flight.contains(player)) {
                 flight.add(player)
                 if (!player.abilities.mayfly) {
-                    player.abilities.allowFlying = true
+                    player.abilities.mayfly = true
                     player.connection.send(ClientboundPlayerAbilitiesPacket(player.abilities))
                 }
             }

@@ -1,5 +1,7 @@
 package net.barribob.boss.block
 
+import net.minecraft.world.entity.EntitySpawnReason
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties
 import net.barribob.boss.cardinalComponents.ModComponents
 import net.barribob.boss.mob.Entities
 import net.barribob.boss.particle.ClientParticleBuilder
@@ -19,18 +21,18 @@ import net.minecraft.core.Vec3i
 import net.minecraft.util.RandomSource
 import net.minecraft.world.level.Level
 
-class GauntletBlackstoneBlock(settings: properties()) : Block(settings) {
+class GauntletBlackstoneBlock(settings: Properties) : Block(settings) {
     val laserChargeParticles = ClientParticleBuilder(Particles.SPARKLES)
         .brightness(Particles.FULL_BRIGHT)
         .color(ModColors.LASER_RED)
         .colorVariation(0.2)
 
-    override fun onBreak(world: Level, pos: BlockPos, state: BlockState, player: Player): BlockState? {
+    override fun playerWillDestroy(world: Level, pos: BlockPos, state: BlockState, player: Player): BlockState {
 
         if(world.isClientSide) return state
 
         for (dir in listOf(Direction.EAST, Direction.WEST, Direction.NORTH, Direction.SOUTH)) {
-            val centerPos = pos.offset(dir.normal)
+            val centerPos = pos.offset(dir.unitVec3i)
             val centerBlock = world.getBlockState(centerPos).block
             if (centerBlock == this) {
                 spawnGauntlet(centerPos, world)
@@ -42,7 +44,7 @@ class GauntletBlackstoneBlock(settings: properties()) : Block(settings) {
 
     private fun spawnGauntlet(centerPos: BlockPos, world: Level) {
         val spawnPos = centerPos.asVec3d().add(Vec3(0.5, -0.5, 0.5))
-        val entity = Entities.GAUNTLET.create(world)
+        val entity = Entities.GAUNTLET.create(world, EntitySpawnReason.TRIGGERED)
         entity!!.absSnapTo(spawnPos.x, spawnPos.y, spawnPos.z)
         world.addFreshEntity(entity)
 
@@ -60,7 +62,7 @@ class GauntletBlackstoneBlock(settings: properties()) : Block(settings) {
     }
 
     override fun animateTick(state: BlockState, world: Level, pos: BlockPos, random: RandomSource) {
-        val particlePos = pos.asVec3d().add(VecUtils.unit.multiply(0.5)).add(RandomUtils.randVec().normalize())
+        val particlePos = pos.asVec3d().add(VecUtils.unit.scale(0.5)).add(RandomUtils.randVec().normalize())
         laserChargeParticles.build(particlePos)
     }
 }
