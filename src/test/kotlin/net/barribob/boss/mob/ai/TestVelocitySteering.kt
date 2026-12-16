@@ -19,9 +19,9 @@ class TestVelocitySteering {
         val expected = VecUtils.yAxis
 
         assertAll(
-            { Assertions.assertValueEqual(expected.x, velocityChange.x, error) },
-            { Assertions.assertValueEqual(expected.y, velocityChange.y, error) },
-            { Assertions.assertValueEqual(expected.z, velocityChange.z, error) })
+            { Assertions.assertEquals(expected.x, velocityChange.x, error) },
+            { Assertions.assertEquals(expected.y, velocityChange.y, error) },
+            { Assertions.assertEquals(expected.z, velocityChange.z, error) })
     }
 
     @Test

@@ -29,13 +29,13 @@ class TestValidatedTargetSelector {
         val targetSelector = createTargetSelector(StubEntity(), { false }, { direction }, { 1.0 })
 
         val target = targetSelector.getTarget()
-        val expected = direction.negate()
+        val expected = direction.reverse()
         val error = 0.0001
 
         assertAll(
-            { assertValueEqual(expected.x, target.x, error) },
-            { assertValueEqual(expected.y, target.y, error) },
-            { assertValueEqual(expected.z, target.z, error) })
+            { assertEquals(expected.x, target.x, error) },
+            { assertEquals(expected.y, target.y, error) },
+            { assertEquals(expected.z, target.z, error) })
     }
 
     @Test
@@ -48,9 +48,9 @@ class TestValidatedTargetSelector {
         val error = 0.0001
 
         assertAll(
-            { assertValueEqual(expected.x, target.x, error) },
-            { assertValueEqual(expected.y, target.y, error) },
-            { assertValueEqual(expected.z, target.z, error) })
+            { assertEquals(expected.x, target.x, error) },
+            { assertEquals(expected.y, target.y, error) },
+            { assertEquals(expected.z, target.z, error) })
     }
 
     private fun createTargetSelector(

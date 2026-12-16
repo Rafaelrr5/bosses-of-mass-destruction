@@ -13,10 +13,10 @@ class TestCompositeGoal {
         val goal2 = StubGoal(EnumSet.of(Goal.Flag.TARGET, Goal.Flag.LOOK))
         val compositeGoal = CompositeGoal(goal1, goal2)
 
-        Assertions.assertValueEqual(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.TARGET), compositeGoal.flags)
+        Assertions.assertEquals(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.TARGET), compositeGoal.flags)
     }
 
-    class StubGoal(controls: EnumSet<Control>) : Goal() {
+    class StubGoal(controls: EnumSet<Goal.Flag>) : Goal() {
         override fun canUse(): Boolean = true
 
         init {

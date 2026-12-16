@@ -9,23 +9,23 @@ import org.junit.jupiter.api.Test
 class TestRangedSpawnPosition {
     @Test
     fun positionChosenCloserThanMaxRange() {
-        val spawnPosition = RangedSpawnPosition(Vec3.ZERO, 1.0, 2.0, StubRandom({ VecUtils.yAxis.multiply(3.0) }, { .0 }))
+        val spawnPosition = RangedSpawnPosition(Vec3.ZERO, 1.0, 2.0, StubRandom({ VecUtils.yAxis.scale(3.0) }, { .0 }))
 
-        Assertions.assertValueEqual(2.0, spawnPosition.getPos().distanceTo(Vec3.ZERO))
+        Assertions.assertEquals(2.0, spawnPosition.getPos().distanceTo(Vec3.ZERO))
     }
 
     @Test
     fun positionChosenFartherThanMinRange() {
-        val spawnPosition = RangedSpawnPosition(Vec3.ZERO, 1.0, 2.0, StubRandom({ VecUtils.yAxis.multiply(0.5) }, { .0 }))
+        val spawnPosition = RangedSpawnPosition(Vec3.ZERO, 1.0, 2.0, StubRandom({ VecUtils.yAxis.scale(0.5) }, { .0 }))
 
-        Assertions.assertValueEqual(1.0, spawnPosition.getPos().distanceTo(Vec3.ZERO))
+        Assertions.assertEquals(1.0, spawnPosition.getPos().distanceTo(Vec3.ZERO))
     }
 
     @Test
     fun positionChosenWithinRangeDoesNotGetAffected() {
-        val spawnPosition = RangedSpawnPosition(Vec3.ZERO, 1.0, 2.0, StubRandom({ VecUtils.yAxis.multiply(1.5) }, { .0 }))
+        val spawnPosition = RangedSpawnPosition(Vec3.ZERO, 1.0, 2.0, StubRandom({ VecUtils.yAxis.scale(1.5) }, { .0 }))
 
-        Assertions.assertValueEqual(1.5, spawnPosition.getPos().distanceTo(Vec3.ZERO))
+        Assertions.assertEquals(1.5, spawnPosition.getPos().distanceTo(Vec3.ZERO))
     }
 
     private class StubRandom(
