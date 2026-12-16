@@ -17,20 +17,21 @@ end of a phase), counting `e:` lines in the log.
 | MultipartEntities library ported | (library: 122 Java errors -> 0) | |
 | Start of the per-folder API port | ~1,700 | 5 parallel scopes: blocks, items/world, mobs A, mobs B, core/effects |
 | End of phase 1 (`gradlew clean build`) | **0** | main Kotlin and the Java mixins compile; the mod jar is assembled |
+| Unit tests after phase 1 | 30 test errors -> 0 | bad automatic rename of `Assertions.assertEquals`, `Vec3`/`DamageSource`/`Goal.Flag` changes |
 
-Phase 1 closeout build: main sources 0 errors, Java mixins 0 errors, 971 compiler warnings.
-Remaining: **30 errors in the unit tests** (`src/test`), mostly a bad automatic rename of
-`Assertions.assertEquals` and a few changed signatures (`Vec3`, `Holder<DamageType>`, goal `Control` flags).
+Phase 1 closeout: `gradlew clean build` has 0 errors in main Kotlin and in the Java mixins (971 compiler warnings).
+After the test pass, `gradlew build` is **BUILD SUCCESSFUL** with 36 of 36 unit tests passing.
+Test build note: Gradle 9 needs the JUnit Platform launcher declared, so JUnit moved 5.7.2 -> 5.11.4 (tests only).
 
 ## Phase 2 (next)
 
-1. Unit tests compile and pass (`gradlew build` green, including `test`).
-2. Mixin targets proven at runtime: boot a dedicated server and a client headless with the built jar; read the log for
+1. Mixin targets proven at runtime: boot a dedicated server and a client headless with the built jar; read the log for
    mixin apply failures, missing registry entries and network payload registration errors.
-3. Gameplay check of each boss (Lich, Obsidilith, Gauntlet, Void Blossom): spawn, attacks, boss bar, drops, structures
+2. Gameplay check of each boss (Lich, Obsidilith, Gauntlet, Void Blossom): spawn, attacks, boss bar, drops, structures
    generating in a new world.
-4. Review compiler warnings for renames that type-check but call the wrong method (the automatic rename produced
+3. Review compiler warnings for renames that type-check but call the wrong method (the automatic rename produced
    such cases in the tests; main code may have them too).
+4. Bump the mod version and changelog only when a playable build exists (no release before the runtime checks).
 
 ## Known risks
 
