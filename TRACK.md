@@ -125,3 +125,4 @@ flips), runs with a hard timeout, a hidden window and audio routed to a WAV file
   (resizable | high pixel density) to `GpuBackend.createWindow(String,int,int,long)`; the devdriver mixin ORs in
   SDL_WINDOW_HIDDEN (0x8). No `SDL_ShowWindow`/`SDL_RaiseWindow` call exists in `Window` or `Minecraft`.
 - Restart scope: dev client only. First guard check was busy; no client was launched at this checkpoint.
+- PC guard monitor: still waiting on the call guard. No boot log or framebuffer evidence yet. The client is gated again at the Gradle task immediately before it forks the game JVM; each attempt has its own kill-on-close Windows job.
