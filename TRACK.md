@@ -120,4 +120,8 @@ flips), runs with a hard timeout, a hidden window and audio routed to a WAV file
   entrypoint that creates a flat creative world and runs a step script (commands, waits, framebuffer screenshots,
   server-side entity probes), plus a mixin that adds `SDL_WINDOW_HIDDEN` to the window flags (26.3 creates its window
   through SDL, not GLFW). Run: `gradlew runDevshots -PdevScript=<file> -PdevOut=<dir>`.
-
+- Restart: rebased onto 48ac0f4; the VM gametest harness is retained unchanged. Dropped superseded 75b2a1f; no gametests rerun.
+- Window hiding re-checked against the 26.3 jar with javap: `Window.createWindow` passes flags 0x2020
+  (resizable | high pixel density) to `GpuBackend.createWindow(String,int,int,long)`; the devdriver mixin ORs in
+  SDL_WINDOW_HIDDEN (0x8). No `SDL_ShowWindow`/`SDL_RaiseWindow` call exists in `Window` or `Minecraft`.
+- Restart scope: dev client only. First guard check was busy; no client was launched at this checkpoint.
