@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import io.github.stuff_stuffs.multipart_entities.common.entity.MultipartAwareEntity;
 
 import java.util.Map;
 import java.util.TreeMap;
@@ -42,22 +43,24 @@ public class BossGameTests {
 
     @GameTest(maxTicks = 1300, padding = 64, skyAccess = true)
     public void lich(GameTestHelper h) {
-        bossLifecycle(h, "lich", false);
+        bossLifecycle(h, "lich", false, null);
     }
 
     @GameTest(maxTicks = 1300, padding = 64, skyAccess = true)
     public void obsidilith(GameTestHelper h) {
-        bossLifecycle(h, "obsidilith", true);
+        bossLifecycle(h, "obsidilith", true, null);
     }
 
     @GameTest(maxTicks = 1300, padding = 64, skyAccess = true)
     public void gauntlet(GameTestHelper h) {
-        bossLifecycle(h, "gauntlet", true);
+        // Dormant until hit, and only its eye takes damage (GauntletGoalHandler/GauntletHitboxes, same as upstream):
+        // every player hit in the test lands on the eye part, as a real player's eye hit does via MultipartEntities.
+        bossLifecycle(h, "gauntlet", true, "eye");
     }
 
     @GameTest(maxTicks = 1300, padding = 64, skyAccess = true)
     public void void_blossom(GameTestHelper h) {
-        bossLifecycle(h, "void_blossom", false);
+        bossLifecycle(h, "void_blossom", false, null);
     }
 
     /** Projectiles and minor entities: spawn, tick 60 ticks without a crash. */
@@ -86,6 +89,53 @@ public class BossGameTests {
                 h.getLevel().setBlockAndUpdate(h.absolutePos(new BlockPos(x, 0, z)), Blocks.STONE.defaultBlockState());
     }
 
+    /**
+     * Floor plus an open arena. The 26.x test framework encases every test structure in a BARRIER wall
+     * (TestInstanceBlockEntity.encaseStructure; skyAccess only drops the roof). The target stands outside the 8x8
+     * structure, so that wall cut every line of sight and no mob (vanilla Husk included) could ever pick it.
+     */
+    private static void openArena(GameTestHelper h, int r) {
+        floor(h, r);
+        ServerLevel level = h.getLevel();
+        AABB b = h.getBounds().inflate(1);
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(b.minX, b.minY, b.minZ), BlockPos.containing(b.maxX, b.maxY, b.maxZ)))
+            if (level.getBlockState(p).is(Blocks.BARRIER)) level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+    }
+
+    /** A player attack; for the Gauntlet it lands on the given multipart hitbox (its eye), like a real hit. */
+    private static boolean playerHit(ServerLevel level, Mob boss, ServerPlayer p, String part, float amount) {
+        if (part != null) ((MultipartAwareEntity) boss).setNextDamagedPart(part);
+        return boss.hurtServer(level, level.damageSources().playerAttack(p), amount);
+    }
+
+    /** Harness control: a vanilla Husk in the same open arena must pick the same kind of survival player. */
+    @GameTest(maxTicks = 600, padding = 64, skyAccess = true)
+    public void harness_husk_control(GameTestHelper h) {
+        openArena(h, 24);
+        Mob husk = h.spawn(net.minecraft.world.entity.EntityTypes.HUSK, new Vec3(4.5, 1, 4.5));
+        ServerPlayer target = survivalTarget(h, new Vec3(4.5, 1, 18.5));
+        long[] t0 = {h.getTick()};
+        h.onEachTick(() -> {
+            long t = h.getTick() - t0[0];
+            target.setHealth(target.getMaxHealth());
+            if (husk.getTarget() == target) {
+                log("husk", "acquired the survival target on t=" + t);
+                husk.discard();
+                cleanup(h.getLevel(), target);
+                h.succeed();
+            } else if (t == 400) {
+                String why = losInfo(husk, target);
+                husk.discard();
+                cleanup(h.getLevel(), target);
+                h.fail("husk never acquired the survival target (" + why + ")");
+            }
+        });
+    }
+
+    private static String losInfo(Mob mob, ServerPlayer p) {
+        return "dist=" + mob.distanceTo(p) + " lineOfSight=" + mob.hasLineOfSight(p);
+    }
+
     /** A real (not GameTestHelper's always-creative mock) survival player, so boss target selection accepts it. */
     private static ServerPlayer survivalTarget(GameTestHelper h, Vec3 rel) {
         ServerLevel level = h.getLevel();
@@ -101,9 +151,9 @@ public class BossGameTests {
         return p;
     }
 
-    private static void bossLifecycle(GameTestHelper h, String id, boolean dropsChest) {
+    private static void bossLifecycle(GameTestHelper h, String id, boolean dropsChest, String hitPart) {
         ServerLevel level = h.getLevel();
-        floor(h, 24);
+        openArena(h, 24);
         @SuppressWarnings("unchecked")
         EntityType<? extends Mob> type = (EntityType<? extends Mob>) type(id);
         Mob boss = h.spawn(type, new Vec3(4.5, 1, 4.5));
@@ -117,9 +167,12 @@ public class BossGameTests {
         boolean[] damaged = {false};
         boolean[] killIssued = {false};
         long[] t0 = {h.getTick()};
+        String[] noTargetWhy = {""};
 
         h.onEachTick(() -> {
             long t = h.getTick() - t0[0];
+            // the Gauntlet sleeps until a player hits its eye; wake it the way a player does
+            if (t == 1 && hitPart != null) log(id, "wake hit landed=" + playerHit(level, boss, target, hitPart, 1f));
             if (!target.isRemoved()) {
                 // keep the target alive and in the arena so the boss keeps fighting
                 target.setHealth(target.getMaxHealth());
@@ -128,7 +181,8 @@ public class BossGameTests {
                 Vec3 home = h.absoluteVec(new Vec3(4.5, 1, 18.5));
                 if (target.position().distanceTo(home) > 6) target.teleportTo(home.x, home.y, home.z);
             }
-            if (!boss.isRemoved() && boss.getTarget() != null) targeted[0] = true;
+            if (!boss.isRemoved() && boss.getTarget() == target) targeted[0] = true;
+            if (t == FIGHT_TICKS - 21 && !targeted[0]) noTargetWhy[0] = " (" + losInfo(boss, target) + ")";
             if (t % 20 == 0) {
                 AABB box = h.getBounds().inflate(48);
                 for (Entity e : level.getEntities((Entity) null, box, e -> e != boss && e != target)) {
@@ -138,7 +192,7 @@ public class BossGameTests {
             }
             if (t == FIGHT_TICKS - 20) {
                 beforeHit[0] = boss.getHealth();
-                boss.hurtServer(level, level.damageSources().playerAttack(target), 10f);
+                playerHit(level, boss, target, hitPart, 10f);
             }
             if (t == FIGHT_TICKS - 10) {
                 damaged[0] = boss.getHealth() < beforeHit[0];
@@ -149,7 +203,7 @@ public class BossGameTests {
                 log(id, "fight done: hadTarget=" + targeted[0] + " health " + beforeHit[0] + " -> " + boss.getHealth()
                         + " damaged=" + damaged[0] + " entitiesSeen=" + seen);
                 killIssued[0] = true;
-                boss.hurtServer(level, level.damageSources().playerAttack(target), Float.MAX_VALUE);
+                playerHit(level, boss, target, hitPart, Float.MAX_VALUE);
             }
             if (t == FIGHT_TICKS + 5 && boss.isAlive()) {
                 log(id, "still alive after lethal hit (health=" + boss.getHealth() + "), forcing death");
@@ -174,7 +228,7 @@ public class BossGameTests {
                 }
                 log(id, "dead: removal=" + boss.getRemovalReason() + " drops=" + drops + " chests=" + chests);
                 cleanup(level, target);
-                h.assertTrue(targeted[0], id + " never acquired the survival target");
+                h.assertTrue(targeted[0], id + " never acquired the survival target" + noTargetWhy[0]);
                 h.assertTrue(damaged[0], id + " took no damage from a player attack or generic damage");
                 h.assertTrue(dropsChest ? chests > 0 : !drops.isEmpty(), id + " left no loot");
                 h.succeed();
