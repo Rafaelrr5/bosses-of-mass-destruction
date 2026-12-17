@@ -26,6 +26,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.TicketType;
 import io.github.stuff_stuffs.multipart_entities.common.entity.MultipartAwareEntity;
 
 import java.util.Map;
@@ -121,12 +123,12 @@ public class BossGameTests {
             if (husk.getTarget() == target) {
                 log("husk", "acquired the survival target on t=" + t);
                 husk.discard();
-                cleanup(h.getLevel(), target);
+                cleanup(h.getLevel(), target, null);
                 h.succeed();
             } else if (t == 400) {
                 String why = losInfo(husk, target);
                 husk.discard();
-                cleanup(h.getLevel(), target);
+                cleanup(h.getLevel(), target, null);
                 h.fail("husk never acquired the survival target (" + why + ")");
             }
         });
@@ -151,9 +153,24 @@ public class BossGameTests {
         return p;
     }
 
+    /**
+     * Entity-ticking chunks around the target, like a real player's simulation distance. The test framework only
+     * force-loads the 8x8 structure's chunk and the GameTest server gives players no simulation range, so a boss
+     * that chased or teleported (Lich: 20-35 blocks from its target) into the next chunk froze, mid-death included.
+     * Radius 5 = entity ticking within 3 chunks of the target (ticket level 33-5, entity ticking needs <= 31).
+     */
+    private static final int SIM_TICKET_RADIUS = 5;
+
+    private static ChunkPos simulateAround(GameTestHelper h, Vec3 rel) {
+        ChunkPos c = ChunkPos.containing(BlockPos.containing(h.absoluteVec(rel)));
+        h.getLevel().getChunkSource().addTicketWithRadius(TicketType.FORCED, c, SIM_TICKET_RADIUS);
+        return c;
+    }
+
     private static void bossLifecycle(GameTestHelper h, String id, boolean dropsChest, String hitPart) {
         ServerLevel level = h.getLevel();
         openArena(h, 24);
+        ChunkPos sim = simulateAround(h, new Vec3(4.5, 1, 18.5));
         @SuppressWarnings("unchecked")
         EntityType<? extends Mob> type = (EntityType<? extends Mob>) type(id);
         Mob boss = h.spawn(type, new Vec3(4.5, 1, 4.5));
@@ -167,6 +184,7 @@ public class BossGameTests {
         boolean[] damaged = {false};
         boolean[] killIssued = {false};
         long[] t0 = {h.getTick()};
+        long[] removedAt = {-1};
         String[] noTargetWhy = {""};
 
         h.onEachTick(() -> {
@@ -210,7 +228,14 @@ public class BossGameTests {
                 boss.setHealth(0f);
                 boss.die(level.damageSources().playerAttack(target));
             }
-            if (killIssued[0] && boss.isRemoved() && t > FIGHT_TICKS + 5) {
+            if (killIssued[0] && boss.isRemoved() && removedAt[0] < 0) {
+                removedAt[0] = t;
+                log(id, "removed on t=" + t + " removal=" + boss.getRemovalReason() + " at " + boss.blockPosition());
+                h.assertTrue(targeted[0], id + " never acquired the survival target" + noTargetWhy[0]);
+                h.assertTrue(damaged[0], id + " took no damage from a player attack or generic damage");
+            }
+            // loot may come after removal (the Obsidilith's shulker box tops its pillar 75 ticks after death)
+            if (removedAt[0] >= 0 && (t - removedAt[0]) % 10 == 0) {
                 AABB box = h.getBounds().inflate(32);
                 Map<String, Integer> drops = new TreeMap<>();
                 for (ItemEntity it : level.getEntitiesOfClass(ItemEntity.class, box))
@@ -226,22 +251,25 @@ public class BossGameTests {
                         }
                     }
                 }
-                log(id, "dead: removal=" + boss.getRemovalReason() + " drops=" + drops + " chests=" + chests);
-                cleanup(level, target);
-                h.assertTrue(targeted[0], id + " never acquired the survival target" + noTargetWhy[0]);
-                h.assertTrue(damaged[0], id + " took no damage from a player attack or generic damage");
-                h.assertTrue(dropsChest ? chests > 0 : !drops.isEmpty(), id + " left no loot");
-                h.succeed();
+                boolean looted = dropsChest ? chests > 0 : !drops.isEmpty();
+                if (looted || t >= FIGHT_TICKS + DEATH_WAIT) {
+                    log(id, "dead: t=" + t + " drops=" + drops + " chests=" + chests);
+                    cleanup(level, target, sim);
+                    h.assertTrue(looted, id + " left no loot " + (t - removedAt[0]) + " ticks after removal");
+                    h.succeed();
+                }
             }
-            if (t == FIGHT_TICKS + DEATH_WAIT) {
-                cleanup(level, target);
+            if (t == FIGHT_TICKS + DEATH_WAIT && removedAt[0] < 0) {
+                cleanup(level, target, sim);
                 h.fail(id + " not removed " + DEATH_WAIT + " ticks after the lethal hit (alive=" + boss.isAlive()
-                        + " deathTime=" + boss.deathTime + ")");
+                        + " deathTime=" + boss.deathTime + " at " + boss.blockPosition() + " entityTicking="
+                        + level.isPositionEntityTicking(boss.blockPosition()) + ")");
             }
         });
     }
 
-    private static void cleanup(ServerLevel level, ServerPlayer p) {
+    private static void cleanup(ServerLevel level, ServerPlayer p, ChunkPos sim) {
+        if (sim != null) level.getChunkSource().removeTicketWithRadius(TicketType.FORCED, sim, SIM_TICKET_RADIUS);
         if (!p.isRemoved()) level.getServer().getPlayerList().remove(p);
     }
 
