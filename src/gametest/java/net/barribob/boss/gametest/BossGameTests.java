@@ -185,6 +185,7 @@ public class BossGameTests {
         boolean[] killIssued = {false};
         long[] t0 = {h.getTick()};
         long[] removedAt = {-1};
+        Vec3[] deathPos = {null};
         String[] noTargetWhy = {""};
 
         h.onEachTick(() -> {
@@ -230,20 +231,24 @@ public class BossGameTests {
             }
             if (killIssued[0] && boss.isRemoved() && removedAt[0] < 0) {
                 removedAt[0] = t;
+                deathPos[0] = boss.position();
                 log(id, "removed on t=" + t + " removal=" + boss.getRemovalReason() + " at " + boss.blockPosition());
                 h.assertTrue(targeted[0], id + " never acquired the survival target" + noTargetWhy[0]);
                 h.assertTrue(damaged[0], id + " took no damage from a player attack or generic damage");
             }
-            // loot may come after removal (the Obsidilith's shulker box tops its pillar 75 ticks after death)
+            // Loot is searched where the boss died (the Lich teleports 20-35 blocks, into caves too), counting only
+            // items dropped since the lethal hit. It may come after removal: the Obsidilith's shulker box tops its
+            // pillar (16 blocks up) 75 ticks after death; the Gauntlet's chest sits one block above it.
             if (removedAt[0] >= 0 && (t - removedAt[0]) % 10 == 0) {
-                AABB box = h.getBounds().inflate(32);
+                AABB box = new AABB(deathPos[0], deathPos[0]).inflate(12);
+                long sinceKill = t - FIGHT_TICKS + 1;
                 Map<String, Integer> drops = new TreeMap<>();
-                for (ItemEntity it : level.getEntitiesOfClass(ItemEntity.class, box))
+                for (ItemEntity it : level.getEntitiesOfClass(ItemEntity.class, box, it -> it.getAge() <= sinceKill))
                     drops.merge(BuiltInRegistries.ITEM.getKey(it.getItem().getItem()).toString(), it.getItem().getCount(), Integer::sum);
                 int chests = 0;
                 if (dropsChest) {
-                    BlockPos c = BlockPos.containing(box.getCenter());
-                    for (BlockPos p : BlockPos.betweenClosed(c.offset(-32, -16, -32), c.offset(32, 16, 32))) {
+                    BlockPos c = BlockPos.containing(deathPos[0]);
+                    for (BlockPos p : BlockPos.betweenClosed(c.offset(-12, -4, -12), c.offset(12, 24, 12))) {
                         BlockEntity be = level.getBlockEntity(p);
                         if (be instanceof RandomizableContainer rc && be instanceof Container) {
                             chests++;
