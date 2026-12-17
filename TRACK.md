@@ -103,3 +103,8 @@ Results (7 tests: 4 bosses, `harness_husk_control`, `projectiles_tick`, vanilla 
 - Mutation `gt-fix4mut` (lich.json = `{"pools": []}`): **only lich red** ("left no loot 580 ticks after removal"),
   other 6 green; restored with `git checkout`.
 - `gt-fix4b` (same commit, rerun): obsidilith red, died at y=46 below the floor -> b0db95d widened the search box.
+- Final, `gt-fix5*` at c95a322 (= b0db95d code), one slot hold: `build runGametest` **7/7 pass** (build incl. the 36 unit
+  tests green); Lich-loot mutation **only lich red**, restored; two more clean reruns **7/7** and **7/7**.
+
+Still unverified: boss attack behaviour in detail (the tests prove targeting, damage, death sequence and loot, not
+that each attack hits or looks right), structures with real players, client rendering, a real client launch.
