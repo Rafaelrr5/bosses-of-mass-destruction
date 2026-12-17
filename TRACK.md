@@ -126,3 +126,4 @@ flips), runs with a hard timeout, a hidden window and audio routed to a WAV file
   SDL_WINDOW_HIDDEN (0x8). No `SDL_ShowWindow`/`SDL_RaiseWindow` call exists in `Window` or `Minecraft`.
 - Restart scope: dev client only. First guard check was busy; no client was launched at this checkpoint.
 - PC guard monitor: still waiting on the call guard. No boot log or framebuffer evidence yet. The client is gated again at the Gradle task immediately before it forks the game JVM; each attempt has its own kill-on-close Windows job.
+- Final PC restart result: the three-hour budget ended before both guards cleared (`BUDGET: no free launch window remaining`, exit 3). No game JVM started: no boot markers, render exception or render fix. Lich, Obsidilith, Gauntlet and Void Blossom are all unverified on the GPU; no PNGs to copy.
